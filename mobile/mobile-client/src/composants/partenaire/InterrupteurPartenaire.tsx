@@ -1,10 +1,51 @@
-import { useTheme } from '@fleetpulse/shared';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { CP } from './InterfacePartenaire';
 
-/** La zone entière mesure 60 × 48 dp, y compris sur l'aperçu web. */
-export function InterrupteurPartenaire({ libelle, valeur, desactive = false, onChanger }: { libelle: string; valeur: boolean; desactive?: boolean; onChanger: (valeur: boolean) => void }) {
-  const t = useTheme();
-  return <Pressable accessibilityRole="switch" accessibilityLabel={libelle} accessibilityState={{ checked: valeur, disabled: desactive }} aria-checked={valeur} disabled={desactive} onPress={() => onChanger(!valeur)} style={({ pressed }) => ({ minWidth: 60, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: desactive ? 0.5 : pressed ? 0.8 : 1 })}>
-    <View style={{ width: 54, height: 30, borderRadius: 15, padding: 4, backgroundColor: valeur ? t.accent : t.bordure, alignItems: valeur ? 'flex-end' : 'flex-start' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: t.texte }} /></View>
-  </Pressable>;
+/** Zone tactile confortable (56 × 44 dp), curseur blanc net sur piste ambre/grise. */
+export function InterrupteurPartenaire({
+  libelle,
+  valeur,
+  desactive = false,
+  onChanger,
+}: {
+  libelle: string;
+  valeur: boolean;
+  desactive?: boolean;
+  onChanger: (valeur: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={libelle}
+      accessibilityState={{ checked: valeur, disabled: desactive }}
+      aria-checked={valeur}
+      disabled={desactive}
+      onPress={() => onChanger(!valeur)}
+      style={({ pressed }) => [
+        styles.zone,
+        desactive && { opacity: 0.45 },
+        pressed && !desactive && { opacity: 0.82 },
+      ]}
+    >
+      <View style={[styles.piste, { backgroundColor: valeur ? CP.vert : '#D5D4CE', alignItems: valeur ? 'flex-end' : 'flex-start' }]}>
+        <View style={styles.curseur} />
+      </View>
+    </Pressable>
+  );
 }
+
+const styles = StyleSheet.create({
+  zone: { minWidth: 56, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  piste: { width: 50, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
+  curseur: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
+});

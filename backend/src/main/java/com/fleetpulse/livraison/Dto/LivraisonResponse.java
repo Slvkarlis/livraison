@@ -48,7 +48,7 @@ public record LivraisonResponse(
         boolean annuleeParService,
         Long groupeQuartierId, int voisinsQuartier, java.math.BigDecimal fraisNormauxQuartier,
         java.math.BigDecimal fraisAnnoncesQuartier, Instant expirationQuartier, String urlPaiementCarte,
-        Double latitudeCommerce, Double longitudeCommerce) {   // point de collecte : itineraire livreur -> commerce -> client
+        Double latitudeCommerce, Double longitudeCommerce, com.fleetpulse.livraison.Model.enums.ModeLivraison modeLivraison) {
 
     public static LivraisonResponse from(Livraison livraison) {
         return new LivraisonResponse(
@@ -82,7 +82,7 @@ public record LivraisonResponse(
                 livraison.getFraisNormauxQuartier(), livraison.getFraisAnnoncesQuartier(),
                 livraison.getGroupeQuartier() == null ? null : livraison.getGroupeQuartier().getExpiration(), livraison.getUrlPaiementCarte(),
                 livraison.getPartenaire() == null ? null : livraison.getPartenaire().getLatitude(),
-                livraison.getPartenaire() == null ? null : livraison.getPartenaire().getLongitude());
+                livraison.getPartenaire() == null ? null : livraison.getPartenaire().getLongitude(), livraison.getModeLivraison());
     }
 
     /** Commandes creees avant la tarification automatique : seul montantACollecter etait renseigne. */

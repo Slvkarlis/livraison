@@ -51,6 +51,6 @@ public class InvitationsQuartierService {
         int reduction = (g.getCommandes().size() == 2 ? java.math.BigDecimal.ONE : g.getReductionDeux())
                 .multiply(java.math.BigDecimal.valueOf(100)).intValue();
         return n + (n == 1 ? " voisin vient" : " voisins viennent") + " de commander chez " + g.getCommerce().getNomCommerce()
-                + ". Commandez avant " + heure + " : livraison " + (reduction == 100 ? "gratuite" : "-" + reduction + " %") + ".";
+                + ". Choisissez Livraison de quartier dans votre panier avant " + heure + " : livraison " + (reduction == 100 ? "gratuite" : "-" + reduction + " %") + ".";
     }
 }

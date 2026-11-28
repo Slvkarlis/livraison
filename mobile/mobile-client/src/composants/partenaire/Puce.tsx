@@ -1,11 +1,89 @@
-import { useTheme } from '@fleetpulse/shared';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CP, FP } from './InterfacePartenaire';
 
-export function Puce({ libelle, actif, compteur, desactive = false, onPress }: { libelle: string; actif: boolean; compteur?: number; desactive?: boolean; onPress: () => void }) {
-  const t = useTheme();
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${libelle}${compteur !== undefined ? `, ${compteur} commande(s)` : ''}`} accessibilityState={{ selected: actif, disabled: desactive }} aria-selected={actif} disabled={desactive} onPress={onPress}
-    style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 8, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1, backgroundColor: actif ? t.accent : t.surface, borderColor: actif ? t.accent : t.bordure, opacity: desactive ? 0.5 : pressed ? 0.8 : 1 })}>
-    <Text style={{ color: actif ? t.surAccent : t.texte, fontWeight: '700', fontSize: 14 }}>{libelle}</Text>
-    {compteur !== undefined ? <Text style={{ color: actif ? t.surAccent : t.texte, fontWeight: '800', fontSize: 14, fontVariant: ['tabular-nums'] }}>{compteur}</Text> : null}
-  </Pressable>;
+export function Puce({
+  libelle,
+  actif,
+  compteur,
+  desactive = false,
+  compact = false,
+  onPress,
+}: {
+  libelle: string;
+  actif: boolean;
+  compteur?: number;
+  desactive?: boolean;
+  compact?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${libelle}${compteur !== undefined ? `, ${compteur}` : ''}`}
+      accessibilityState={{ selected: actif, disabled: desactive }}
+      aria-selected={actif}
+      disabled={desactive}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.puce,
+        compact && styles.puceCompacte,
+        actif ? styles.puceActive : styles.puceInactive,
+        desactive && { opacity: 0.45 },
+        pressed && !desactive && { opacity: 0.82 },
+      ]}
+    >
+      <Text style={[styles.texte, compact && { fontSize: 13 }, actif ? { color: '#FFFFFF' } : { color: CP.encre }]}>
+        {libelle}
+      </Text>
+      {compteur !== undefined ? (
+        <View style={[styles.badge, actif ? { backgroundColor: CP.ambre } : { backgroundColor: CP.fond }]}>
+          <Text style={[styles.badgeTexte, { color: CP.encre }]}>{compteur}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
 }
+
+const styles = StyleSheet.create({
+  puce: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  puceCompacte: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  puceActive: {
+    backgroundColor: CP.encre,
+    borderColor: CP.encre,
+  },
+  puceInactive: {
+    backgroundColor: CP.surface,
+    borderColor: CP.ligne,
+  },
+  texte: {
+    fontFamily: FP.fort,
+    fontSize: 13.5,
+  },
+  badge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeTexte: {
+    fontSize: 12,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
+});

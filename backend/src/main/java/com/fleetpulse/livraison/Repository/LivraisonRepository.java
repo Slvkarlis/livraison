@@ -40,8 +40,8 @@ public interface LivraisonRepository extends JpaRepository<Livraison, Long> {
     List<Livraison> findAllByStatutAndLivreeLeGreaterThanEqualOrderByLivreeLeAsc(
             com.fleetpulse.livraison.Model.enums.StatutLivraison statut, java.time.Instant depuis);
 
-    // Sprint 7 : echecs a traiter, du plus recent au plus ancien
-    List<Livraison> findAllByStatutOrderByEchecLeDesc(com.fleetpulse.livraison.Model.enums.StatutLivraison statut);
+    // Sprint 7 : echecs declares (a traiter et deja arbitres), du plus recent au plus ancien
+    List<Livraison> findAllByEchecLeNotNullOrderByEchecLeDesc();
 
     // US-2B6 : commandes sans reponse du partenaire
     List<Livraison> findAllByStatutAndDateCreationBefore(com.fleetpulse.livraison.Model.enums.StatutLivraison statut, Instant avant);

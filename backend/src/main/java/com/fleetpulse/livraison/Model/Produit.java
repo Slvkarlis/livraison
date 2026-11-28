@@ -11,4 +11,5 @@ public class Produit {
     @Column(nullable = false, length = 120) private String nom;
     @Column(nullable = false, precision = 14, scale = 3) private BigDecimal prix;
     private boolean disponible = true;
+    @Column(length = 500) private String imageUrl;
 }

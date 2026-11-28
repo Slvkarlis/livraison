@@ -52,6 +52,7 @@ export interface Profil {
 }
 
 export interface Livraison {
+  modeLivraison?: import('./sprint2').ModeLivraison | null;
   partenaireId: number | null;
   nomPartenaire: string | null;
   zoneNom: string | null;

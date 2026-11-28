@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @ExtendWith(MockitoExtension.class)
 class MarketplaceControllerTest extends ControleurTestSupport {
-    @Mock ZoneService zones; @Mock CatalogueService catalogue; @Mock AdresseService adresses;
+    @Mock ZoneService zones; @Mock CatalogueService catalogue; @Mock MediaService medias; @Mock AdresseService adresses;
     @Mock CommandeService commandes; @Mock SuiviCommandeService suivi; @Mock RemiseClientService remise;
     @InjectMocks MarketplaceController controleur; MockMvc http;
     @BeforeEach void preparer() { http=http(controleur); }

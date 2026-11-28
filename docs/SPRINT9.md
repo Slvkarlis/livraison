@@ -2,19 +2,37 @@
 
 Branche `sprint-9-quartier` — 27 novembre 2026.
 
+## Évolution : choix volontaire du client
+
+Le panier propose **Livraison privée**, présélectionnée, et **Livraison de quartier**,
+à choisir explicitement pour chaque commande chez un commerce qui l'accepte.
+Le choix est conservé dans le panier et affiché dans le devis, la confirmation et le suivi.
+
+- `modeLivraison` absent ou `null` dans l'API : `PRIVEE`, frais normaux, aucune ouverture,
+  adhésion ou invitation. Le dispatch crée un lot individuel sans fenêtre de regroupement.
+- `modeLivraison: "QUARTIER"` : consentement à rejoindre un groupe compatible ou à en
+  ouvrir un si les délais le permettent. Chaque voisin doit faire le même choix dans son panier.
+- Le devis et la clé d'idempotence incluent le mode : changer d'option impose un nouveau devis,
+  même lorsque les frais sont identiques. Une invitation ne sélectionne pas l'option du voisin.
+- Les commandes historiques dont le champ est `NULL` conservent leurs lots existants.
+  Le champ est stocké en `VARCHAR(20)` ; migration additive :
+  `backend/migrations/sprint9-mode-livraison-mysql.sql` pour les bases déjà au Sprint 9
+  utilisant `ddl-auto=none/validate`. Hibernate `update` ajoute automatiquement la colonne.
+- La démo `demo-quartier.mjs` envoie désormais explicitement `modeLivraison: "QUARTIER"`.
+
 ## Livrées
 
 | US | Livraison | Où |
 |---|---|---|
 | US-901 | Groupe d'un commerce, centre privé, zone, rayon de 400 m et fenêtre de 8 min par défaut ; capacité commune au dispatch : 3. | `GroupeQuartier`, `StatutGroupeQuartier`, `QuartierService` |
-| US-902 | Ouverture à la commande chez un commerce activé ; refus du regroupement si préparation, fenêtre et trajet ne tiennent pas dans la promesse. | `CommandeService`, `QuartierService.ouverturePossible` |
+| US-902 | Ouverture uniquement si le client choisit QUARTIER chez un commerce activé ; refus du regroupement si préparation, fenêtre et trajet ne tiennent pas dans la promesse. | `CommandeService`, `QuartierService.ouverturePossible` |
 | US-903 | Adhésion même commerce, même zone, dans le rayon, avant expiration et sous capacité ; offre et frais réduits dans le devis. | `POST /api/commandes/devis`, `QuartierService.compatible` |
 | US-904 | À deux : −40 % pour chacun. À trois : dernier gratuit, autres −50 %. Plafond individuel non croissant, y compris après annulation ou exclusion. | `TarificationQuartier`, champs `frais*Quartier` en `BigDecimal` |
 | US-905 | Fermeture à capacité ou expiration, tournée optimisée et lot `QUARTIER` conservé par le dispatch. Le coursier attend que tous les colis soient prêts. | `QuartierService.fermer`, `DispatchService` |
 | US-906 | Singleton libéré sans la fenêtre ordinaire supplémentaire ; exclusion individuelle si une tournée ne respecte pas les promesses. Nouvelle vérification à la proposition et à l'acceptation. | `quartierSeule`, `securiserLot`, variante d'`Itineraire.optimiser` avec échéances |
 | US-907 | Invitations privées, boîte de notifications, push Expo et WebSocket après commit ; une par groupe, deux par jour au maximum, préférence client. | `InvitationQuartier`, `InvitationsQuartierService`, `NotificationService`, `DiffusionTempsReel` |
 | US-908 | Groupes proches anonymes ; supervision, statistiques, activation par commerce, paramètres persistants et Swagger. | `QuartierController`, `ParametresDispatch`, `ParametresQuartier` |
-| US-909 | Bandeaux accueil et commerce avec décompte, remise dans la confirmation, suivi avec nombre de voisins et préférence dans le profil. | `BandeauQuartier`, `MarcheClient`, `DetailCommandeClient`, `PreferenceQuartier` |
+| US-909 | Choix privé/quartier dans le panier, bandeaux avec décompte, mode et remise dans la confirmation, suivi avec nombre de voisins et préférence dans le profil. | `ChoixLivraison`, `BandeauQuartier`, `MarcheClient`, `DetailCommandeClient`, `PreferenceQuartier` |
 | US-910 | Mention « Groupe de quartier » dans l'offre et l'itinéraire du coursier. | `CarteOffre`, `CarteItineraire` |
 | US-911 | Page Quartier dans le menu, groupes actualisés toutes les 5 s, carte Leaflet avec cercles, économies et réglages. | `web-responsable/src/pages/Quartier.tsx`, `CarteQuartier` |
 | US-912 | Trois voisins avec adresses, commerce et coursier synthétiques ; démo de création d'un groupe de trois sans attendre l'expiration. | `Sprint9DemoInitializer`, `outils/simulation/demo-quartier.mjs` |
@@ -23,8 +41,8 @@ Branche `sprint-9-quartier` — 27 novembre 2026.
 
 ## Décisions
 
-- **Intégration au dispatch** : les groupes ouverts restent hors du regroupement ordinaire et de l'IA Python. Un groupe fermé possède son lot avant la recherche du coursier ; refus et expiration d'offre reproposent ce lot. Une affectation manuelle prend le groupe entier. Les exclusions motivées par une promesse partent seules.
-- **Promesse** : pour un commerce activé, elle est figée dès la création, à 60 min par défaut. L'acceptation partenaire conserve cette promesse. La borne d'ouverture inclut préparation prévue + fenêtre + approche + trajet et arrêts. L'optimiseur explore les tournées respectant toutes les échéances, temps de remise compris.
+- **Intégration au dispatch** : les livraisons privées nouvelles partent dans un lot individuel, sans attendre les voisins ni le regroupement ordinaire. Les groupes ouverts restent hors de l'IA Python. Un groupe fermé possède son lot avant la recherche du coursier ; refus et expiration d'offre reproposent ce lot. Une affectation manuelle prend le groupe entier. Les exclusions motivées par une promesse partent seules.
+- **Promesse** : pour une participation QUARTIER chez un commerce activé, elle est figée dès la création, à 60 min par défaut. L'acceptation partenaire conserve cette promesse. La borne d'ouverture inclut préparation prévue + fenêtre + approche + trajet et arrêts. L'optimiseur explore les tournées respectant toutes les échéances, temps de remise compris.
 - **Prix acquis** : pour des frais normaux de 3 DT, le premier commande à 3 DT, le deuxième à 1,800 DT ; leurs frais deviennent 1,800 DT. L'arrivée du troisième fixe 1,500 / 1,500 / 0 DT. Une annulation ne retire aucune réduction acquise. Un singleton qui n'a jamais eu de voisin reste à 3 DT.
 - **Montants** : calculs et stockage des tarifs quartier en `BigDecimal`, trois décimales TND. Les champs historiques `double` sont alimentés à la frontière pour conserver les contrats des anciens sprints. `BaremeService` et les écritures de rémunération individuelle ne sont pas réduits.
 - **Économies** : `gainKm = max(0, somme des trajets commerce→client séparés − trajet groupé)` ; `gainDt = gainKm × coutKm`. Ce sont des économies de trajet estimées, pas un bénéfice net après remises ou commissions. Une annulation après fermeture remet l'estimation à zéro par prudence.
@@ -89,7 +107,7 @@ avec `API_TOKEN` opérations et `API_URL`. Le même jeu est proposé par le bout
 
 ## Vérifications
 
-- **Backend** : suite complète `mvn test` sous JDK 25 : **432 tests, zéro échec, zéro erreur, aucun ignoré** ; bases H2 isolées, résultat dans `.tmp/sprint9-mvn-final.log`.
+- **Backend** : suite complète `mvn test` sous JDK 25 : **439 tests, zéro échec, zéro erreur, aucun ignoré** ; bases H2 isolées, résultat dans `.tmp/choix-livraison-mvn-complet.log`. Les nouveaux scénarios couvrent le privé par défaut, le consentement de chaque voisin, le devis lié au mode, l'idempotence et le départ individuel.
 - **Règles** : ouverture et promesse, rayon/zone/commerce/expiration/capacité, prix 1/2/3, plafonds après annulation et exclusion, singleton, lot imposé, anti-spam, préférence et confidentialité.
 - **HTTP COD** : trois comptes et adresses voisins → devis réduits → un groupe → un lot de trois → un coursier → trois collectes → trois QR et remises. Vérification des frais et des accès refusés.
 - **HTTP carte, prestataire simulé** : trois autorisations, captures finales 13,500 / 13,500 / 12,000 DT pour des articles de 12 DT, un lot, trois remises à zéro COD. Refus des montants/devises discordants et reprise après capture déjà effectuée couverts en unitaires.
@@ -98,6 +116,7 @@ avec `API_TOKEN` opérations et `API_URL`. Le même jeu est proposé par le bout
 - **Web responsable** : `npm run build` (`tsc -b` + Vite) et `npm run lint` passent. La nouvelle commande ESLint réutilise les outils TypeScript déjà installés dans `mobile/node_modules` ; aucune dépendance ajoutée.
 - **Contrats partagés** : **82/82** tests Node des scripts `scripts/*.test.cjs`. L'ancienne assertion de destination admin attendait `/dossiers` alors que le code préexistant dirige vers `/accueil` ; l'assertion a été corrigée, sans modifier les droits ni la navigation.
 - **Navigateur** : démo autonome H2, connexion responsable, page Quartier, cercle Leaflet et calcul depuis le Simulateur vérifiés dans Chrome/Edge headless ; aucune exception JavaScript non gérée. Script reproductible `scripts/verifier-sprint9-web.cjs`, captures locales `.tmp/sprint9-quartier-web.png` et `.tmp/sprint9-simulateur-web.png`.
+- **Choix client dans le navigateur** : privé présélectionné et accessible, devis invalidé après changement, quartier à 1,800 DT avec un voisin volontaire, retour au privé à 3,000 DT sans adhésion au groupe ; aucune exception JavaScript non gérée. `scripts/verifier-choix-livraison.cjs` utilise une base H2 isolée, les classes et dépendances de test compilées, ainsi qu'un export Expo web dans `.tmp/choix-livraison-client` avec `EXPO_PUBLIC_API_URL=http://127.0.0.1:18099`. Captures `.tmp/choix-livraison-privee.png` et `.tmp/choix-livraison-quartier.png`.
 
 Commandes, depuis `backend/`, avec un JDK 25 dans `JAVA_HOME` :
 

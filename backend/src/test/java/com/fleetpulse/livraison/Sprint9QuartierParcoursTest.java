@@ -37,8 +37,12 @@ class Sprint9QuartierParcoursTest extends ParcoursSprint3 {
         return passer(v, "COD");
     }
     JsonNode passer(Voisin v, String mode) throws Exception {
+        return passer(v, mode, "QUARTIER");
+    }
+    JsonNode passer(Voisin v, String modePaiement, String modeLivraison) throws Exception {
         Map<String, Object> panier = new HashMap<>(Map.of("partenaireId", partenaireId, "adresseId", v.adresse(),
-                "lignes", List.of(Map.of("produitId", produitId, "quantite", 2)), "modePaiement", mode));
+                "lignes", List.of(Map.of("produitId", produitId, "quantite", 2)), "modePaiement", modePaiement));
+        if (modeLivraison != null) panier.put("modeLivraison", modeLivraison);
         JsonNode devis = succes(200, appel("POST", "/commandes/devis", panier, v.token()));
         panier.put("devisEmpreinte", devis.get("empreinte").asText()); panier.put("cleIdempotence", UUID.randomUUID().toString());
         return succes(201, appel("POST", "/commandes", panier, v.token()));
@@ -49,6 +53,60 @@ class Sprint9QuartierParcoursTest extends ParcoursSprint3 {
     }
     void activer() throws Exception {
         succes(200, appel("PUT", "/admin/quartier/commerces/" + partenaireId, Map.of("groupesQuartierActifs", true), admin));
+    }
+
+    @Test void priveeParDefautSansGroupeSansInvitationsEtSansAttenteDeVoisins() throws Exception {
+        activer(); voisin(1); long nbGroupes = groupes.count(), nbInvitations = invitations.count();
+        Coursier coursier = coursierDisponible("Privée");
+        JsonNode privee = passer(new Voisin(client, adresseId), "COD", null);
+        assertEquals("PRIVEE", privee.get("modeLivraison").asText()); assertTrue(privee.get("groupeQuartierId").isNull());
+        assertEquals(3, privee.get("fraisLivraison").asDouble());
+        assertEquals(nbGroupes, groupes.count()); assertEquals(nbInvitations, invitations.count());
+        prete(privee.get("id").asLong());
+        JsonNode offre = succes(200, appel("GET", "/livreur/offres", null, coursier.token())).get(0);
+        assertEquals("PRIVEE", offre.get("source").asText()); assertEquals(1, offre.get("nbCommandes").asInt());
+    }
+
+    @Test void voisinPriveNeRejointPasUnGroupeOuvertEtPeutChoisirLeQuartierAuDevis() throws Exception {
+        activer(); Voisin a = new Voisin(client, adresseId), b = voisin(1), c = voisin(2);
+        long groupeId = passer(a).get("groupeQuartierId").asLong();
+        Map<String, Object> panier = new HashMap<>(Map.of("partenaireId", partenaireId, "adresseId", b.adresse(),
+                "lignes", List.of(Map.of("produitId", produitId, "quantite", 2))));
+        JsonNode prive = succes(200, appel("POST", "/commandes/devis", panier, b.token()));
+        assertEquals("PRIVEE", prive.get("modeLivraison").asText()); assertTrue(prive.get("groupeDisponible").isNull());
+        assertEquals(3, prive.get("fraisLivraison").asDouble());
+        panier.put("modeLivraison", "QUARTIER");
+        JsonNode partage = succes(200, appel("POST", "/commandes/devis", panier, b.token()));
+        assertEquals("QUARTIER", partage.get("modeLivraison").asText()); assertEquals(1.8, partage.get("fraisLivraison").asDouble(), 1e-9);
+        assertEquals(groupeId, partage.get("groupeDisponible").get("id").asLong());
+        JsonNode privee = passer(b, "COD", "PRIVEE"); assertTrue(privee.get("groupeQuartierId").isNull());
+        assertEquals(3, privee.get("fraisLivraison").asDouble());
+        assertEquals(groupeId, passer(c).get("groupeQuartierId").asLong());
+        assertEquals(3, commandes.findById(privee.get("id").asLong()).orElseThrow().getFraisLivraison());
+    }
+
+    @Test void modeLieAuDevisEtALaCleIdempotenceMemeSansDifferenceDePrix() throws Exception {
+        activer();
+        Map<String, Object> panier = new HashMap<>(Map.of("partenaireId", partenaireId, "adresseId", adresseId,
+                "lignes", List.of(Map.of("produitId", produitId, "quantite", 2))));
+        JsonNode prive = succes(200, appel("POST", "/commandes/devis", panier, client));
+        panier.put("modeLivraison", "QUARTIER");
+        JsonNode quartier = succes(200, appel("POST", "/commandes/devis", panier, client));
+        assertEquals(prive.get("total").asDouble(), quartier.get("total").asDouble());
+        assertNotEquals(prive.get("empreinte").asText(), quartier.get("empreinte").asText());
+        panier.put("devisEmpreinte", prive.get("empreinte").asText()); panier.put("cleIdempotence", UUID.randomUUID().toString());
+        assertEquals(409, appel("POST", "/commandes", panier, client).status());
+        panier.put("modeLivraison", "PRIVEE");
+        JsonNode commande = succes(201, appel("POST", "/commandes", panier, client));
+        assertEquals(commande.get("id").asLong(), succes(201, appel("POST", "/commandes", panier, client)).get("id").asLong());
+        panier.put("modeLivraison", "QUARTIER"); assertEquals(409, appel("POST", "/commandes", panier, client).status());
+    }
+
+    @Test void quartierDoitEtreActiveParLeCommerce() throws Exception {
+        Map<String, Object> panier = Map.of("partenaireId", partenaireId, "adresseId", adresseId, "modeLivraison", "QUARTIER",
+                "lignes", List.of(Map.of("produitId", produitId, "quantite", 2)));
+        assertEquals(409, appel("POST", "/commandes/devis", panier, client).status());
+        assertEquals("PRIVEE", passer(new Voisin(client, adresseId), "COD", null).get("modeLivraison").asText());
     }
 
     @Test void troisVoisinsUnGroupeUnLotUnCoursierTroisRemises() throws Exception {

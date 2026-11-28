@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T12:00:00Z",
+  "title": "Design System: FleetPulse Client",
+  "extensions": {
+    "colorMeta": {
+      "ambre": { "role": "primary", "displayName": "Ambre FleetPulse", "canonical": "#F2B233", "tonalRamp": ["#3D2A05", "#6B4A0B", "#97690F", "#B7791F", "#F2B233", "#F6C866", "#FBE3A8", "#FDF3DC"] },
+      "vert-action": { "role": "secondary", "displayName": "Vert action", "canonical": "#1F7A4D", "tonalRamp": ["#0A2A1A", "#114430", "#185F3E", "#1F7A4D", "#3E9E73", "#79C49E", "#B9E3CB", "#E3F4EA"] },
+      "violet-quartier": { "role": "tertiary", "displayName": "Violet quartier", "canonical": "#6D28D9", "tonalRamp": ["#1E0B44", "#2E1470", "#4A1FA8", "#5B2BC2", "#6D28D9", "#9C7BEA", "#CDBEF7", "#EFE9FF"] },
+      "encre": { "role": "neutral", "displayName": "Graphite", "canonical": "#15171A", "tonalRamp": ["#15171A", "#2B2E33", "#45494F", "#6B6F76", "#8A8E95", "#B9BCC2", "#E7E5DF", "#F5F4F0"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "La question d'accueil uniquement." },
+      "headline": { "displayName": "Headline", "purpose": "Titres de section et nom du commerce sur sa page." },
+      "title": { "displayName": "Title", "purpose": "Nom sur la carte commerce, titres de bloc du paiement." },
+      "label-fort": { "displayName": "Label fort", "purpose": "Pastille d'adresse, étiquettes, libellés d'options." },
+      "body": { "displayName": "Body", "purpose": "Texte courant, police système." },
+      "meta": { "displayName": "Meta", "purpose": "Catégorie, distance, frais." }
+    },
+    "shadows": [
+      { "name": "flottant-ambre", "value": "0 5px 12px rgba(122,82,0,0.16)", "purpose": "Pastille d'adresse, recherche et bulles posées sur l'en-tête ambre." },
+      { "name": "barre-onglets", "value": "0 8px 18px rgba(0,0,0,0.12)", "purpose": "Barre d'onglets flottante." },
+      { "name": "barre-panier", "value": "0 8px 16px rgba(0,0,0,0.25)", "purpose": "Barre panier graphite flottante." }
+    ],
+    "motion": [
+      { "name": "entree", "value": "480ms cubic-out, translateY 18px -> 0, décalage 70ms par rang", "purpose": "Entrée des cartes commerce et de la barre panier ; nulle si la réduction des animations est active." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton Commander",
+      "kind": "button",
+      "refersTo": "button-commander",
+      "description": "Seule action qui passe la commande, total dans le libellé.",
+      "html": "<button class=\"ds-commander\">Commander · 5,500 DT</button>",
+      "css": ".ds-commander { background: #1F7A4D; color: #fff; height: 56px; padding: 0 20px; border: none; border-radius: 28px; font: 800 16px Nunito, system-ui, sans-serif; width: 100%; transition: transform .15s, background .15s; } .ds-commander:hover { background: #185F3E; } .ds-commander:active { transform: scale(.98); } .ds-commander:focus-visible { outline: 3px solid #F2B233; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pastille d'adresse",
+      "kind": "chip",
+      "refersTo": "pastille-adresse",
+      "description": "Adresse de livraison centrée dans l'en-tête ambre ; ouvre le choix d'adresse.",
+      "html": "<div class=\"ds-entete\"><button class=\"ds-adresse\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\"><path d=\"M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z\" fill=\"#15171A\"/></svg>Adresse synthétique S9 3<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\"><path d=\"M6 9l6 6 6-6\" stroke=\"#15171A\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/></svg></button></div>",
+      "css": ".ds-entete { background: #F2B233; padding: 16px; border-radius: 0 0 32px 32px; display: flex; justify-content: center; } .ds-adresse { display: inline-flex; align-items: center; gap: 6px; background: #FFF4D6; color: #15171A; border: none; border-radius: 999px; padding: 10px 16px; font: 800 16px Nunito, system-ui, sans-serif; box-shadow: 0 4px 10px rgba(122,82,0,.18); cursor: pointer; } .ds-adresse:hover { background: #FFFFFF; } .ds-adresse:focus-visible { outline: 3px solid #15171A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Recherche",
+      "kind": "input",
+      "refersTo": "champ-recherche",
+      "description": "Recherche de commerce posée sur l'en-tête ambre.",
+      "html": "<label class=\"ds-recherche\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\" stroke=\"#6B6F76\" stroke-width=\"2.2\" fill=\"none\"/><path d=\"M16.5 16.5L21 21\" stroke=\"#6B6F76\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg><input placeholder=\"Rechercher un commerce\"></label>",
+      "css": ".ds-recherche { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 18px; height: 54px; padding: 0 16px; box-shadow: 0 5px 12px rgba(122,82,0,.16); } .ds-recherche input { flex: 1; border: none; outline: none; font: 16px system-ui, sans-serif; color: #15171A; background: transparent; } .ds-recherche:focus-within { box-shadow: 0 0 0 3px #15171A; }"
+    },
+    {
+      "name": "Barre panier",
+      "kind": "custom",
+      "refersTo": "barre-panier",
+      "description": "Pilule graphite flottante, visible dès le premier article.",
+      "html": "<button class=\"ds-panier\"><span class=\"ds-panier-n\">1</span><span class=\"ds-panier-t\">Voir le panier<small>Chez Amira</small></span><span class=\"ds-panier-total\">2,000 DT</span></button>",
+      "css": ".ds-panier { display: flex; align-items: center; gap: 12px; width: 100%; background: #15171A; color: #fff; border: none; border-radius: 20px; padding: 14px 16px; box-shadow: 0 8px 16px rgba(0,0,0,.25); text-align: left; cursor: pointer; } .ds-panier-n { min-width: 30px; height: 30px; border-radius: 15px; background: #F2B233; color: #15171A; font-weight: 900; display: grid; place-items: center; } .ds-panier-t { flex: 1; font-weight: 800; font-size: 16px; display: flex; flex-direction: column; } .ds-panier-t small { color: #B9BCC2; font-weight: 400; font-size: 12px; } .ds-panier-total { color: #F2B233; font-weight: 900; font-variant-numeric: tabular-nums; } .ds-panier:focus-visible { outline: 3px solid #F2B233; outline-offset: 2px; }"
+    },
+    {
+      "name": "Option de livraison",
+      "kind": "custom",
+      "refersTo": "option-selectionnee",
+      "description": "Carte radio ; privée en ambre, quartier en violet.",
+      "html": "<div class=\"ds-options\"><button class=\"ds-option on\">Livraison privée<span class=\"ds-radio\"></span></button><button class=\"ds-option quartier\">Livraison de quartier<span class=\"ds-radio\"></span></button></div>",
+      "css": ".ds-options { display: grid; gap: 10px; } .ds-option { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-radius: 18px; border: 2px solid #E7E5DF; background: #F5F4F0; font: 800 16px Nunito, system-ui, sans-serif; color: #15171A; cursor: pointer; } .ds-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #6B6F76; } .ds-option.on { border-color: #B7791F; background: #FDF3DC; } .ds-option.on .ds-radio { border-color: #B7791F; box-shadow: inset 0 0 0 4px #FDF3DC; background: #B7791F; } .ds-option.quartier:hover { border-color: #6D28D9; background: #EFE9FF; } .ds-option:focus-visible { outline: 3px solid #15171A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Barre d'onglets",
+      "kind": "nav",
+      "refersTo": "onglets",
+      "description": "Barre flottante blanche ; pastille ambre clair derrière l'icône active seulement.",
+      "html": "<nav class=\"ds-onglets\"><a class=\"on\"><i></i>Accueil</a><a><i></i>Commandes</a><a><i></i>Profil</a></nav>",
+      "css": ".ds-onglets { display: flex; justify-content: space-around; background: #fff; border-radius: 28px; height: 70px; align-items: center; box-shadow: 0 8px 18px rgba(0,0,0,.12); } .ds-onglets a { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 800 12px system-ui, sans-serif; color: #8A8E95; cursor: pointer; } .ds-onglets i { width: 60px; height: 32px; border-radius: 16px; display: block; background: transparent; } .ds-onglets a.on { color: #15171A; } .ds-onglets a.on i { background: #FDF3DC; } .ds-onglets a:hover i { background: #F5F4F0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Le marché du quartier, livré",
+    "overview": "Le standard de la catégorie des apps de livraison, exécuté au niveau de finition de Glovo, avec une identité FleetPulse propre : ambre et graphite, illustrations vectorielles dessinées pour l'app, violet réservé au quartier. Pas de photos dans les données : les illustrations plates tiennent ce rôle sans inventer de contenu.",
+    "keyCharacteristics": [
+      "En-tête ambre bord à bord, pastille d'adresse crème centrée",
+      "Titres Nunito Black, texte courant système",
+      "Illustrations vectorielles propres, aucun emoji",
+      "Vert pour commander, violet pour le quartier"
+    ],
+    "rules": [
+      { "name": "La règle du rôle unique", "body": "Le vert ne sert qu'à commander, le violet qu'au quartier.", "section": "colors" },
+      { "name": "Pas de sur-titre", "body": "Aucun petit libellé au-dessus d'un titre.", "section": "typography" },
+      { "name": "Ponctuation française", "body": "Espace fine insécable avant ? ! %.", "section": "typography" }
+    ],
+    "dos": [
+      "Do dessiner plats et catégories avec illustrations.tsx",
+      "Do garder une carte commerce dans le premier écran",
+      "Do cibles tactiles d'au moins 44px",
+      "Do passer par EntreeAnimee pour le mouvement"
+    ],
+    "donts": [
+      "Don't utiliser d'emoji",
+      "Don't inventer photos, notes, délais ou descriptions",
+      "Don't utiliser le violet hors quartier ni le vert hors commande",
+      "Don't reprendre la marque ou les illustrations de Glovo"
+    ]
+  }
+}

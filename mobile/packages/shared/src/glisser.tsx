@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, PanResponder, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Text, View, type ViewProps } from 'react-native';
 import { useMouvementReduit } from './mouvement';
 import { useStyles, useTheme, type Theme } from './ui';
 
@@ -10,7 +10,8 @@ const SEUIL = 0.82;
 /**
  * Glisser pour confirmer (conception Doop « Direction 3 ») : le pouce ambre suit le doigt ;
  * relache au-dela de 82 % de la piste, l'action part, sinon il revient. Un lecteur d'ecran
- * peut aussi l'activer par double toucher (action « activate »).
+ * peut aussi l'activer par double toucher (action « activate »). Sur le web, la piste se confirme
+ * aussi au clavier (Entree ou Espace), et le geste ne declenche ni defilement ni selection de texte.
  */
 export function GlisserPourConfirmer({ libelle, onConfirmer, desactive = false, chargement = false, icone }: {
   libelle: string;
@@ -61,14 +62,23 @@ export function GlisserPourConfirmer({ libelle, onConfirmer, desactive = false, 
   }), [bloque, course, onConfirmer, position, reduit]);
 
   const max = Math.max(1, course);
+  // Web : focus clavier + Entree/Espace (l'action « activate » n'existe pas dans un navigateur).
+  const clavier = (Platform.OS === 'web' ? {
+    tabIndex: bloque ? -1 : 0,
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      if (bloque || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault(); onConfirmer();
+    },
+  } : {}) as Partial<ViewProps>;
   return (
     <View
-      style={[styles.piste, desactive && styles.pisteInactive]}
+      style={[styles.piste, desactive && styles.pisteInactive, SANS_GESTE_NAVIGATEUR]}
+      {...clavier}
       onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
       accessible
       accessibilityRole="button"
       accessibilityLabel={libelle}
-      accessibilityHint="Glissez vers la droite, ou touchez deux fois, pour confirmer"
+      accessibilityHint={Platform.OS === 'web' ? 'Glissez vers la droite, ou appuyez sur Entrée, pour confirmer' : 'Glissez vers la droite, ou touchez deux fois, pour confirmer'}
       accessibilityState={{ disabled: bloque, busy: chargement }}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate' && !bloque) onConfirmer(); }}
@@ -82,12 +92,15 @@ export function GlisserPourConfirmer({ libelle, onConfirmer, desactive = false, 
           }]} />
         ) : null}
       </Animated.View>
-      <Animated.View {...geste.panHandlers} style={[styles.pouce, desactive && styles.pouceInactif, { transform: [{ translateX: position }] }]}>
+      <Animated.View {...geste.panHandlers} style={[styles.pouce, desactive && styles.pouceInactif, SANS_GESTE_NAVIGATEUR, { transform: [{ translateX: position }] }]}>
         {chargement ? <ActivityIndicator color={theme.surAccent} /> : (icone ?? <Text style={[styles.fleche, desactive && styles.libelleInactif]}>→</Text>)}
       </Animated.View>
     </View>
   );
 }
+
+/** Web : le navigateur ne doit ni faire defiler la page ni selectionner le libelle pendant le glisser. */
+const SANS_GESTE_NAVIGATEUR = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none', cursor: 'grab' } : {}) as object;
 
 function fabriqueStyles(t: Theme) { return {
   piste: { height: POUCE + MARGE * 2, borderRadius: 999, backgroundColor: t.sombre ? t.surfaceAlt : t.texte, justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: t.accent },

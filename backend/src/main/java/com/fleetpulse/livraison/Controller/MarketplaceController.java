@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class MarketplaceController {
     private final ZoneService zones;
     private final CatalogueService catalogue;
+    private final MediaService medias;
     private final AdresseService adresses;
     private final CommandeService commandes;
     private final SuiviCommandeService suivi;
@@ -46,6 +47,12 @@ public class MarketplaceController {
     @PutMapping("/partenaire/commerce") @PreAuthorize("hasRole('PARTENAIRE')")
     @Operation(summary = "Ouvrir ou fermer son commerce", description = "L’ouverture exige une zone couvrant le commerce. La fermeture empêche les nouvelles commandes.")
     public CommerceVue ouverture(Authentication a, @RequestBody CommerceRequest r) { return catalogue.ouverture(a.getName(), r); }
+    @PutMapping("/partenaire/commerce/vitrine") @PreAuthorize("hasRole('PARTENAIRE')")
+    @Operation(summary = "Mettre à jour le logo et la couverture du commerce", description = "Enregistre le chemin /media/... du logo ou de la bannière du commerce ; passer une chaîne vide pour revenir à l'illustration automatique.")
+    public CommerceVue modifierVitrine(Authentication a, @RequestBody VitrineRequest r) { return catalogue.modifierVitrine(a.getName(), r); }
+    @PostMapping("/partenaire/media") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('PARTENAIRE')")
+    @Operation(summary = "Téléverser une image partenaire", description = "Accepte une image JPEG, PNG ou WebP encodée en base64 (maximum 2 Mo), vérifie son en-tête binaire et retourne son URL relative /media/{id}.")
+    public MediaVue televerserMedia(Authentication a, @RequestBody MediaRequest r) { return medias.enregistrer(a.getName(), r); }
     @GetMapping("/partenaire/produits") @PreAuthorize("hasRole('PARTENAIRE')")
     @Operation(summary = "Lister ses produits", description = "Retourne les produits du partenaire connecté, y compris les produits indisponibles.")
     public List<ProduitVue> mesProduits(Authentication a) { return catalogue.mesProduits(a.getName()); }
@@ -76,10 +83,10 @@ public class MarketplaceController {
     @Operation(summary = "Consulter le catalogue d’un commerce", description = "adresseId obligatoire. Le commerce doit être ouvert et desservir cette adresse.")
     public List<ProduitVue> produits(Authentication a, @PathVariable Long id, @RequestParam Long adresseId) { return catalogue.catalogue(a.getName(), id, adresseId); }
     @PostMapping("/commandes/devis") @PreAuthorize("hasRole('CLIENT')")
-    @Operation(summary = "Calculer un devis", description = "Le serveur calcule les prix, les frais de zone et la réduction du groupe de quartier disponible, le total et l’empreinte du devis. Un panier ne peut contenir qu’un seul partenaire.")
+    @Operation(summary = "Calculer un devis", description = "Livraison PRIVEE par défaut, frais normaux. Choisir modeLivraison=QUARTIER pour obtenir la réduction d'un groupe compatible chez un commerce activé. L'empreinte lie le prix et le mode choisi ; changer de mode nécessite un nouveau devis.")
     public DevisVue devis(Authentication a, @RequestBody PanierRequest r) { return commandes.devis(a.getName(), r); }
     @PostMapping("/commandes") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('CLIENT')")
-    @Operation(summary = "Confirmer une commande COD ou carte", description = "Fournir devisEmpreinte et une cleIdempotence unique de 16 à 100 caractères. modePaiement vaut COD par défaut ; CARTE retourne une URL Stripe si configuré, avec capture au prix final après fermeture du groupe. Vérifie les prix et les limites ; le rejeu identique ne crée pas de doublon.")
+    @Operation(summary = "Confirmer une commande COD ou carte", description = "Fournir devisEmpreinte et une cleIdempotence unique de 16 à 100 caractères. modeLivraison=PRIVEE par défaut : commande seule, aucun groupe ni invitation. QUARTIER : participation volontaire, ouverture ou adhésion si compatible. modePaiement vaut COD par défaut ; CARTE retourne une URL Stripe si configuré. Le rejeu conserve exactement les choix initiaux.")
     public LivraisonResponse commander(Authentication a, @RequestBody PanierRequest r) { return commandes.commander(a.getName(), r); }
     @PutMapping("/commandes/{id}/annuler") @PreAuthorize("hasRole('CLIENT')")
     @Operation(summary = "Annuler sa commande", description = "Annulation possible seulement en attente du partenaire ou après acceptation, avant le début de préparation. Motif facultatif de 300 caractères maximum.")

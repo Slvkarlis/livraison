@@ -1,62 +1,120 @@
-import { Bouton, useConfiguration, type Mission } from '@fleetpulse/shared';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressionnable, useConfiguration, type Mission } from '@fleetpulse/shared';
 import { StyleSheet, Text, View } from 'react-native';
-import { theme } from '../../theme';
+import { C, F } from '../../theme';
 import { useSuiviPosition } from './SuiviPosition';
 
-function heureSecondes(date: Date): string {
-  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function heureCourte(date: Date): string {
+  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 
-/** Premiere livraison en cours dont le trajet commerce -> client peut etre simule. */
 function livraisonASimuler(missions: Mission[]): Mission | undefined {
-  return missions.find((m) => (m.statut === 'RECUPEREE' || m.statut === 'A_PROXIMITE')
-    && m.latitudeCommerce != null && m.longitudeCommerce != null && m.latitudeLivraison != null && m.longitudeLivraison != null);
+  return missions.find(
+    (m) =>
+      (m.statut === 'RECUPEREE' || m.statut === 'A_PROXIMITE') &&
+      m.latitudeCommerce != null &&
+      m.longitudeCommerce != null &&
+      m.latitudeLivraison != null &&
+      m.longitudeLivraison != null,
+  );
 }
 
-// US-301 : etat de la transmission GPS pendant les missions (et simulation du trajet en demonstration)
+// US-301 : bandeau compact d'etat GPS pendant les livraisons (sans encombrer l'ecran de boutons)
 export function CarteSuiviGps() {
   const { demonstration } = useConfiguration();
-  const { actif, missions, dernierEnvoi, ecarte, erreur, simulation, simuler, arreterSimulation } = useSuiviPosition();
+  const { actif, missions, dernierEnvoi, erreur, simulation, simuler, arreterSimulation } = useSuiviPosition();
   if (!actif) return null;
   const aSimuler = demonstration ? livraisonASimuler(missions) : undefined;
 
   return (
-    <View style={styles.carte}>
-      <View style={styles.entete}>
-        <View style={[styles.point, { backgroundColor: erreur ? theme.erreur : theme.accent }]} />
-        <Text style={styles.titre}>Suivi GPS {erreur ? 'interrompu' : 'actif'}</Text>
+    <View style={[styles.bandeau, erreur ? styles.bandeauErreur : null]}>
+      <View style={[styles.pastilleIcone, { backgroundColor: erreur ? C.erreurFond : C.vertClair }]}>
+        <Ionicons name={erreur ? 'warning-outline' : 'navigate'} size={15} color={erreur ? C.erreur : C.vert} />
       </View>
-      <Text style={styles.texte}>
-        {dernierEnvoi ? `Position transmise à ${heureSecondes(dernierEnvoi)}` : 'Le client suivra votre position pendant la livraison.'}
-      </Text>
-      {ecarte ? <Text style={styles.texte}>Dernier point ignoré : {ecarte}</Text> : null}
-      {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
-      {demonstration && !aSimuler && !simulation ? (
-        <Text style={styles.demo}>Mode démonstration : le trajet pourra être simulé une fois le colis récupéré.</Text>
-      ) : null}
+      <View style={styles.corps}>
+        <Text style={[styles.titre, erreur ? { color: C.erreur } : null]} numberOfLines={1}>
+          {erreur
+            ? `GPS interrompu · ${erreur}`
+            : dernierEnvoi
+              ? `GPS actif · transmis à ${heureCourte(dernierEnvoi)}`
+              : 'GPS actif · suivi client en direct'}
+        </Text>
+      </View>
       {aSimuler && !simulation ? (
-        <Bouton titre={`Simuler le trajet vers ${aSimuler.clientPrenom}`} variante="secondaire" onPress={() => simuler(
-          { latitude: aSimuler.latitudeCommerce!, longitude: aSimuler.longitudeCommerce! },
-          { latitude: aSimuler.latitudeLivraison!, longitude: aSimuler.longitudeLivraison! })} />
+        <Pressionnable
+          accessibilityRole="button"
+          accessibilityLabel={`Simuler le trajet vers ${aSimuler.clientPrenom}`}
+          onPress={() =>
+            simuler(
+              { latitude: aSimuler.latitudeCommerce!, longitude: aSimuler.longitudeCommerce! },
+              { latitude: aSimuler.latitudeLivraison!, longitude: aSimuler.longitudeLivraison! },
+            )
+          }
+          style={styles.puceAction}
+        >
+          <Ionicons name="play" size={12} color={C.ambreFonce} />
+          <Text style={styles.puceTexte}>Simuler</Text>
+        </Pressionnable>
       ) : null}
-      {simulation ? <Bouton titre="Arrêter la simulation" variante="discret" onPress={arreterSimulation} /> : null}
+      {simulation ? (
+        <Pressionnable
+          accessibilityRole="button"
+          accessibilityLabel="Arrêter la simulation GPS"
+          onPress={arreterSimulation}
+          style={[styles.puceAction, { backgroundColor: C.erreurFond }]}
+        >
+          <Ionicons name="stop" size={12} color={C.erreur} />
+          <Text style={[styles.puceTexte, { color: C.erreur }]}>Stop</Text>
+        </Pressionnable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  carte: {
-    gap: 8,
-    padding: 16,
-    borderRadius: theme.rayon,
-    backgroundColor: theme.surface,
+  bandeau: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: theme.bordure,
+    borderColor: C.ligne,
   },
-  entete: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  point: { width: 10, height: 10, borderRadius: 5 },
-  titre: { fontSize: 16, fontWeight: '800', color: theme.texte },
-  texte: { fontSize: 14, color: theme.secondaire },
-  erreur: { fontSize: 14, color: theme.erreur },
-  demo: { fontSize: 12, fontWeight: '700', color: '#FBBF24' },
+  bandeauErreur: {
+    borderColor: C.erreur,
+    backgroundColor: '#FFF9F8',
+  },
+  pastilleIcone: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  corps: {
+    flex: 1,
+  },
+  titre: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: C.encre,
+  },
+  puceAction: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: C.ambreClair,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  puceTexte: {
+    fontFamily: F.fort,
+    fontWeight: '800',
+    fontSize: 12,
+    color: C.ambreFonce,
+  },
 });

@@ -66,6 +66,17 @@ class Sprint7EchecTest extends ParcoursSprint3 {
         assertEquals("RECUPEREE", succes(200, decision(id, "RELIVRAISON", "Nouvelle tentative demain")).get("statut").asText());
         assertEquals("RELIVRAISON", livraisons.findById(id).orElseThrow().getDecisionEchec().name());
         succes(409, decision(id, "PERTE", null)); // une seule decision
+
+        // L'echec arbitre reste visible pour le responsable, avec sa decision.
+        var liste = succes(200, appel("GET", "/admin/echecs", null, admin));
+        boolean trace = false;
+        for (var e : liste) if (e.get("id").asLong() == id) { trace = true; assertEquals("RELIVRAISON", e.get("decision").asText()); }
+        assertTrue(trace, "l'echec arbitre doit rester dans la liste");
+
+        // Second echec pendant la relivraison : il redevient a arbitrer.
+        succes(200, echec(sami, id, "INJOIGNABLE", null));
+        assertTrue(livraisons.findById(id).orElseThrow().getDecisionEchec() == null);
+        assertEquals("RETOURNEE", succes(200, decision(id, "RETOUR_PARTENAIRE", null)).get("statut").asText());
     }
 
     @Test void retourAuPartenaireEtPerte() throws Exception {

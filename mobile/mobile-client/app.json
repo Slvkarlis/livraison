@@ -31,7 +31,8 @@
         }
       ],
       "expo-status-bar",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-font"
     ],
     "scheme": "fleetpulse-client",
     "backgroundColor": "#F4F3FA"

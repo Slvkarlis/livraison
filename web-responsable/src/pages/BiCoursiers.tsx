@@ -1,29 +1,157 @@
 import { api } from '../api';
 import { biApi } from '../biApi';
+import { FiltresBi, Indicateur, NavigationBi } from '../composants/BiCommun';
+import { Panneau, Pastille } from '../composants/luxe';
 import { EnTete, EtatTableau, useDonnees } from '../composants/ui';
-import { FiltresBi } from '../composants/BiCommun';
 import { useBi } from '../composants/useBi';
 import { valeurBi } from '../../../mobile/packages/shared/src/bi';
 
 export default function BiCoursiers() {
-  const b = useBi(biApi.coursiers), d = b.donnees;
+  const b = useBi(biApi.coursiers);
+  const d = b.donnees;
   const { donnees: zones } = useDonnees(api.zones);
-  return <div className="bi-page"><EnTete titre="BI Coursiers et zones" sousTitre="Trajets, promesses de livraison et régularité des dépôts." />
-    <FiltresBi debut={b.debut} fin={b.fin} onDebut={b.setDebut} onFin={b.setFin} chargement={b.chargement} onValider={b.appliquer}>
-      <label className="champ">Zone<select value={b.zone} onChange={e => b.setZone(e.target.value)}><option value="">Toutes les zones</option>{zones?.map(z => <option key={z.id} value={z.id}>{z.nom}</option>)}</select></label>
-    </FiltresBi>
-    <EtatTableau chargement={b.chargement} erreur={b.erreur} vide={!d?.coursiers.length} messageVide="Aucune mission livrée comptabilisée sur cette période." onReessayer={() => void b.recharger()} />
-    {d && !b.chargement && !b.erreur && <>
-      <p role="status">Livraisons comptabilisées du {d.periode.debut} au {d.periode.fin}.</p>
-      <div className="bi-table"><table><caption>Performance des coursiers</caption><thead><tr><th>Coursier</th><th>Missions</th><th>Min / km estimé</th><th>ETA respectés</th><th>Délai dépôt</th><th>Non déposées</th><th>Écarts dépôt</th><th>Note</th></tr></thead><tbody>
-        {d.coursiers.map(c => <tr key={c.id}><td>Coursier #{c.id}</td><td>{c.missions}</td><td>{valeurBi(c.minutesParKm)} · {c.trajetsMesures} mesures</td><td>{valeurBi(c.respectEtaPourcent, ' %')} ({c.etaRespectes}/{c.etaMesurables})</td><td>{valeurBi(c.delaiDepotHeures, ' h')} · {c.depotsMesures} missions</td><td>{c.missionsNonDeposees}</td><td>{c.ecartsDepot}</td><td>{valeurBi(c.noteMoyenne, '/5')} · {c.nombreNotes} avis</td></tr>)}
-      </tbody></table></div>
-      <p className="bi-legende">Min/km = somme des minutes collecte → livraison / somme des distances estimées figées pour ces missions (distance commerce → client × détour 1,3). Ce ratio ne mesure pas la distance GPS réelle. Les trajets sans durée valide ou distance positive sont exclus. ETA : livraison au plus tard à la promesse, parmi les commandes avec promesse.</p>
-      <p className="bi-legende">Dépôt : délai moyen livraison → reçu, pondéré par mission rapprochée, hors commandes non déposées. Écarts : nombre d’écritures ECART_DEPOT datées de la période, sans montant financier ; avec filtre de zone, un dépôt mixte compte s’il contient une commande de la zone. Notes clients et partenaires : même poids, sur les missions livrées de la période.</p>
-      <div className="bi-table"><table><caption>Productivité par zone figée à la comptabilisation</caption><thead><tr><th>Zone</th><th>Livraisons</th><th>Coursiers distincts</th><th>Km estimés</th><th>Livraisons / jour</th><th>Missions / coursier</th></tr></thead><tbody>
-        {d.zones.map(z => <tr key={z.id ?? 'sans-zone'}><td>{z.nom}</td><td>{z.livraisons}</td><td>{z.coursiers}</td><td>{valeurBi(z.distanceEstimeeKm)}</td><td>{valeurBi(z.livraisonsParJour)}</td><td>{valeurBi(z.missionsParCoursier)}</td></tr>)}
-      </tbody></table></div>
-      <p className="bi-legende">Livraisons/jour : toutes les dates civiles de la période sont incluses. Missions/coursier : livraisons / nombre de coursiers distincts ayant livré dans la zone.</p>
-    </>}
-  </div>;
+
+  const totalMissions = d?.coursiers.reduce((s, c) => s + c.missions, 0) ?? 0;
+  const totalNonDeposees = d?.coursiers.reduce((s, c) => s + c.missionsNonDeposees, 0) ?? 0;
+  const totalEcarts = d?.coursiers.reduce((s, c) => s + c.ecartsDepot, 0) ?? 0;
+
+  return (
+    <div className="bi-page">
+      <EnTete titre="BI Coursiers" sousTitre="Ponctualité de livraison, cadence terrain et rigueur des dépôts d’espèces." />
+
+      <NavigationBi />
+
+      <FiltresBi
+        debut={b.debut}
+        fin={b.fin}
+        onDebut={b.setDebut}
+        onFin={b.setFin}
+        chargement={b.chargement}
+        onValider={b.appliquer}
+      >
+        <label className="bi-champ-inline">
+          <span>Zone</span>
+          <select value={b.zone} onChange={e => b.setZone(e.target.value)}>
+            <option value="">Toutes les zones</option>
+            {zones?.map(z => <option key={z.id} value={z.id}>{z.nom}</option>)}
+          </select>
+        </label>
+      </FiltresBi>
+
+      <EtatTableau
+        chargement={b.chargement}
+        erreur={b.erreur}
+        vide={!d?.coursiers.length}
+        messageVide="Aucune mission livrée comptabilisée sur cette période."
+        onReessayer={() => void b.recharger()}
+      />
+
+      {d && !b.chargement && !b.erreur && d.coursiers.length > 0 && (
+        <>
+          <div className="bi-grille-4" role="status">
+            <Indicateur
+              vedette
+              titre="Missions livrées"
+              valeur={totalMissions}
+              legende={`Réalisées par ${d.coursiers.length} coursier(s) actif(s)`}
+            />
+            <Indicateur
+              titre="Zones couvertes"
+              valeur={d.zones.length}
+              ton="accent"
+              legende={`Du ${d.periode.debut} au ${d.periode.fin}`}
+            />
+            <Indicateur
+              titre="Missions non déposées"
+              valeur={totalNonDeposees}
+              ton={totalNonDeposees > 0 ? 'accent' : 'succes'}
+              legende="Livraisons espèces en attente de remise en caisse"
+            />
+            <Indicateur
+              titre="Écarts de dépôt"
+              valeur={totalEcarts}
+              ton={totalEcarts > 0 ? 'danger' : 'succes'}
+              legende="Dépôts enregistrés avec écart sur la période"
+            />
+          </div>
+
+          <Panneau titre="Performance individuelle des coursiers">
+            <div className="tableau">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Coursier</th>
+                    <th className="nombre">Missions</th>
+                    <th>Rythme (min/km)</th>
+                    <th>Respect ETA</th>
+                    <th>Délai moyen de dépôt</th>
+                    <th className="nombre">Non déposées</th>
+                    <th className="nombre">Écarts</th>
+                    <th>Note moyenne</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.coursiers.map(c => (
+                    <tr key={c.id}>
+                      <td><strong>Coursier #{c.id}</strong></td>
+                      <td className="nombre mono"><strong>{c.missions}</strong></td>
+                      <td className="mono">{valeurBi(c.minutesParKm)} <small className="discret">({c.trajetsMesures})</small></td>
+                      <td>
+                        <Pastille ton={(c.respectEtaPourcent ?? 100) >= 85 ? 'succes' : 'accent'}>
+                          {valeurBi(c.respectEtaPourcent, ' %')} ({c.etaRespectes}/{c.etaMesurables})
+                        </Pastille>
+                      </td>
+                      <td className="mono">{valeurBi(c.delaiDepotHeures, ' h')}</td>
+                      <td className="nombre mono">{c.missionsNonDeposees}</td>
+                      <td className="nombre mono">
+                        {c.ecartsDepot > 0 ? <Pastille ton="danger">{c.ecartsDepot}</Pastille> : '0'}
+                      </td>
+                      <td>
+                        {c.noteMoyenne != null ? (
+                          <span><strong>{valeurBi(c.noteMoyenne, ' / 5')}</strong> <small className="discret">({c.nombreNotes})</small></span>
+                        ) : (
+                          <span className="discret">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panneau>
+
+          <div style={{ marginTop: 18 }}>
+            <Panneau titre="Productivité par zone géographique" className="carte">
+            <div className="tableau">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Zone</th>
+                    <th className="nombre">Livraisons</th>
+                    <th className="nombre">Coursiers actifs</th>
+                    <th className="nombre">Distance estimée</th>
+                    <th className="nombre">Livraisons / jour</th>
+                    <th className="nombre">Missions / coursier</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.zones.map(z => (
+                    <tr key={z.id ?? 'sans-zone'}>
+                      <td><strong>{z.nom}</strong></td>
+                      <td className="nombre mono">{z.livraisons}</td>
+                      <td className="nombre mono">{z.coursiers}</td>
+                      <td className="nombre mono">{valeurBi(z.distanceEstimeeKm, ' km')}</td>
+                      <td className="nombre mono">{valeurBi(z.livraisonsParJour)}</td>
+                      <td className="nombre mono"><strong>{valeurBi(z.missionsParCoursier)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panneau>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }

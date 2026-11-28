@@ -8,11 +8,13 @@ import { api, ApiError, Bouton, Carte, Champ, EntreeAnimee, GlisserPourConfirmer
 import { definirAdresse, useAdresseChoisie } from '../brouillon';
 import { useMarche } from '../marche-session';
 import { BandeauQuartier } from './BandeauQuartier';
+import { ChoixLivraison } from './ChoixLivraison';
 import * as Linking from 'expo-linking';
 
 export default function MarcheClient() {
   const t = useTheme();
   const { panier, changer, attente, confirmer } = useMarche();
+  const modeLivraison = panier.modeLivraison ?? 'PRIVEE';
   const [modePaiement, setModePaiement] = useState<'COD' | 'CARTE'>('COD'), [carteActive, setCarteActive] = useState(false);
   useFocusEffect(useCallback(() => { api.carteQuartier().then(c => setCarteActive(c.active)).catch(() => setCarteActive(false)); }, []));
   const [adresses, setAdresses] = useState<Adresse[]>([]), [adresseId, choisir] = useState<number | null>(null);
@@ -69,7 +71,7 @@ export default function MarcheClient() {
     try { const r = ajouterProduit(panier, produit, confirme); if (r.confirmation) remplacer(produit); else { changer(r.panier); remplacer(null); setSucces('Produit ajouté au panier.'); } }
     catch (e) { setErreur((e as Error).message); }
   }
-  function corps(): PanierEnvoi { return { partenaireId: panier.partenaireId!, adresseId: adresseId!, lignes: panier.lignes, notes: panier.notes, modePaiement }; }
+  function corps(): PanierEnvoi { return { partenaireId: panier.partenaireId!, adresseId: adresseId!, lignes: panier.lignes, notes: panier.notes, modePaiement, modeLivraison }; }
   async function calculer() {
     const invalide = verifierPanier(panier);
     if (invalide || !adresseId) { setErreur(invalide ?? 'Choisissez une adresse.'); return; }
@@ -83,7 +85,8 @@ export default function MarcheClient() {
     confirmer(requete);
     try {
       const commande = await api.commander<Livraison>(requete); confirmer(null); changer(panierVide()); setDevis(null);
-      router.replace({ pathname: '/commande/[id]', params: { id: String(commande.id), message: modePaiement === 'CARTE' ? 'Autorisez le paiement carte. Seul le prix final sera débité après la fermeture du groupe.' : 'Commande COD enregistrée. En attente du partenaire.' } });
+      const livraisonChoisie = commande.modeLivraison === 'QUARTIER' ? 'Livraison de quartier choisie.' : 'Livraison privée choisie.';
+      router.replace({ pathname: '/commande/[id]', params: { id: String(commande.id), message: livraisonChoisie + (commande.modePaiement === 'CARTE' ? ' Autorisez le paiement carte. Seul le prix final sera débité.' : ' Commande enregistrée, en attente du partenaire.') } });
       if (commande.urlPaiementCarte) await Linking.openURL(commande.urlPaiementCarte);
     } catch (e) {
       setErreur((e as Error).message);
@@ -94,6 +97,7 @@ export default function MarcheClient() {
   const texte = { color: t.texte, fontSize: 16 } as const;
   const etape = devis ? 4 : panier.lignes.length ? 3 : selection ? 2 : adresseId ? 2 : 1;
   const nbArticles = panier.lignes.reduce((n, l) => n + l.quantite, 0);
+  const commercePanier = selection?.id === panier.partenaireId ? selection : commerces.find(c => c.id === panier.partenaireId);
   return <ScrollView style={{ flex: 1, backgroundColor: t.fond }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
     <EntreeAnimee rang={0}>
       <View style={styles.hero}>
@@ -157,9 +161,11 @@ export default function MarcheClient() {
         </Pressionnable>
       </View>)}
     </Carte> : null}
-    {remplacement ? <Carte><Text accessibilityRole="alert" style={texte}>Ce produit appartient à un autre partenaire. Vider le panier et le remplacer ?</Text><Bouton titre="Vider et ajouter" desactive={bloque} onPress={() => ajouter(remplacement, true)} /><Bouton titre="Garder mon panier" variante="secondaire" onPress={() => remplacer(null)} /></Carte> : null}
+    {remplacement ? <Carte><Text accessibilityRole="alert" style={texte}>Ce produit appartient à un autre partenaire. Vider le panier et le remplacer ?</Text><Bouton titre="Vider et ajouter" desactive={bloque} onPress={() => ajouter(remplacement, true)} /><Bouton titre="Garder mon panier" variante="secondaire" onPress={() => remplacer(null)} /></Carte> : null}
 
     <EntreeAnimee rang={3}><Carte style={styles.carte}><Etape n={3} titre="Mon panier" fait={!!panier.lignes.length} />
+      {panier.partenaireId ? <ChoixLivraison mode={modeLivraison} quartierActif={commercePanier?.groupesQuartierActifs === true}
+        desactive={bloque} onChanger={mode => changer({ ...panier, modeLivraison: mode })} /> : null}
       {devis?.groupeDisponible ? <Text style={{ color: '#6D28D9', fontWeight: '800' }}>Quartier · livraison {devis.groupeDisponible.reduction === 1 ? 'gratuite' : `−${Math.round(devis.groupeDisponible.reduction * 100)} %`}</Text> : null}
       {!panier.lignes.length ? <Text style={texte}>Votre panier est vide.</Text> : null}
       {panier.lignes.map(l => <View key={l.produitId} style={[styles.ligne, { borderColor: t.bordure }]}>
@@ -178,6 +184,8 @@ export default function MarcheClient() {
     {devis ? <EntreeAnimee rang={0}><View style={styles.recap}>
       <Etape n={4} titre="Vérifier et confirmer" fait={false} sombre />
       <Text style={styles.recapCommerce}>{devis.nomPartenaire} · {devis.zoneNom}</Text>
+      <Text style={{ color: '#DDD6FE', fontWeight: '800', marginVertical: 8 }}>{modeLivraison === 'QUARTIER' ? 'Livraison de quartier choisie' : 'Livraison privée · votre commande part seule'}</Text>
+      {modeLivraison === 'QUARTIER' && !devis.groupeDisponible ? <Text style={styles.recapAdresse}>Vous proposez un groupe à vos voisins si les délais le permettent. La réduction commence dès qu’un voisin participe.</Text> : null}
       {devis.groupeDisponible ? <Text style={{ color: '#DDD6FE', fontWeight: '800', marginVertical: 8 }}>Livraison de quartier · {devis.groupeDisponible.reduction === 1 ? 'gratuite' : `−${Math.round(devis.groupeDisponible.reduction * 100)} %`} · ce prix ne pourra pas augmenter</Text> : null}
       <Text style={styles.recapAdresse}>{adresses.find(a => a.id === adresseId)?.adresse}</Text>
       <View style={styles.recapLignes}>

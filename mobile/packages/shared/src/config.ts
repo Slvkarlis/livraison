@@ -13,3 +13,11 @@ export function apiBaseUrl(): string {
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
   return `http://${host ?? 'localhost'}:${PORT_BACKEND}`;
 }
+
+/** Résout un chemin relatif /media/... vers l'URL complète du backend courant (ou conserve data:/https:). */
+export function urlMedia(url: string | null | undefined): string | null {
+  if (!url || !url.trim()) return null;
+  const propre = url.trim();
+  if (/^(https?:|data:|blob:|file:)/i.test(propre)) return propre;
+  return `${apiBaseUrl()}${propre.startsWith('/') ? '' : '/'}${propre}`;
+}

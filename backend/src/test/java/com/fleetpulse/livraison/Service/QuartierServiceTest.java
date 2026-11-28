@@ -30,7 +30,7 @@ class QuartierServiceTest {
         when(commandes.verrouiller(any())).thenAnswer(a -> Optional.of(commande(a.getArgument(0))));
     }
     Livraison commande(long id) {
-        Livraison c = new Livraison(); c.setId(id); c.setPartenaire(p); c.setLatitude(36.82 + id * .0001); c.setLongitude(10.18);
+        Livraison c = new Livraison(); c.setId(id); c.setModeLivraison(ModeLivraison.QUARTIER); c.setPartenaire(p); c.setLatitude(36.82 + id * .0001); c.setLongitude(10.18);
         c.setDateCreation(maintenant); c.setMontantArticles(new BigDecimal("10.000")); c.setFraisLivraison(3);
         c.setFraisNormauxQuartier(new BigDecimal("3.000")); c.setFraisAnnoncesQuartier(new BigDecimal("3.000"));
         c.setPromesseLivraison(maintenant.plusSeconds(3600)); c.setStatut(StatutLivraison.PRETE); return c;
@@ -49,6 +49,14 @@ class QuartierServiceTest {
         service.inscrire(presse, null, new BigDecimal("3.000"), new BigDecimal("3.000"), maintenant); assertNull(presse.getGroupeQuartier());
         p.setGroupesQuartierActifs(false); Livraison inactif = commande(3);
         service.inscrire(inactif, null, new BigDecimal("3.000"), new BigDecimal("3.000"), maintenant); assertNull(inactif.getGroupeQuartier());
+    }
+    @Test void aucuneInscriptionSansChoixExpliciteDuQuartier() {
+        for (ModeLivraison mode : new ModeLivraison[] { null, ModeLivraison.PRIVEE }) {
+            Livraison c = commande(1); c.setModeLivraison(mode);
+            service.inscrire(c, 1L, new BigDecimal("3.000"), new BigDecimal("3.000"), maintenant);
+            assertNull(c.getGroupeQuartier()); assertFalse(c.isQuartierSeule());
+        }
+        verifyNoInteractions(groupes, lots);
     }
     @Test void adhesionVerifieRayonZoneCommerceExpirationEtCapacite() {
         GroupeQuartier g = groupe();

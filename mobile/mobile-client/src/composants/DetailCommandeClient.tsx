@@ -35,6 +35,7 @@ import { FriseHistorique } from './FriseHistorique';
 import { ReclamationClient } from './ReclamationClient';
 import { useSuiviLivraison } from './suivi/useSuiviLivraison';
 import { theme } from '../theme';
+import { C } from './client/ui';
 import * as Linking from 'expo-linking';
 
 /** Libelle de la frise selon l'etape reelle (plus de « En route » une fois le livreur arrive). */
@@ -127,13 +128,26 @@ export default function DetailCommande() {
       <View style={styles.feuille}>
         <View style={styles.encoche}><View style={styles.poignee} /></View>
         <PastilleStatut statut={livraison.statut} />
+        {avis && livraison.statut === 'PENDING_PARTNER' ? <View style={styles.confirmation} accessibilityRole="summary">
+          <Ionicons name="checkmark-circle" size={20} color={C.vert} />
+          <Text style={styles.confirmationTexte}>{avis}</Text>
+        </View> : null}
+        {/* Le violet reste reserve au quartier : la livraison privee prend l'ambre FleetPulse. */}
+        {livraison.modeLivraison === 'PRIVEE' ? <View style={styles.modePrive}>
+          <Ionicons name="person-outline" size={20} color={C.ambreFonce} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.modePriveTitre}>Livraison privée</Text>
+            <Text style={styles.modePriveTexte}>Votre commande part seule, sans attente de voisins ni regroupement.</Text>
+          </View>
+        </View> : null}
+        {livraison.modeLivraison === 'QUARTIER' && !livraison.groupeQuartierId ? <Text style={{ color: '#5B21B6' }}>Option quartier choisie. Aucun groupe n’a pu être maintenu pour cette commande : elle part individuellement au prix garanti.</Text> : null}
         {livraison.modePaiement === 'CARTE' && livraison.statutPaiement === 'EN_ATTENTE' && livraison.urlPaiementCarte ? <View style={{ gap: 8 }}>
-          <Text style={{ color: '#5B21B6' }}>Autorisation carte en attente. Le débit attend le prix final du groupe.</Text>
+          <Text style={{ color: C.encre }}>{livraison.groupeQuartierId ? 'Autorisation carte en attente. Le débit attend le prix final du groupe.' : 'Paiement carte en attente de confirmation.'}</Text>
           <Bouton titre="Ouvrir le paiement carte" onPress={() => { void Linking.openURL(livraison.urlPaiementCarte!).catch(e => setErreur(e.message)); }} />
           <Bouton titre="Vérifier mon paiement" variante="secondaire" onPress={() => void charger()} />
         </View> : null}
         {livraison.groupeQuartierId ? <View style={{ backgroundColor: '#EDE9FE', padding: 14, borderRadius: 16, gap: 5 }}>
-          <Text style={{ color: '#5B21B6', fontWeight: '800' }}>Livraison de quartier</Text>
+          <Text style={{ color: '#5B21B6', fontWeight: '800' }}>Livraison de quartier choisie</Text>
           <Text style={{ color: '#5B21B6' }}>{(livraison.voisinsQuartier ?? 0) > 0
             ? `${livraison.statut === 'LIVREE' ? 'Livré' : 'Livraison prévue'} avec ${livraison.voisinsQuartier} voisin${livraison.voisinsQuartier === 1 ? '' : 's'}`
             : livraison.expirationQuartier && Date.parse(livraison.expirationQuartier) <= maintenant.getTime()
@@ -221,7 +235,6 @@ export default function DetailCommande() {
           </View>
         </View>
 
-        {avis ? <View style={styles.avis}><MessageErreur message={avis} /></View> : null}
 
         <Text style={styles.creee}>Commandée {formatJour(creee).toLowerCase()} à {formatHeure(creee)}</Text>
       </View>
@@ -282,6 +295,10 @@ const styles = StyleSheet.create({
   separateur: { height: 1, backgroundColor: theme.bordure, marginVertical: 6 },
   statutPaiement: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   statutPaiementTexte: { fontSize: 14, fontWeight: '600' },
-  avis: { marginTop: 14 },
+  confirmation: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.vertClair, padding: 12, borderRadius: 16 },
+  confirmationTexte: { flex: 1, color: C.vert, fontWeight: '700', lineHeight: 20 },
+  modePrive: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.ambreClair, padding: 14, borderRadius: 16 },
+  modePriveTitre: { color: C.encre, fontWeight: '800', fontSize: 15 },
+  modePriveTexte: { color: '#5C5446', lineHeight: 19 },
   creee: { fontSize: 13, color: theme.secondaire, textAlign: 'center', marginTop: 20 },
 });

@@ -3,6 +3,10 @@
 Le [rapport Sprint 9 — Livraison de quartier](docs/SPRINT9.md) décrit les groupes,
 les remises, les nouveaux écrans, la démo et les résultats des simulations.
 
+Dans **Mon panier**, la **livraison privée** est choisie par défaut. Le client peut
+sélectionner **Livraison de quartier** pour partager le trajet chez le même commerce ;
+chaque voisin doit également choisir cette option pour participer.
+
 | Dossier | Contenu |
 |---|---|
 | `backend/` | Backend Spring Boot 4 / Java 25 / MySQL (port `8083`) |

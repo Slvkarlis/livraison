@@ -278,16 +278,17 @@ public class DispatchService {
                 .filter(c -> c.getLot() == null || c.getLot().getStatut() == StatutLot.ANNULE)
                 .filter(DispatchService::localisee).toList();
         if (libres.isEmpty()) return proposees;
-        // Une commande libérée à l'expiration ou pour sa promesse part seule, sans la fenêtre habituelle.
-        for (Livraison c : libres.stream().filter(Livraison::isQuartierSeule).toList()) {
+        // Livraison privée ou libérée du quartier : un lot individuel, sans fenêtre de regroupement.
+        for (Livraison c : libres.stream().filter(DispatchService::individuelle).toList()) {
             var r = Itineraire.optimiser(null, List.of(new Course(c.getId(), commerce(c), client(c))), EstimationLivraisonService.vitesse(c.getPartenaire()), null).orElseThrow();
             var candidat = choisir(List.of(c), commerce(c), Set.of(), maintenant);
             if (candidat.isPresent()) {
-                LotCree cree = creerLot(new LotPropose(List.of(new CommandeEnAttente(c.getId(), EntrepotService.zoneId(c), commerce(c), client(c), c.getPreteLe())), r), "QUARTIER_SEULE", maintenant);
+                LotCree cree = creerLot(new LotPropose(List.of(new CommandeEnAttente(c.getId(), EntrepotService.zoneId(c), commerce(c), client(c), c.getPreteLe())), r),
+                        c.getModeLivraison() == ModeLivraison.PRIVEE ? "PRIVEE" : "QUARTIER_SEULE", maintenant);
                 if (cree != null) { offrir(cree.lot(), cree.commandes(), candidat.get(), maintenant); proposees++; }
             }
         }
-        libres = libres.stream().filter(c -> !c.isQuartierSeule()).toList();
+        libres = libres.stream().filter(c -> !individuelle(c)).toList();
         if (libres.isEmpty()) return proposees;
         Instant seuil = maintenant.minusSeconds(Math.max(0, parametres.fenetreRegroupementSecondes()));
         Regroupement regroupement = regrouper(libres, maintenant);
@@ -591,6 +592,7 @@ public class DispatchService {
                 && c.getLatitude() != null && c.getLongitude() != null;
     }
     static boolean paiementValide(Livraison c) { return c.getModePaiement() != ModePaiement.CARTE || c.getStatutPaiement() == StatutPaiement.PAYE; }
+    static boolean individuelle(Livraison c) { return c.getModeLivraison() == ModeLivraison.PRIVEE || c.isQuartierSeule(); }
 
     static Point commerce(Livraison c) { return new Point(c.getPartenaire().getLatitude(), c.getPartenaire().getLongitude()); }
 

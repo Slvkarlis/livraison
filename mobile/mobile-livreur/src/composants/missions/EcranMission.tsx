@@ -1,23 +1,37 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Chargement, EntreeAnimee, FriseTrajet, MessageErreur, PanneauNotation, Pilule, Pressionnable, Ville3D, api, formatHeure, formatMontant, useEvenementsCommandes, type Mission } from '@fleetpulse/shared';
+import {
+  Chargement,
+  EntreeAnimee,
+  MessageErreur,
+  PanneauNotation,
+  Pilule,
+  Pressionnable,
+  Ville3D,
+  api,
+  formatHeure,
+  formatMontant,
+  useEvenementsCommandes,
+  type Mission,
+} from '@fleetpulse/shared';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { theme } from '../../theme';
-import { PanneauCollecte } from './PanneauCollecte';
-import { PanneauRemise } from './PanneauRemise';
+import { C, F } from '../../theme';
+import { CarteNavigation } from '../navigation/CarteNavigation';
+import { Etiquette, VignetteLieu } from '../uiLivreur';
 import { DeclarerEchec } from './DeclarerEchec';
 import { BandeauConsigne, GuidageItineraire, useGuidage } from './GuidageItineraire';
-import { CarteNavigation } from '../navigation/CarteNavigation';
+import { PanneauCollecte } from './PanneauCollecte';
+import { PanneauRemise } from './PanneauRemise';
 
-// US-2B8 : detail d'une mission ; US-2B9 : collecte par scan du QR ; US-306 : encaissement et remise au client
+// US-2B8 / US-2B9 / US-306 : carte et navigation GPS conservees telles quelles + feuille claire structuree dessous
 export default function EcranMission() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [mission, setMission] = useState<Mission | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const { height } = useWindowDimensions();
-  const { top: haut } = useSafeAreaInsets();
+  const { top: haut, bottom: bas } = useSafeAreaInsets();
   const hauteurCarte = Math.round(height * 0.5);
   const guidage = useGuidage(mission);
 
@@ -30,15 +44,25 @@ export default function EcranMission() {
     }
   }, [id]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
-  useEvenementsCommandes((e) => { if (e.commandeId === Number(id)) void charger(); });
+  useFocusEffect(
+    useCallback(() => {
+      void charger();
+    }, [charger]),
+  );
+  useEvenementsCommandes((e) => {
+    if (e.commandeId === Number(id)) void charger();
+  });
 
   if (!mission) {
     if (!erreur) return <Chargement />;
     return (
       <View style={[styles.page, { paddingTop: haut + 12, paddingHorizontal: 16, gap: 16 }]}>
-        <Pressionnable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button"
-          accessibilityLabel="Retour aux missions" style={styles.rond}>
+        <Pressionnable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          accessibilityRole="button"
+          accessibilityLabel="Retour aux missions"
+          style={styles.rond}
+        >
           <Ionicons name="chevron-back" size={22} color="#F4F3EF" />
         </Pressionnable>
         <MessageErreur message={erreur} />
@@ -49,83 +73,174 @@ export default function EcranMission() {
   const enRoute = mission.statut === 'RECUPEREE' || mission.statut === 'A_PROXIMITE';
   const livree = mission.statut === 'LIVREE';
   const phase = livree ? 'Livrée' : enRoute ? 'Livraison' : 'Collecte';
-  // Mission en cours avec une destination connue : vraie carte GPS (rues, itineraire, suivi du livreur).
+  // Partie Maps strictement identique a celle d'avant : vraie carte GPS inclinable + bandeau vert + barre haute
   const navigation = !livree && !!guidage.carte;
   const hauteurNavigation = Math.round(height * 0.58);
   const avance = livree ? 1 : mission.statut === 'A_PROXIMITE' ? 0.85 : enRoute ? 0.55 : 0.15;
-  const heureDe = (iso: string | null) => (iso ? formatHeure(new Date(iso)) : '--:--');
+
+  const badgePhase = livree
+    ? { texte: 'Course terminée', ton: 'vert' as const, icone: 'checkmark-done' as const }
+    : enRoute
+      ? {
+          texte: mission.statut === 'A_PROXIMITE' ? 'Étape 2/2 · À moins de 300 m' : 'Étape 2/2 · Livraison client',
+          ton: 'vert' as const,
+          icone: 'navigate' as const,
+        }
+      : { texte: 'Étape 1/2 · Collecte commerce', ton: 'ambre' as const, icone: 'storefront' as const };
+
+  const titreDestination = enRoute ? mission.clientPrenom : mission.nomCommerce;
+  const adresseDestination = enRoute
+    ? mission.adresseLivraison ?? mission.zoneNom ?? 'Adresse client'
+    : mission.adresseCommerce;
+
   return (
     <View style={styles.page}>
-      {/* Carte plein ecran fixe ; la feuille blanche defile par-dessus (conception Doop « Direction 3 ») */}
+      {/* Partie Maps d'origine conservee intacte */}
       {navigation ? (
-        <CarteNavigation etat={guidage.carte} style={[styles.carte, { top: haut + 60, height: hauteurNavigation - haut - 40 }]} />
+        <CarteNavigation
+          etat={guidage.carte}
+          style={[styles.carte, { top: haut + 60, height: hauteurNavigation - haut - 40 }]}
+        />
       ) : (
         <Ville3D ton="nuit" progression={avance} style={[styles.carte, { height: hauteurCarte + 60 }]} />
       )}
       {navigation ? (
-        <View style={[styles.consigne, { top: haut + 70 }]} pointerEvents="none"><BandeauConsigne guidage={guidage} /></View>
+        <View style={[styles.consigne, { top: haut + 70 }]} pointerEvents="none">
+          <BandeauConsigne guidage={guidage} />
+        </View>
       ) : null}
       <View style={[styles.barre, { paddingTop: haut + 8 }]} pointerEvents="box-none">
-        <Pressionnable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button"
-          accessibilityLabel="Retour aux missions" style={styles.rond}>
+        <Pressionnable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          accessibilityRole="button"
+          accessibilityLabel="Retour aux missions"
+          style={styles.rond}
+        >
           <Ionicons name="chevron-back" size={22} color="#F4F3EF" />
         </Pressionnable>
         <Pilule texte={`${phase} · ${mission.codeSuivi}`} ton="verre" pulse={!livree} />
         <View style={styles.rondVide} />
       </View>
 
-      {/* En navigation, la feuille commence sous la carte : la carte reste manipulable (zoom, deplacement). */}
-      <ScrollView style={navigation ? [styles.feuilleNavigation, { top: hauteurNavigation }] : StyleSheet.absoluteFill}
+      {/* En navigation, la feuille commence sous la carte : la carte reste 100 % manipulable */}
+      <ScrollView
+        style={navigation ? [styles.feuilleNavigation, { top: hauteurNavigation }] : StyleSheet.absoluteFill}
         contentContainerStyle={[styles.contenu, { paddingTop: navigation ? 20 : hauteurCarte - 70 }]}
-        showsVerticalScrollIndicator={false}>
-
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <EntreeAnimee rang={1} style={{ flexGrow: 1 }}>
-          <View style={styles.feuille}>
-            <View style={styles.encoche}><View style={styles.poignee} /></View>
-            <View style={styles.feuilleTete}>
-              <Text style={styles.feuilleTitre} numberOfLines={2}>{mission.nomCommerce}</Text>
-              <Pilule texte={phase} ton={livree ? 'succes' : 'accent'} pulse={!livree} />
+          <View style={[styles.feuille, { paddingBottom: Math.max(bas, 24) + 28 }]}>
+            <View style={styles.encoche}>
+              <View style={styles.poignee} />
             </View>
-            <Text style={styles.feuilleAdresse}>{enRoute && mission.adresseLivraison ? mission.adresseLivraison : mission.adresseCommerce}</Text>
-            <View style={styles.faits}>
-              <Fait libelle="Articles" valeur={String(mission.nbArticles)} />
-              <Fait libelle="Client" valeur={mission.clientPrenom} />
-              <Fait libelle="À encaisser" valeur={formatMontant(mission.montantACollecter)} fort />
+
+            {/* En-tete clair de l'objectif courant */}
+            <View style={styles.enteteDestination}>
+              <Etiquette icone={badgePhase.icone} texte={badgePhase.texte} ton={badgePhase.ton} />
+              <View style={styles.ligneLieu}>
+                <VignetteLieu nom={mission.nomCommerce} type={enRoute ? 'client' : 'commerce'} taille={50} />
+                <View style={styles.texteLieu}>
+                  <Text style={styles.titreDestination} numberOfLines={2}>
+                    {titreDestination}
+                  </Text>
+                  <Text style={styles.adresseDestination} numberOfLines={2}>
+                    {adresseDestination}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* 3 informations cles de la commande */}
+            <View style={styles.grilleFaits}>
+              <View style={styles.tuileFait}>
+                <Text style={styles.faitLibelle}>Commerce</Text>
+                <Text style={styles.faitValeur} numberOfLines={1}>
+                  {mission.nomCommerce}
+                </Text>
+              </View>
+              <View style={styles.tuileFait}>
+                <Text style={styles.faitLibelle}>Contenu</Text>
+                <Text style={styles.faitValeur} numberOfLines={1}>
+                  {mission.nbArticles} article{mission.nbArticles > 1 ? 's' : ''}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.tuileFait,
+                  mission.montantACollecter > 0 ? styles.tuileFaitAmbre : styles.tuileFaitVerte,
+                ]}
+              >
+                <Text style={styles.faitLibelle}>À encaisser</Text>
+                <Text
+                  style={[
+                    styles.faitValeur,
+                    { color: mission.montantACollecter > 0 ? C.ambreFonce : C.vert },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {mission.montantACollecter > 0 ? formatMontant(mission.montantACollecter) : 'Payé carte'}
+                </Text>
+              </View>
             </View>
 
             {!livree ? <GuidageItineraire mission={mission} guidage={guidage} /> : null}
 
-            <View style={styles.nuit}>
-              <FriseTrajet depart={heureDe(mission.recupereeLe ?? mission.preteLe)} arrivee={heureDe(mission.livreeLe)}
-                duree={livree ? 'Remise faite' : enRoute ? 'En route' : 'À collecter'} de={mission.nomCommerce}
-                vers={mission.zoneNom ?? 'Client'} distance={mission.codeSuivi} progression={avance}
-                icone={<Ionicons name="bicycle" size={16} color="#15171A" />} />
+            {/* Frise compacte des 2 arrets */}
+            <View style={styles.friseClaire}>
+              <EtapeFrise
+                icone="storefront"
+                titre={mission.nomCommerce}
+                detail={
+                  mission.recupereeLe
+                    ? `Colis récupéré à ${formatHeure(new Date(mission.recupereeLe))}`
+                    : mission.preteLe
+                      ? `Prête depuis ${formatHeure(new Date(mission.preteLe))}`
+                      : 'Collecte en boutique'
+                }
+                etat={enRoute || livree ? 'fait' : 'actif'}
+                dernier={false}
+              />
+              <EtapeFrise
+                icone="home"
+                titre={`${mission.clientPrenom}${mission.zoneNom ? ` · ${mission.zoneNom}` : ''}`}
+                detail={
+                  mission.livreeLe
+                    ? `Livrée à ${formatHeure(new Date(mission.livreeLe))}${mission.montantEncaisse != null ? ` · ${formatMontant(mission.montantEncaisse)} encaissés` : ''}`
+                    : mission.adresseLivraison ?? 'L’adresse exacte s’affiche dès la collecte'
+                }
+                etat={livree ? 'fait' : enRoute ? 'actif' : 'attente'}
+                dernier
+              />
             </View>
 
-            {/* Les panneaux d'action gardent leur theme sombre : ils forment un bloc « tableau de bord » dans la feuille */}
-            <View style={styles.actions}>
-              {mission.statut === 'AFFECTEE' ? <PanneauCollecte missionId={mission.id} onCollectee={setMission} /> : null}
-              {enRoute && mission.recupereeLe ? (
-                <View style={styles.collectee}>
-                  <Ionicons name="checkmark-circle" size={22} color={theme.accent} />
-                  <Text style={styles.collecteeTexte}>Colis récupéré à {formatHeure(new Date(mission.recupereeLe))}</Text>
+            {/* Zone d'action epuree selon la phase */}
+            {mission.statut === 'AFFECTEE' ? (
+              <PanneauCollecte missionId={mission.id} onCollectee={setMission} />
+            ) : null}
+
+            {enRoute ? (
+              <>
+                <PanneauRemise mission={mission} onLivree={setMission} />
+                <DeclarerEchec missionId={mission.id} onDeclare={() => void charger()} />
+              </>
+            ) : null}
+
+            {livree ? (
+              <View style={styles.blocLivree}>
+                <View style={styles.succesBanniere}>
+                  <Ionicons name="checkmark-circle" size={24} color={C.vert} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.succesTitre}>Livraison confirmée</Text>
+                    <Text style={styles.succesSous}>
+                      {mission.livreeLe ? `Clôturée à ${formatHeure(new Date(mission.livreeLe))}` : 'Course terminée'}
+                      {mission.montantEncaisse != null ? ` · ${formatMontant(mission.montantEncaisse)} encaissés` : ''}
+                    </Text>
+                  </View>
                 </View>
-              ) : null}
-              {mission.statut === 'A_PROXIMITE' ? <Text style={styles.discret}>Vous êtes à moins de 300 m du client.</Text> : null}
-              {enRoute ? <PanneauRemise mission={mission} onLivree={setMission} /> : null}
-              {enRoute ? <DeclarerEchec missionId={mission.id} onDeclare={() => void charger()} /> : null}
-              {livree && mission.livreeLe ? (
-                <View style={styles.collectee}>
-                  <Ionicons name="checkmark-done-circle" size={22} color={theme.accent} />
-                  <Text style={styles.collecteeTexte}>
-                    Livrée à {formatHeure(new Date(mission.livreeLe))}
-                    {mission.montantEncaisse != null ? ` · ${formatMontant(mission.montantEncaisse)} encaissés` : ''}
-                  </Text>
-                </View>
-              ) : null}
-              {/* La notation suit le theme sombre du livreur : on la pose dans un bloc nuit */}
-              {livree ? <View style={styles.nuit}><PanneauNotation commandeId={mission.id} /></View> : null}
-            </View>
+                <PanneauNotation commandeId={mission.id} />
+              </View>
+            ) : null}
           </View>
         </EntreeAnimee>
       </ScrollView>
@@ -133,40 +248,229 @@ export default function EcranMission() {
   );
 }
 
-function Fait({ libelle, valeur, fort }: { libelle: string; valeur: string; fort?: boolean }) {
+function EtapeFrise({
+  icone,
+  titre,
+  detail,
+  etat,
+  dernier,
+}: {
+  icone: 'storefront' | 'home';
+  titre: string;
+  detail: string;
+  etat: 'fait' | 'actif' | 'attente';
+  dernier: boolean;
+}) {
+  const fondPoint = etat === 'fait' ? C.vert : etat === 'actif' ? C.ambre : C.surfaceDouce;
+  const couleurIcone = etat === 'fait' ? '#FFFFFF' : etat === 'actif' ? C.encre : C.doux;
+
   return (
-    <View style={styles.fait}>
-      <Text style={styles.faitLibelle}>{libelle}</Text>
-      <Text style={[styles.faitValeur, fort && styles.faitFort]} numberOfLines={1}>{valeur}</Text>
+    <View style={styles.friseLigne}>
+      <View style={styles.friseTrace}>
+        <View style={[styles.frisePoint, { backgroundColor: fondPoint }]}>
+          <Ionicons name={etat === 'fait' ? 'checkmark' : icone} size={13} color={couleurIcone} />
+        </View>
+        {!dernier ? (
+          <View style={[styles.friseTrait, etat === 'fait' && { backgroundColor: C.vert }]} />
+        ) : null}
+      </View>
+      <View style={[styles.friseCorps, !dernier && { paddingBottom: 12 }]}>
+        <Text style={[styles.friseTitre, etat === 'attente' && { color: C.doux }]} numberOfLines={1}>
+          {titre}
+        </Text>
+        <Text style={styles.friseDetail} numberOfLines={2}>
+          {detail}
+        </Text>
+      </View>
     </View>
   );
 }
 
-const CLAIR = { surface: '#FFFFFF', texte: '#15171A', discret: '#6B6F76', fond: '#ECEBE7' };
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#1B1C1F' },
   carte: { position: 'absolute', top: 0, left: 0, right: 0 },
-  barre: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#1B1C1F', borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
-  rond: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(27,28,31,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  barre: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    backgroundColor: '#1B1C1F',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  rond: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(27,28,31,0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rondVide: { width: 44 },
   contenu: { flexGrow: 1 },
   consigne: { position: 'absolute', left: 12, right: 12, zIndex: 3 },
   feuilleNavigation: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  feuille: { minHeight: 520, backgroundColor: CLAIR.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 20, paddingTop: 26, paddingBottom: 48, gap: 6, flexGrow: 1 },
-  encoche: { position: 'absolute', top: -18, alignSelf: 'center', width: 150, height: 38, borderTopLeftRadius: 75, borderTopRightRadius: 75, backgroundColor: CLAIR.surface, alignItems: 'center', paddingTop: 10 },
+  feuille: {
+    minHeight: 520,
+    backgroundColor: C.fond,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    padding: 18,
+    paddingTop: 24,
+    gap: 12,
+    flexGrow: 1,
+  },
+  encoche: {
+    position: 'absolute',
+    top: -18,
+    alignSelf: 'center',
+    width: 150,
+    height: 38,
+    borderTopLeftRadius: 75,
+    borderTopRightRadius: 75,
+    backgroundColor: C.fond,
+    alignItems: 'center',
+    paddingTop: 10,
+  },
   poignee: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#DADAD5' },
-  feuilleTete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  feuilleTitre: { flex: 1, fontSize: 24, fontWeight: '800', color: CLAIR.texte, letterSpacing: -0.5 },
-  feuilleAdresse: { fontSize: 14, color: CLAIR.discret },
-  faits: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  fait: { flex: 1, backgroundColor: CLAIR.fond, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
-  faitLibelle: { fontSize: 11.5, color: CLAIR.discret },
-  faitValeur: { fontSize: 15, fontWeight: '700', color: CLAIR.texte, marginTop: 2 },
-  faitFort: { color: '#7A4D00' },
-  nuit: { backgroundColor: '#1B1C1F', borderRadius: 24, padding: 18, marginTop: 14 },
-  actions: { gap: 12, marginTop: 14 },
-  discret: { fontSize: 14, color: CLAIR.discret },
-  collectee: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 20, backgroundColor: '#FDF3DC' },
-  collecteeTexte: { flex: 1, fontSize: 16, fontWeight: '700', color: CLAIR.texte },
+  enteteDestination: {
+    backgroundColor: C.surface,
+    borderRadius: 22,
+    padding: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: C.ligne,
+  },
+  ligneLieu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  texteLieu: {
+    flex: 1,
+    gap: 2,
+  },
+  titreDestination: {
+    fontFamily: F.titre,
+    fontWeight: '900',
+    fontSize: 22,
+    lineHeight: 26,
+    color: C.encre,
+    letterSpacing: -0.4,
+  },
+  adresseDestination: {
+    fontSize: 14,
+    color: C.doux,
+    lineHeight: 19,
+  },
+  grilleFaits: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tuileFait: {
+    flex: 1,
+    backgroundColor: C.surface,
+    borderRadius: 18,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: C.ligne,
+    gap: 2,
+  },
+  tuileFaitAmbre: {
+    backgroundColor: C.ambreClair,
+    borderColor: '#F6DF9E',
+  },
+  tuileFaitVerte: {
+    backgroundColor: C.vertClair,
+    borderColor: '#CBE8D6',
+  },
+  faitLibelle: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: C.doux,
+  },
+  faitValeur: {
+    fontFamily: F.fort,
+    fontWeight: '800',
+    fontSize: 14,
+    color: C.encre,
+    fontVariant: ['tabular-nums'],
+  },
+  friseClaire: {
+    backgroundColor: C.surface,
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: C.ligne,
+  },
+  friseLigne: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  friseTrace: {
+    alignItems: 'center',
+    width: 26,
+  },
+  frisePoint: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  friseTrait: {
+    width: 2,
+    flex: 1,
+    minHeight: 18,
+    backgroundColor: C.ligne,
+    marginVertical: 3,
+  },
+  friseCorps: {
+    flex: 1,
+    gap: 2,
+  },
+  friseTitre: {
+    fontFamily: F.fort,
+    fontWeight: '800',
+    fontSize: 14.5,
+    color: C.encre,
+  },
+  friseDetail: {
+    fontSize: 13,
+    color: C.doux,
+    lineHeight: 18,
+  },
+  blocLivree: {
+    gap: 12,
+  },
+  succesBanniere: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: C.vertClair,
+    borderWidth: 1,
+    borderColor: '#CBE8D6',
+  },
+  succesTitre: {
+    fontFamily: F.titre,
+    fontWeight: '900',
+    fontSize: 16.5,
+    color: C.vert,
+  },
+  succesSous: {
+    fontSize: 13.5,
+    color: C.vert,
+    marginTop: 1,
+  },
 });

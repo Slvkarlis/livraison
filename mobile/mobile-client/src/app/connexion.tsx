@@ -57,7 +57,7 @@ export default function Connexion() {
           <Bouton titre="Mot de passe oublié" variante="discret" onPress={() => router.push('/mot-de-passe-oublie')} />
           <Bouton titre="Devenir partenaire" variante="discret" onPress={() => router.push('/candidature')} />
           <View style={styles.inscription}>
-            <Text style={styles.inscriptionTexte}>Pas encore de compte ?</Text>
+            <Text style={styles.inscriptionTexte}>Pas encore de compte ?</Text>
             <Bouton titre="Créer un compte" variante="discret" onPress={() => router.push('/inscription')} />
           </View>
         </View>

@@ -1,6 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   EntreeAnimee,
-  Ville3D,
   EtatVide,
   MessageErreur,
   api,
@@ -17,26 +17,27 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { theme } from '../../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C, F } from '../../theme';
 import { CarteSuiviGps } from '../suivi/CarteSuiviGps';
+import { Segments } from '../uiLivreur';
 import { CarteDisponibilite } from './CarteDisponibilite';
 import { CarteItineraire } from './CarteItineraire';
 import { CarteMission } from './CarteMission';
 import { CarteOffre } from './CarteOffre';
 
-/** Filet de securite si le temps reel est coupe : les offres sont relues periodiquement. */
 const RELECTURE_OFFRES_MS = 10_000;
 
-// US-2B8 : onglet Missions du coursier (disponibilite + missions de collecte affectees, en temps reel)
+// US-2B8 : Hub Missions du coursier — en-tete ambre FleetPulse, controle de service clair et onglets En cours / Historique
 export default function EcranMissions() {
+  const insets = useSafeAreaInsets();
   const { profil } = useAuth();
   const [disponibilite, setDisponibilite] = useState<Disponibilite | null>(null);
   const [missions, setMissions] = useState<Mission[] | null>(null);
   const [livrees, setLivrees] = useState<Mission[]>([]);
-  // Sprint 4 : offres de lots en attente de reponse et lots acceptes (itineraire)
   const [offres, setOffres] = useState<OffreLot[]>([]);
   const [lots, setLots] = useState<LotLivreur[]>([]);
+  const [vue, setVue] = useState<'en_cours' | 'historique'>('en_cours');
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichissement, setRafraichissement] = useState(false);
   const enDirect = useTempsReelConnecte();
@@ -60,25 +61,32 @@ export default function EcranMissions() {
     }
   }, [chargerOffres]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
-  // Temps reel : offre proposee, mission affectee, ou commande modifiee (annulation, collecte...)
+  useFocusEffect(
+    useCallback(() => {
+      void charger();
+    }, [charger]),
+  );
+
   useEvenementsCommandes(() => {
     void api.missions().then(setMissions).catch(() => {});
     void api.missionsLivrees().then(setLivrees).catch(() => {});
     void chargerOffres().catch(() => {});
   });
+
   const disponible = disponibilite?.disponible ?? false;
   useEffect(() => {
     if (!disponible) return undefined;
-    const minuterie = setInterval(() => { void chargerOffres().catch(() => {}); }, RELECTURE_OFFRES_MS);
+    const minuterie = setInterval(() => {
+      void chargerOffres().catch(() => {});
+    }, RELECTURE_OFFRES_MS);
     return () => clearInterval(minuterie);
   }, [disponible, chargerOffres]);
 
-  // Offre acceptee, refusee ou expiree : missions, offres et itineraire sont relus
   const apresOffre = useCallback(() => {
     void api.missions().then(setMissions).catch(() => {});
     void chargerOffres().catch(() => {});
   }, [chargerOffres]);
+
   const lotAffiche = itineraireUtile(lots);
 
   async function rafraichir() {
@@ -89,82 +97,217 @@ export default function EcranMissions() {
 
   async function apresChangementDisponibilite(maj: Disponibilite) {
     setDisponibilite(maj);
-    // En devenant disponible, le coursier peut recevoir aussitot les commandes pretes qui attendaient
     setMissions(await api.missions());
   }
 
+  const listeAffichee = vue === 'en_cours' ? (missions ?? []) : livrees;
+  const nbActives = missions?.length ?? 0;
+
   return (
-    <SafeAreaView style={styles.page} edges={['top']}>
+    <View style={styles.page}>
       <FlatList
-        data={missions ?? []}
+        data={listeAffichee}
         keyExtractor={(m) => String(m.id)}
         contentContainerStyle={styles.liste}
-        refreshControl={<RefreshControl refreshing={rafraichissement} onRefresh={rafraichir} tintColor={theme.accent} />}
+        refreshControl={<RefreshControl refreshing={rafraichissement} onRefresh={rafraichir} tintColor={C.ambreFonce} />}
         ListHeaderComponent={
-          <View style={styles.entete}>
-            <View style={styles.hero}>
-              <Ville3D ton="nuit" fondu="#1B1C1F" style={styles.heroVille} />
-              <View style={styles.heroHaut}>
-                <View>
-                  <Text style={styles.bonjour}>Bonjour {profil?.prenom}</Text>
-                  <Text style={styles.titre}>Missions</Text>
+          <View style={styles.enteteConteneur}>
+            {/* En-tete ambre bord a bord (meme signature visuelle que l'app client) */}
+            <View style={[styles.banniereAmbre, { paddingTop: insets.top + 12 }]}>
+              <View style={styles.barreMarque}>
+                <View style={styles.pastilleRole}>
+                  <Ionicons name="bicycle" size={16} color={C.encre} />
+                  <Text style={styles.pastilleRoleTexte}>FleetPulse Coursier</Text>
                 </View>
-                <View style={[styles.pilule, { backgroundColor: enDirect ? theme.accent : 'rgba(255,255,255,0.12)' }]}>
-                  <Text style={[styles.piluleTexte, { color: enDirect ? theme.surAccent : theme.secondaire }]}>
-                    {enDirect ? 'En direct' : 'Hors ligne'}
-                  </Text>
+                <View style={[styles.pastilleDirect, !enDirect && styles.pastilleHorsLigne]}>
+                  <View style={[styles.pointDirect, { backgroundColor: enDirect ? C.vert : C.doux }]} />
+                  <Text style={styles.pastilleDirectTexte}>{enDirect ? 'En direct' : 'Reconnexion'}</Text>
                 </View>
               </View>
-              <Text style={styles.heroSous}>
-                {missions ? `${missions.length} mission${missions.length > 1 ? 's' : ''} en cours` : 'Chargement…'}
+
+              <Text style={styles.salutation}>
+                {profil?.prenom ? `Bonjour ${profil.prenom}` : 'Vos courses du jour'}
+              </Text>
+              <Text style={styles.resumeBanniere}>
+                {missions === null
+                  ? 'Synchronisation de votre tournée…'
+                  : nbActives > 0
+                    ? `${nbActives} course${nbActives > 1 ? 's' : ''} active${nbActives > 1 ? 's' : ''} en cours`
+                    : disponible
+                      ? 'En attente de la prochaine commande prête'
+                      : 'Activez votre service dès que vous êtes prêt'}
               </Text>
             </View>
-            <MessageErreur message={erreur} />
-            {disponibilite ? <CarteDisponibilite disponibilite={disponibilite} onChange={(d) => void apresChangementDisponibilite(d)} /> : null}
-            <CarteSuiviGps />
-            {offres.map((o) => <CarteOffre key={o.id} offre={o} onTraitee={apresOffre} />)}
-            {lotAffiche ? <CarteItineraire lot={lotAffiche} /> : null}
-            {missions && missions.length > 0 ? <Text style={styles.section}>EN COURS</Text> : null}
+
+            <View style={styles.corpsEntete}>
+              <MessageErreur message={erreur} />
+              {disponibilite ? (
+                <CarteDisponibilite disponibilite={disponibilite} onChange={(d) => void apresChangementDisponibilite(d)} />
+              ) : null}
+              <CarteSuiviGps />
+
+              {offres.map((o) => (
+                <CarteOffre key={o.id} offre={o} onTraitee={apresOffre} />
+              ))}
+
+              {vue === 'en_cours' && lotAffiche ? <CarteItineraire lot={lotAffiche} /> : null}
+
+              <Segments
+                valeur={vue}
+                onChange={setVue}
+                options={[
+                  { cle: 'en_cours', libelle: 'En cours', compteur: missions ? missions.length : undefined },
+                  { cle: 'historique', libelle: 'Historique', compteur: livrees.length },
+                ]}
+              />
+            </View>
           </View>
         }
         ListEmptyComponent={
-          missions ? (
-            <EtatVide
-              titre="Aucune mission"
-              texte={disponibilite?.disponible
-                ? 'Vous recevrez une offre dès qu’une commande de vos zones est prête.'
-                : 'Déclarez-vous disponible pour recevoir des missions.'}
-            />
+          missions === null ? (
+            <ActivityIndicator color={C.ambreFonce} style={styles.chargement} />
+          ) : vue === 'en_cours' ? (
+            <View style={styles.videCadre}>
+              <View style={styles.videIcone}>
+                <Ionicons name={disponible ? 'compass-outline' : 'bicycle-outline'} size={28} color={C.ambreFonce} />
+              </View>
+              <EtatVide
+                titre={disponible ? 'Aucune course active' : 'Service en pause'}
+                texte={
+                  disponible
+                    ? 'Gardez l’application ouverte : les nouvelles offres s’affichent automatiquement ici.'
+                    : 'Touchez « Démarrer mon service » ci-dessus pour recevoir des offres dans vos zones.'
+                }
+              />
+            </View>
           ) : (
-            <ActivityIndicator color={theme.accent} style={styles.chargement} />
+            <EtatVide
+              titre="Aucune livraison terminée"
+              texte="Vos 50 dernières livraisons apparaîtront ici pour consulter le détail ou noter le client."
+            />
           )
         }
         ItemSeparatorComponent={() => <View style={styles.separateur} />}
-        ListFooterComponent={<View style={{ gap: 12, marginTop: 24 }}><Text style={styles.section}>50 DERNIÈRES LIVRAISONS · NOTER LE CLIENT</Text>
-          {livrees.map(m => <CarteMission key={m.id} mission={m} />)}
-          {!livrees.length && <Text style={{ color: theme.secondaire }}>Aucune mission livrée.</Text>}
-        </View>}
-        renderItem={({ item, index }) => <EntreeAnimee rang={index}><CarteMission mission={item} /></EntreeAnimee>}
+        renderItem={({ item, index }) => (
+          <View style={styles.elementListe}>
+            <EntreeAnimee rang={Math.min(index, 6)}>
+              <CarteMission mission={item} />
+            </EntreeAnimee>
+          </View>
+        )}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.fond },
-  liste: { padding: 20, paddingBottom: 40, flexGrow: 1 },
-  entete: { gap: 14, marginBottom: 14 },
-  ligneHaut: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  bonjour: { fontSize: 15, color: theme.secondaire },
-  direct: { fontSize: 12, fontWeight: '700' },
-  titre: { fontSize: 40, fontWeight: '800', color: '#FFFFFF', letterSpacing: -1.2, marginTop: 2 },
-  hero: { backgroundColor: '#1B1C1F', borderRadius: 28, padding: 20, marginTop: 8, marginBottom: 18, minHeight: 230, overflow: 'hidden', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.bordure },
-  heroVille: { position: 'absolute', top: '40%', bottom: -10, right: 0, left: '30%' },
-  heroHaut: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  heroSous: { color: theme.secondaire, fontSize: 14, fontWeight: '600', marginTop: 10 },
-  pilule: { borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
-  piluleTexte: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
-  section: { fontSize: 12, fontWeight: '700', color: theme.secondaire, letterSpacing: 1.5, marginTop: 10 },
-  chargement: { marginTop: 40 },
-  separateur: { height: 12 },
+  page: {
+    flex: 1,
+    backgroundColor: C.fond,
+  },
+  liste: {
+    paddingBottom: 120,
+    flexGrow: 1,
+  },
+  enteteConteneur: {
+    marginBottom: 14,
+  },
+  banniereAmbre: {
+    backgroundColor: C.ambre,
+    paddingHorizontal: 18,
+    paddingBottom: 26,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    gap: 8,
+  },
+  barreMarque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  pastilleRole: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: C.cremePastille,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  pastilleRoleTexte: {
+    fontFamily: F.fort,
+    fontWeight: '800',
+    fontSize: 13,
+    color: C.encre,
+  },
+  pastilleDirect: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: C.surface,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  pastilleHorsLigne: {
+    backgroundColor: 'rgba(255,255,255,0.72)',
+  },
+  pointDirect: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  pastilleDirectTexte: {
+    fontFamily: F.fort,
+    fontWeight: '800',
+    fontSize: 12,
+    color: C.encre,
+  },
+  salutation: {
+    fontFamily: F.titre,
+    fontWeight: '900',
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -0.6,
+    color: C.encre,
+  },
+  resumeBanniere: {
+    fontSize: 14.5,
+    fontWeight: '600',
+    color: '#3D2B05',
+  },
+  corpsEntete: {
+    paddingHorizontal: 16,
+    marginTop: -12,
+    gap: 12,
+  },
+  chargement: {
+    marginTop: 40,
+  },
+  videCadre: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    backgroundColor: C.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: C.ligne,
+    paddingTop: 22,
+    alignItems: 'center',
+  },
+  videIcone: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: C.ambreClair,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: -22,
+  },
+  separateur: {
+    height: 10,
+  },
+  elementListe: {
+    paddingHorizontal: 16,
+  },
 });

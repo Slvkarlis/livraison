@@ -3,14 +3,19 @@ export interface Position { latitude: number; longitude: number }
 export interface Zone extends ZoneSaisie { id: number; partenaires: number }
 /** vitesseMoyenneKmh (US-303) : base de l'ETA par regles ; 20 km/h par defaut. */
 export interface ZoneSaisie { nom: string; polygone: Position[]; fraisLivraison: number; vitesseMoyenneKmh?: number }
-export interface Commerce { id: number; nomCommerce: string; categorie: string; adresse: string; ouvert: boolean; zoneId: number | null; zoneNom: string | null }
-export interface Produit { id: number; partenaireId: number; nom: string; prix: number; disponible: boolean }
+export interface Commerce { id: number; nomCommerce: string; categorie: string; adresse: string; ouvert: boolean; zoneId: number | null; zoneNom: string | null; groupesQuartierActifs?: boolean;
+  /** Frais de la zone avant remise ; position du commerce (distance affichee au client). */
+  fraisLivraison?: number | null; latitude?: number | null; longitude?: number | null;
+  /** Logo et couverture facultatifs ; repli automatique sur les illustrations FleetPulse si absents. */
+  logoUrl?: string | null; couvertureUrl?: string | null }
+export interface Produit { id: number; partenaireId: number; nom: string; prix: number; disponible: boolean; imageUrl?: string | null }
 export interface Adresse extends Position { id: number; libelle: string; adresse: string }
 export interface LignePanier { produitId: number; quantite: number }
-export interface Panier { partenaireId: number | null; lignes: LignePanier[]; notes: string }
+export type ModeLivraison = 'PRIVEE' | 'QUARTIER';
+export interface Panier { partenaireId: number | null; lignes: LignePanier[]; notes: string; modeLivraison?: ModeLivraison }
 export interface LigneCommande { produitId: number; nomProduit: string; quantite: number; prixUnitaire: number; sousTotal: number }
-export interface DevisCommande { partenaireId: number; nomPartenaire: string; zoneNom: string; lignes: LigneCommande[]; montantArticles: number; fraisLivraison: number; total: number; empreinte: string; groupeDisponible?: import('./quartier').GroupeQuartierProche | null }
-export interface PanierEnvoi { partenaireId: number; adresseId: number; lignes: LignePanier[]; notes: string; cleIdempotence?: string; devisEmpreinte?: string; modePaiement?: 'COD' | 'CARTE' }
+export interface DevisCommande { partenaireId: number; nomPartenaire: string; zoneNom: string; lignes: LigneCommande[]; montantArticles: number; fraisLivraison: number; total: number; empreinte: string; groupeDisponible?: import('./quartier').GroupeQuartierProche | null; modeLivraison?: ModeLivraison }
+export interface PanierEnvoi { partenaireId: number; adresseId: number; lignes: LignePanier[]; notes: string; cleIdempotence?: string; devisEmpreinte?: string; modePaiement?: 'COD' | 'CARTE'; modeLivraison?: ModeLivraison }
 export const panierVide = (): Panier => ({ partenaireId: null, lignes: [], notes: '' });
 /** Les claviers français peuvent fournir une virgule décimale. */
 export const nombreSaisi = (valeur: string): number => Number(valeur.trim().replace(',', '.'));
@@ -67,8 +72,12 @@ export function creerApiMarche(request: <T>(method: string, path: string, body?:
     supprimerZone: (id: number) => request<void>('DELETE', '/api/admin/zones/' + id),
     commerce: () => request<Commerce>('GET', '/api/partenaire/commerce'),
     ouverture: (ouvert: boolean) => request<Commerce>('PUT', '/api/partenaire/commerce', { ouvert }),
+    modifierVitrine: (data: { logoUrl?: string | null; couvertureUrl?: string | null }) =>
+      request<Commerce>('PUT', '/api/partenaire/commerce/vitrine', data),
+    televerserMedia: (base64: string) => request<{ url: string }>('POST', '/api/partenaire/media', { base64 }),
     mesProduits: () => request<Produit[]>('GET', '/api/partenaire/produits'),
-    sauverProduit: (id: number | null, data: Pick<Produit, 'nom' | 'prix' | 'disponible'>) => request<Produit>(id ? 'PUT' : 'POST', '/api/partenaire/produits' + (id ? '/' + id : ''), data),
+    sauverProduit: (id: number | null, data: Pick<Produit, 'nom' | 'prix' | 'disponible'> & { imageUrl?: string | null }) =>
+      request<Produit>(id ? 'PUT' : 'POST', '/api/partenaire/produits' + (id ? '/' + id : ''), data),
     adresses: () => request<Adresse[]>('GET', '/api/adresses'),
     sauverAdresse: (id: number | null, data: Omit<Adresse, 'id'>) => request<Adresse>(id ? 'PUT' : 'POST', '/api/adresses' + (id ? '/' + id : ''), data),
     supprimerAdresse: (id: number) => request<void>('DELETE', '/api/adresses/' + id),

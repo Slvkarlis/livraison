@@ -111,20 +111,26 @@ class Sprint4DispatchTest extends ParcoursSprint3 {
         assertEquals(403, appel("GET", "/livreur/offres", null, client).status());
     }
 
-    @Test void deuxCollectesProchesRegroupeesEnUnSeulLot() throws Exception {
+    @Test void deuxCommandesPriveesProchesPartentDansDeuxLotsIndividuels() throws Exception {
         long a = commandePrete().get("id").asLong(), b = commandePrete().get("id").asLong();
         JsonNode supervision = succes(200, appel("GET", "/admin/dispatch", null, admin));
         assertTrue(parId(supervision.get("enAttente"), a).get("lotId").isNull(), "sans livreur, aucun lot n'est fige");
 
         Coursier sami = coursierDisponible("Sami");
         JsonNode offre = offres(sami).get(0);
-        assertEquals(2, offre.get("nbCommandes").asInt());
-        assertEquals(30.0, offre.get("montantACollecter").asDouble(), 1e-9);
-        assertEquals(List.of("COLLECTE", "COLLECTE", "LIVRAISON", "LIVRAISON"),
+        assertEquals(1, offre.get("nbCommandes").asInt());
+        assertEquals("PRIVEE", offre.get("source").asText());
+        assertEquals(15.0, offre.get("montantACollecter").asDouble(), 1e-9);
+        assertEquals(List.of("COLLECTE", "LIVRAISON"),
                 liste(offre.get("etapes")).stream().map(e -> e.get("type").asText()).toList());
 
         JsonNode lot = succes(200, accepter(sami, offre.get("id").asLong()));
-        assertEquals(Set.of(a, b), new HashSet<>(liste(lot.get("commandes")).stream().map(JsonNode::asLong).toList()));
+        assertEquals(1, lot.get("commandes").size());
+        succes(200, appel("POST", "/admin/dispatch/cycle", null, admin));
+        JsonNode suivante = offres(sami).get(0); assertEquals(1, suivante.get("nbCommandes").asInt());
+        JsonNode secondLot = succes(200, accepter(sami, suivante.get("id").asLong()));
+        assertNotEquals(lot.get("id").asLong(), secondLot.get("id").asLong());
+        assertEquals(Set.of(a, b), Set.of(lot.get("commandes").get(0).asLong(), secondLot.get("commandes").get(0).asLong()));
         assertEquals(2, missions(sami).size());
         assertTrue(liste(missions(sami)).stream().allMatch(m -> m.get("statut").asText().equals("AFFECTEE")));
     }

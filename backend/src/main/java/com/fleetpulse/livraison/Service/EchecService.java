@@ -56,6 +56,8 @@ public class EchecService {
         c.setMotifEchec(r.motif());
         c.setCommentaireEchec(commentaire == null || commentaire.isEmpty() ? null : commentaire);
         c.setEchecLe(maintenant);
+        // Nouvel echec apres une relivraison : il attend une nouvelle decision (la precedente reste dans l'historique et l'audit).
+        c.setDecisionEchec(null); c.setCommentaireDecisionEchec(null); c.setDecisionEchecLe(null);
         workflow.transition(c, StatutLivraison.ECHEC, livreur, "Échec : " + r.motif().name());
         audit.enregistrer(ActionAudit.ECHEC_DECLARE, "COMMANDE", c.getId(), c.getCodeSuivi() + " : " + r.motif().name());
         return com.fleetpulse.livraison.Dto.EspaceLivreurDto.MissionVue.from(c);
@@ -88,9 +90,10 @@ public class EchecService {
         return vue(c);
     }
 
+    /** Tous les echecs declares : ceux a arbitrer (sans decision) et ceux deja traites, pour garder la trace a l'ecran. */
     @Transactional(readOnly = true)
     public List<EchecVue> echecs() {
-        return commandes.findAllByStatutOrderByEchecLeDesc(StatutLivraison.ECHEC).stream().map(EchecService::vue).toList();
+        return commandes.findAllByEchecLeNotNullOrderByEchecLeDesc().stream().map(EchecService::vue).toList();
     }
 
     static EchecVue vue(Livraison c) {

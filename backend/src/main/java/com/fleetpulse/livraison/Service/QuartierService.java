@@ -37,8 +37,10 @@ public class QuartierService {
     }
 
     /** Le commerce est verrouillé par CommandeService avant le devis et la création : pas de double groupe. */
+    public boolean autorise(Partenaire p) { return p.isGroupesQuartierActifs() && dispatch.parLots(); }
+
     public Optional<GroupeQuartier> disponible(Partenaire p, Long zoneId, double lat, double lng, Instant maintenant) {
-        if (!p.isGroupesQuartierActifs() || !dispatch.parLots()) return Optional.empty();
+        if (!autorise(p)) return Optional.empty();
         return groupes.findAllByCommerceIdAndStatutOrderByOuvertureAsc(p.getId(), StatutGroupeQuartier.OUVERT).stream()
                 .filter(g -> compatible(g, p.getId(), zoneId, lat, lng, maintenant)).findFirst();
     }
@@ -55,6 +57,8 @@ public class QuartierService {
     }
 
     public void inscrire(Livraison c, Long groupeAnnonce, BigDecimal normal, BigDecimal annonce, Instant maintenant) {
+        if (c.getModeLivraison() != ModeLivraison.QUARTIER) return;
+        c.setQuartierSeule(true); // Repli individuel si la promesse empêche l'ouverture.
         Partenaire p = c.getPartenaire();
         if (!p.isGroupesQuartierActifs() || !dispatch.parLots() || !DispatchService.localisee(c)) return;
         var reglages = parametres.vue();
@@ -74,7 +78,7 @@ public class QuartierService {
             g.setReductionDeux(reglages.reductionDeux()); g.setReductionTrois(reglages.reductionTrois());
             groupes.save(g);
         }
-        c.setGroupeQuartier(g); g.getCommandes().add(c);
+        c.setQuartierSeule(false); c.setGroupeQuartier(g); g.getCommandes().add(c);
         recalculer(g);
         if (g.getCommandes().size() == RegroupementLots.TAILLE_MAX) {
             g.setStatut(StatutGroupeQuartier.COMPLET); fermer(g, maintenant);

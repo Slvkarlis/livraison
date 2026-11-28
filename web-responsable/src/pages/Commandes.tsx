@@ -23,10 +23,11 @@ const VUES: Record<Vue, (l: Livraison) => boolean> = {
 // US-07 : suivi des commandes ; US-311 : interventions depuis le panneau de detail (conception Doop « Direction 2 »)
 export default function Commandes() {
   const { donnees, erreur, chargement, recharger } = useDonnees(api.livraisons);
-  const [vue, setVue] = useState<Vue>('TOUS');
+  const [params, setParams] = useSearchParams();
+  const vueInitiale = (params.get('vue') as Vue | null);
+  const [vue, setVue] = useState<Vue>(vueInitiale && vueInitiale in VUES ? vueInitiale : 'TOUS');
   const [statut, setStatut] = useState<StatutLivraison | null>(null);
   const [recherche, setRecherche] = useState('');
-  const [params, setParams] = useSearchParams();
   const choisieId = Number(params.get('id')) || null;
 
   const commandes = useMemo(() => [...(donnees ?? [])].sort((a, b) => b.dateCreation.localeCompare(a.dateCreation)), [donnees]);

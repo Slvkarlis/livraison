@@ -75,7 +75,7 @@ export default function EcranQrRemise() {
         <EntreeAnimee rang={0} style={styles.centre}>
           <View style={styles.succesDisque}><Ionicons name="checkmark" size={56} color="#15171A" /></View>
           <Text style={styles.titre}>Commande livrée</Text>
-          <Text style={styles.aide}>La remise a été validée. Merci !</Text>
+          <Text style={styles.aide}>La remise a été validée. Merci !</Text>
         </EntreeAnimee>
       </View>
     );
@@ -102,7 +102,7 @@ export default function EcranQrRemise() {
       {expireLe && svg ? <Text style={styles.discret}>Valable jusqu’à {formatHeure(new Date(expireLe))}, renouvelé automatiquement.</Text> : null}
 
       <View style={styles.secours}>
-        <Text style={styles.sousTitre}>QR illisible ?</Text>
+        <Text style={styles.sousTitre}>QR illisible ?</Text>
         <Text style={styles.aideClaire}>Recevez un code à 6 chiffres et donnez-le au livreur.</Text>
         {code ? (
           <Text style={styles.info}>

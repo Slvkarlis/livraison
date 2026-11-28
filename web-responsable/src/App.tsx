@@ -40,15 +40,17 @@ export default function App() {
   if (chargement) return <div className="plein-ecran" role="status" aria-label="Chargement de votre session"><span className="spinner" /></div>;
   const refuse = <div className="etat"><h1>Accès refusé</h1><p>Votre rôle ne permet pas d’accéder à cette page.</p><Link to={profil ? destination(profil) : '/connexion'}>Revenir à mon espace</Link></div>;
   return <>
-    {demo && <div className="bandeau" role="status">Mode démonstration — codes disponibles dans les logs backend.</div>}
-    {erreurConfig && <div className="bandeau" role="alert">Configuration du serveur indisponible. <button onClick={() => { api.demo().then(c => { setDemo(c.demonstration); setErreurConfig(false); }).catch(() => {}); }}>Réessayer</button></div>}
-    {!profil ? <Routes>
-      <Route path="/connexion" element={<Connexion />} />
-      <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
-      <Route path="/acces-refuse" element={refuse} />
-      <Route path="*" element={<Navigate to="/connexion" replace />} />
-    </Routes> : <Routes>
-      <Route element={<Guard><Layout /></Guard>}>
+    {erreurConfig && <div className="bandeau bandeau-flottant" role="alert">Configuration du serveur indisponible. <button onClick={() => { api.demo().then(c => { setDemo(c.demonstration); setErreurConfig(false); }).catch(() => {}); }}>Réessayer</button></div>}
+    {!profil ? <>
+      {demo && <div className="bandeau bandeau-connexion" role="status">Mode démonstration — codes disponibles dans les logs backend.</div>}
+      <Routes>
+        <Route path="/connexion" element={<Connexion />} />
+        <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+        <Route path="/acces-refuse" element={refuse} />
+        <Route path="*" element={<Navigate to="/connexion" replace />} />
+      </Routes>
+    </> : <Routes>
+      <Route element={<Guard><Layout modeDemo={demo} /></Guard>}>
         <Route path="/dossiers" element={<Guard operations><Comptes dossiers /></Guard>} />
         <Route path="/comptes" element={<Guard operations><Comptes /></Guard>} />
         <Route path="/audit" element={<Guard><Audit /></Guard>} />

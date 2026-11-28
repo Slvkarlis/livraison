@@ -9,6 +9,7 @@
 ## 0. Current state (session 2026-11-27)
 
 **Session 2026-11-27 — Sprint 9, livraison de quartier (branche `sprint-9-quartier`) :**
+- [x] Évolution du panier : livraison privée par défaut ; consentement explicite de chaque client pour QUARTIER, mode lié au devis et à l'idempotence, lots privés individuels.
 - [x] Groupes de 3, rayon et fenêtre configurables, devis réduit, plafonds de prix et annulation sans reprise de réduction.
 - [x] Fermeture en lot `QUARTIER` conservé par le dispatch ; tournée sous contraintes de promesses et départ individuel des exclusions/singletons.
 - [x] Invitations anonymes en base, push/temps réel, quota de deux par jour et préférence client.

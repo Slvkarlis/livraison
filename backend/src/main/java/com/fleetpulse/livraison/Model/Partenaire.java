@@ -10,6 +10,8 @@ public class Partenaire extends Utilisateur {
     private String nomCommerce;
     private String categorie;      // restaurant, boutique, alimentation...
     private String adresse;
+    @Column(length = 500) private String logoUrl;
+    @Column(length = 500) private String couvertureUrl;
     private Double latitude;
     private Double longitude;
     private String matriculeFiscal;

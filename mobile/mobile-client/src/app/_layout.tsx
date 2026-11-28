@@ -1,5 +1,7 @@
 import { AuthProvider, ConfigurationProvider, peutRole, Chargement, EcranServeurInjoignable, TempsReelProvider, ThemeProvider, useAuth } from '@fleetpulse/shared';
 import { Stack } from 'expo-router';
+import { View } from 'react-native';
+import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../theme';
 import { MarcheSession } from '../marche-session';
@@ -52,7 +54,10 @@ function Navigation() {
       </Stack.Protected>
       <Stack.Protected guard={actif}>
         <Stack.Screen name="(onglets)" options={{ headerShown: false }} />
-        <Stack.Screen name="nouvelle-commande" options={{ title: 'Nouvelle commande' }} />
+        <Stack.Screen name="nouvelle-commande" options={{ headerShown: false }} />
+        <Stack.Screen name="commerce/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="panier" options={{ headerShown: false }} />
+        <Stack.Screen name="adresses" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen
           name="choisir-adresse"
           options={{ title: 'Adresse de livraison', headerStyle: { backgroundColor: theme.fond } }}
@@ -68,6 +73,9 @@ function Navigation() {
 }
 
 export default function RootLayout() {
+  // Police des titres (Nunito) ; le texte courant reste en police systeme. Sans reseau, on demarre quand meme.
+  const [polices, erreurPolices] = useFonts({ Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  if (!polices && !erreurPolices) return <View style={{ flex: 1, backgroundColor: '#F2B233' }} />;
   return (
     <ThemeProvider theme={theme}>
       <AuthProvider role="CLIENT">

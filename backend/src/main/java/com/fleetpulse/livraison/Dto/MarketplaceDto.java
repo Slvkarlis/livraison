@@ -30,17 +30,45 @@ public final class MarketplaceDto {
     }
     @Schema(description = "Produit du partenaire connecté ; prix strictement positif, trois décimales maximum.")
     public record ProduitRequest(@Schema(example = "Couscous") String nom, @Schema(example = "8.000") BigDecimal prix,
-                                 @Schema(example = "true") Boolean disponible) { }
-    public record ProduitVue(Long id, Long partenaireId, String nom, BigDecimal prix, boolean disponible) {
-        public static ProduitVue from(Produit p) { return new ProduitVue(p.getId(), p.getPartenaire().getId(), p.getNom(), p.getPrix(), p.isDisponible()); }
+                                 @Schema(example = "true") Boolean disponible,
+                                 @Schema(description = "Facultative : chemin /media/... retourné après téléversement ; chaîne vide pour retirer la photo", example = "/media/0123456789abcdef0123456789abcdef") String imageUrl) {
+        public ProduitRequest(String nom, BigDecimal prix, Boolean disponible) {
+            this(nom, prix, disponible, null);
+        }
     }
-    public record CommerceVue(Long id, String nomCommerce, String categorie, String adresse, boolean ouvert, Long zoneId, String zoneNom) {
+    public record ProduitVue(Long id, Long partenaireId, String nom, BigDecimal prix, boolean disponible, String imageUrl) {
+        public ProduitVue(Long id, Long partenaireId, String nom, BigDecimal prix, boolean disponible) {
+            this(id, partenaireId, nom, prix, disponible, null);
+        }
+        public static ProduitVue from(Produit p) {
+            return new ProduitVue(p.getId(), p.getPartenaire().getId(), p.getNom(), p.getPrix(), p.isDisponible(), p.getImageUrl());
+        }
+    }
+    /** fraisLivraison : frais de la zone (avant remise de quartier) ; latitude/longitude : position du commerce, pour la distance affichée au client. */
+    public record CommerceVue(Long id, String nomCommerce, String categorie, String adresse, boolean ouvert, Long zoneId, String zoneNom,
+                              boolean groupesQuartierActifs, BigDecimal fraisLivraison, Double latitude, Double longitude,
+                              String logoUrl, String couvertureUrl) {
+        public CommerceVue(Long id, String nomCommerce, String categorie, String adresse, boolean ouvert, Long zoneId, String zoneNom,
+                           boolean groupesQuartierActifs, BigDecimal fraisLivraison, Double latitude, Double longitude) {
+            this(id, nomCommerce, categorie, adresse, ouvert, zoneId, zoneNom, groupesQuartierActifs, fraisLivraison, latitude, longitude, null, null);
+        }
+        public CommerceVue(Long id, String nomCommerce, String categorie, String adresse, boolean ouvert, Long zoneId, String zoneNom) {
+            this(id, nomCommerce, categorie, adresse, ouvert, zoneId, zoneNom, false, null, null, null, null, null);
+        }
         public static CommerceVue from(Partenaire p) {
             return new CommerceVue(p.getId(), p.getNomCommerce(), p.getCategorie(), p.getAdresse(), Boolean.TRUE.equals(p.getOuvert()),
-                    p.getZone() == null ? null : p.getZone().getId(), p.getZone() == null ? null : p.getZone().getNom());
+                    p.getZone() == null ? null : p.getZone().getId(), p.getZone() == null ? null : p.getZone().getNom(), p.isGroupesQuartierActifs(),
+                    p.getZone() == null ? null : p.getZone().getFraisLivraison(), p.getLatitude(), p.getLongitude(),
+                    p.getLogoUrl(), p.getCouvertureUrl());
         }
     }
     public record CommerceRequest(Boolean ouvert) { }
+    @Schema(description = "Visuels du commerce partenaire : logo et couverture. Chaîne vide pour revenir à l'illustration par défaut.")
+    public record VitrineRequest(@Schema(example = "/media/0123456789abcdef0123456789abcdef") String logoUrl,
+                                 @Schema(example = "/media/fedcba9876543210fedcba9876543210") String couvertureUrl) { }
+    @Schema(description = "Image JPEG, PNG ou WebP encodée en base64 (2 Mo maximum).")
+    public record MediaRequest(@Schema(description = "Contenu binaire encodé en base64 (avec ou sans préfixe data:image/...)") String base64) { }
+    public record MediaVue(@Schema(example = "/media/0123456789abcdef0123456789abcdef") String url) { }
     @Schema(description = "Adresse personnelle du client ; au maximum vingt adresses par compte.")
     public record AdresseRequest(@Schema(example = "Maison") String libelle,
                                  @Schema(example = "12 rue de Tunis") String adresse,
@@ -50,13 +78,22 @@ public final class MarketplaceDto {
     }
     public record Article(@Schema(example = "6") Long produitId,
                           @Schema(example = "2", minimum = "1", maximum = "99") Integer quantite) { }
-    @Schema(description = "Panier d’un seul commerce. Devis : IDs et lignes suffisent. Confirmation : ajouter la clé et l’empreinte du devis reçu.")
+    @Schema(description = "Panier d’un seul commerce. Livraison privée par défaut ; choisir explicitement QUARTIER pour participer. Confirmation : ajouter la clé et l’empreinte du devis reçu.")
     public record PanierRequest(Long partenaireId, Long adresseId, List<Article> lignes, String notes,
                                 @Schema(description = "Unique pour cette confirmation ; réutiliser la même clé uniquement pour rejouer la même requête", example = "commande-demo-000001", minLength = 16, maxLength = 100) String cleIdempotence,
                                 @Schema(description = "Copier exactement empreinte depuis la réponse de /api/commandes/devis", minLength = 64, maxLength = 64) String devisEmpreinte,
-                                com.fleetpulse.livraison.Model.enums.ModePaiement modePaiement) {
+                                com.fleetpulse.livraison.Model.enums.ModePaiement modePaiement,
+                                @Schema(description = "PRIVEE par défaut : aucun regroupement. QUARTIER : consentement explicite à ouvrir ou rejoindre un groupe.", defaultValue = "PRIVEE")
+                                com.fleetpulse.livraison.Model.enums.ModeLivraison modeLivraison) {
+        public PanierRequest(Long partenaireId, Long adresseId, List<Article> lignes, String notes, String cleIdempotence, String devisEmpreinte,
+                             com.fleetpulse.livraison.Model.enums.ModePaiement modePaiement) {
+            this(partenaireId, adresseId, lignes, notes, cleIdempotence, devisEmpreinte, modePaiement, com.fleetpulse.livraison.Model.enums.ModeLivraison.PRIVEE);
+        }
         public PanierRequest(Long partenaireId, Long adresseId, List<Article> lignes, String notes, String cleIdempotence, String devisEmpreinte) {
             this(partenaireId, adresseId, lignes, notes, cleIdempotence, devisEmpreinte, com.fleetpulse.livraison.Model.enums.ModePaiement.COD);
+        }
+        public com.fleetpulse.livraison.Model.enums.ModeLivraison modeChoisi() {
+            return modeLivraison == null ? com.fleetpulse.livraison.Model.enums.ModeLivraison.PRIVEE : modeLivraison;
         }
     }
     public record LigneVue(Long produitId, String nomProduit, int quantite, BigDecimal prixUnitaire, BigDecimal sousTotal) {
@@ -66,7 +103,12 @@ public final class MarketplaceDto {
     public record AnnulationRequest(String motif) { }
     public record DevisVue(Long partenaireId, String nomPartenaire, String zoneNom, List<LigneVue> lignes,
                            BigDecimal montantArticles, BigDecimal fraisLivraison, BigDecimal total, String empreinte,
-                           QuartierDto.GroupeProche groupeDisponible) {
+                           QuartierDto.GroupeProche groupeDisponible, com.fleetpulse.livraison.Model.enums.ModeLivraison modeLivraison) {
+        public DevisVue(Long partenaireId, String nomPartenaire, String zoneNom, List<LigneVue> lignes,
+                        BigDecimal montantArticles, BigDecimal fraisLivraison, BigDecimal total, String empreinte, QuartierDto.GroupeProche groupeDisponible) {
+            this(partenaireId, nomPartenaire, zoneNom, lignes, montantArticles, fraisLivraison, total, empreinte, groupeDisponible,
+                    com.fleetpulse.livraison.Model.enums.ModeLivraison.PRIVEE);
+        }
         public DevisVue(Long partenaireId, String nomPartenaire, String zoneNom, List<LigneVue> lignes,
                         BigDecimal montantArticles, BigDecimal fraisLivraison, BigDecimal total, String empreinte) {
             this(partenaireId, nomPartenaire, zoneNom, lignes, montantArticles, fraisLivraison, total, empreinte, null);

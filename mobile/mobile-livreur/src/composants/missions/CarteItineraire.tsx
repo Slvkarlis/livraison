@@ -1,33 +1,155 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { libelleEtape, resumeOffre, type LotLivreur } from '@fleetpulse/shared';
+import { resumeOffre, type LotLivreur } from '@fleetpulse/shared';
 import { StyleSheet, Text, View } from 'react-native';
-import { theme } from '../../theme';
+import { C, F } from '../../theme';
+import { CarteBlanche, Etiquette } from '../uiLivreur';
 
-// US-404 : ordre des collectes et des livraisons du lot accepte (l'adresse du client apparait apres la collecte)
+// US-404 : feuille de route claire des collectes et livraisons d'un lot multi-commandes
 export function CarteItineraire({ lot }: { lot: LotLivreur }) {
+  const estQuartier = lot.source === 'QUARTIER';
+
   return (
-    <View style={styles.carte}>
+    <CarteBlanche style={[styles.carte, estQuartier && styles.carteQuartier]}>
       <View style={styles.entete}>
-        <Ionicons name="git-network-outline" size={18} color={theme.accent} />
-        <Text style={styles.titre}>Itinéraire du lot n°{lot.id}</Text>
-      </View>
-      <Text style={styles.resume}>{resumeOffre({ nbCommandes: lot.commandes.length, distanceKm: lot.distanceKm, dureeMinutes: lot.dureeMinutes })}</Text>
-      {lot.source === 'QUARTIER' ? <Text style={styles.titre}>Groupe de quartier</Text> : null}
-      {lot.etapes.map((e) => (
-        <View key={e.ordre} style={styles.ligne}>
-          <Ionicons name={e.type === 'COLLECTE' ? 'storefront-outline' : 'home-outline'} size={14} color={theme.secondaire} />
-          <Text style={styles.etape} numberOfLines={2}>{libelleEtape(e)}</Text>
+        <View style={styles.titreGroupe}>
+          <Text style={styles.titre}>Tournée groupée n°{lot.id}</Text>
+          <Text style={styles.resume}>
+            {resumeOffre({
+              nbCommandes: lot.commandes.length,
+              distanceKm: lot.distanceKm,
+              dureeMinutes: lot.dureeMinutes,
+            })}
+          </Text>
         </View>
-      ))}
-    </View>
+        {estQuartier ? (
+          <Etiquette icone="people" texte="Quartier" ton="violet" />
+        ) : (
+          <Etiquette icone="git-network-outline" texte={`${lot.etapes.length} arrêts`} ton="ambre" />
+        )}
+      </View>
+
+      <View style={styles.etapes}>
+        {lot.etapes.map((e, idx) => {
+          const collecte = e.type === 'COLLECTE';
+          const dernier = idx === lot.etapes.length - 1;
+          return (
+            <View key={e.ordre} style={styles.ligne}>
+              <View style={styles.trace}>
+                <View
+                  style={[
+                    styles.numero,
+                    { backgroundColor: collecte ? C.ambreClair : estQuartier ? C.violetClair : C.vertClair },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.numeroTexte,
+                      { color: collecte ? C.ambreFonce : estQuartier ? C.violet : C.vert },
+                    ]}
+                  >
+                    {e.ordre}
+                  </Text>
+                </View>
+                {!dernier ? <View style={styles.trait} /> : null}
+              </View>
+              <View style={styles.corps}>
+                <View style={styles.ligneType}>
+                  <Ionicons
+                    name={collecte ? 'storefront-outline' : 'home-outline'}
+                    size={13}
+                    color={C.doux}
+                  />
+                  <Text style={styles.type}>{collecte ? 'Collecte' : 'Livraison'} · {e.codeSuivi}</Text>
+                </View>
+                <Text style={styles.libelle} numberOfLines={2}>
+                  {e.libelle}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </CarteBlanche>
   );
 }
 
 const styles = StyleSheet.create({
-  carte: { gap: 8, padding: 16, borderRadius: theme.rayon, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.bordure },
-  entete: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titre: { fontSize: 15, fontWeight: '700', color: theme.texte },
-  resume: { fontSize: 13, color: theme.secondaire },
-  ligne: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  etape: { flex: 1, fontSize: 13, color: theme.texte },
+  carte: {
+    gap: 12,
+  },
+  carteQuartier: {
+    borderColor: '#DDD6FE',
+  },
+  entete: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  titreGroupe: {
+    flex: 1,
+    gap: 2,
+  },
+  titre: {
+    fontFamily: F.titre,
+    fontWeight: '900',
+    fontSize: 17,
+    color: C.encre,
+    letterSpacing: -0.2,
+  },
+  resume: {
+    fontSize: 13,
+    color: C.doux,
+  },
+  etapes: {
+    marginTop: 2,
+  },
+  ligne: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  trace: {
+    alignItems: 'center',
+    width: 24,
+  },
+  numero: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numeroTexte: {
+    fontFamily: F.fort,
+    fontWeight: '800',
+    fontSize: 12,
+  },
+  trait: {
+    width: 2,
+    flex: 1,
+    minHeight: 14,
+    backgroundColor: C.ligne,
+    marginVertical: 2,
+  },
+  corps: {
+    flex: 1,
+    paddingBottom: 10,
+    gap: 1,
+  },
+  ligneType: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  type: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: C.doux,
+  },
+  libelle: {
+    fontFamily: F.fort,
+    fontWeight: '700',
+    fontSize: 14,
+    color: C.encre,
+  },
 });

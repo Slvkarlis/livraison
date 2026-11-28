@@ -40,7 +40,7 @@ export function ReclamationClient({ commandeId, totalDt, onEnvoyee }: { commande
 
   return (
     <View style={styles.carte}>
-      <Text style={styles.titre}>Un problème avec cette commande ?</Text>
+      <Text style={styles.titre}>Un problème avec cette commande ?</Text>
       <View style={styles.types}>
         {TYPES.map((t) => (
           <Pressable key={t.valeur} onPress={() => setType(t.valeur)} style={[styles.type, type === t.valeur && styles.typeActif]} accessibilityRole="radio" accessibilityState={{ selected: type === t.valeur }}>

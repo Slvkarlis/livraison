@@ -32,7 +32,7 @@ export function Chiffre({ valeur, format = (v) => Math.round(v).toLocaleString('
   return <>{format(useCompteur(valeur))}</>;
 }
 
-export type Ton = 'accent' | 'succes' | 'danger' | 'neutre' | 'nuit' | 'verre';
+export type Ton = 'accent' | 'succes' | 'danger' | 'neutre' | 'nuit' | 'verre' | 'violet';
 
 export function Pastille({ ton = 'accent', children, pulse = false }: { ton?: Ton; children: ReactNode; pulse?: boolean }) {
   return <span className="pl" data-ton={ton} data-pulse={pulse || undefined}><i />{children}</span>;

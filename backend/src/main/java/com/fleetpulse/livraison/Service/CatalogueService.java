@@ -29,6 +29,15 @@ public class CatalogueService {
         if (r.ouvert() && p.getZone() == null) throw MarketplaceException.conflit("Aucune zone ne couvre le commerce. Contactez le responsable.");
         p.setOuvert(r.ouvert()); return CommerceVue.from(p);
     }
+    public CommerceVue modifierVitrine(String email, VitrineRequest r) {
+        Partenaire p = titulaire(email);
+        if (r == null) throw new IllegalArgumentException("Indiquez le logo ou la couverture à mettre à jour.");
+        String logo = MediaService.normaliserUrlImage(r.logoUrl());
+        if (logo != null) p.setLogoUrl(logo.isEmpty() ? null : logo);
+        String couverture = MediaService.normaliserUrlImage(r.couvertureUrl());
+        if (couverture != null) p.setCouvertureUrl(couverture.isEmpty() ? null : couverture);
+        return CommerceVue.from(p);
+    }
     public List<ProduitVue> mesProduits(String email) { return produits.findAllByPartenaireIdOrderByIdAsc(titulaire(email).getId()).stream().map(ProduitVue::from).toList(); }
     public ProduitVue enregistrer(String email, Long id, ProduitRequest r) {
         Partenaire p = titulaire(email);
@@ -37,6 +46,8 @@ public class CatalogueService {
         Produit produit = id == null ? new Produit() : produits.findById(id).orElseThrow(MarketplaceException::absent);
         if (id != null && !produit.getPartenaire().getId().equals(p.getId())) throw new AccessDeniedException("Catalogue d'un autre partenaire.");
         produit.setPartenaire(p); produit.setNom(r.nom().trim()); produit.setPrix(ZoneService.argent(r.prix(), false)); produit.setDisponible(r.disponible());
+        String image = MediaService.normaliserUrlImage(r.imageUrl());
+        if (image != null) produit.setImageUrl(image.isEmpty() ? null : image);
         return ProduitVue.from(produits.save(produit));
     }
     @Transactional(readOnly = true)

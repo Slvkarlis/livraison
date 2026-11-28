@@ -45,6 +45,7 @@ class CommandeServiceTest {
         when(commandes.saveAndFlush(any())).thenAnswer(i -> { Livraison c = i.getArgument(0); c.setId(8L); return c; });
         var vue = service.commander(email, panier("cle-idempotence-00001", devis.empreinte()));
         assertEquals(StatutLivraison.PENDING_PARTNER, vue.statut()); assertEquals(19.5, vue.montantTotal());
+        assertEquals(ModeLivraison.PRIVEE, vue.modeLivraison());
         assertEquals("Couscous", vue.lignes().getFirst().nomProduit());
         verify(workflow).creer(argThat(c -> c.getCleIdempotence().startsWith("1:")), any(Client.class));
     }

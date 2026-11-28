@@ -45,7 +45,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // /ws : poignee de main WebSocket ouverte, le JWT est verifie au CONNECT STOMP (AuthentificationStomp)
-                        .requestMatchers("/api/auth/**", "/error", "/ws").permitAll()
+                        // /media/** : logos et photos de produits servis aux balises <Image> mobiles
+                        .requestMatchers("/api/auth/**", "/media/**", "/error", "/ws").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/api-docs", "/api-docs/**", "/api-docs.yaml").permitAll()
                         .anyRequest().authenticated())
                 // 401 sans jeton valide (403 reste reserve aux roles insuffisants)
@@ -63,6 +64,7 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
+        source.registerCorsConfiguration("/media/**", configuration);
         return source;
     }
 

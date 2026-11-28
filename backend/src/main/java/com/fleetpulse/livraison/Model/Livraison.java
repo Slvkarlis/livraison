@@ -32,6 +32,9 @@ public class Livraison {
     private boolean carteAnnulee;
     @Enumerated(EnumType.STRING) @Column(columnDefinition = "varchar(20)")
     private TypeLivraison typeLivraison = TypeLivraison.PLANIFIEE;
+    // Null pour les commandes historiques ; toute nouvelle commande client choisit PRIVEE par défaut.
+    @Enumerated(EnumType.STRING) @Column(columnDefinition = "varchar(20)")
+    private ModeLivraison modeLivraison;
     private double distanceKm;             // depot -> adresse, calculee par le systeme
     private double fraisLivraison;         // tarif normal (cout de revient + marge)
     private double supplementImmediat;     // 0 pour un creneau planifie

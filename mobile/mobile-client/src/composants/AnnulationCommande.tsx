@@ -38,7 +38,7 @@ export function AnnulationCommande({ commandeId, onAnnulee }: { commandeId: numb
 
   return (
     <View style={styles.carte}>
-      <Text style={styles.titre}>Annuler cette commande ?</Text>
+      <Text style={styles.titre}>Annuler cette commande ?</Text>
       <Text style={styles.texte}>L’annulation est gratuite tant que le commerce n’a pas commencé la préparation. Il sera prévenu.</Text>
       <Champ
         libelle="Motif (facultatif)"

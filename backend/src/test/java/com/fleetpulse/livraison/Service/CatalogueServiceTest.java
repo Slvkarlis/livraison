@@ -44,6 +44,15 @@ class CatalogueServiceTest {
         assertFalse(service.enregistrer(email, 6L, new ProduitRequest("Plat", new BigDecimal("9"), false)).disponible());
         when(produits.findAllByPartenaireIdOrderByIdAsc(3L)).thenReturn(List.of(p));
         assertEquals("Plat", service.mesProduits(email).getFirst().nom()); verify(produits).save(p);
+        var avecPhoto = service.enregistrer(email, 6L, new ProduitRequest("Plat", new BigDecimal("9"), true, "/media/0123456789abcdef0123456789abcdef"));
+        assertEquals("/media/0123456789abcdef0123456789abcdef", avecPhoto.imageUrl());
+        assertEquals("/media/0123456789abcdef0123456789abcdef",
+                service.enregistrer(email, 6L, new ProduitRequest("Plat", new BigDecimal("9"), false)).imageUrl());
+        assertNull(service.enregistrer(email, 6L, new ProduitRequest("Plat", new BigDecimal("9"), true, "")).imageUrl());
+        var vitrine = service.modifierVitrine(email, new VitrineRequest("/media/0123456789abcdef0123456789abcdef", "https://exemple.tn/banniere.jpg"));
+        assertEquals("/media/0123456789abcdef0123456789abcdef", vitrine.logoUrl());
+        assertEquals("https://exemple.tn/banniere.jpg", vitrine.couvertureUrl());
+        assertNull(service.modifierVitrine(email, new VitrineRequest("", null)).logoUrl());
     }
     @Test void produitInvalideIntrouvableOuAutreCatalogue() {
         titulaire(); assertThrows(IllegalArgumentException.class, () -> service.enregistrer(email, null, null));

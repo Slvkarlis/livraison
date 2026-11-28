@@ -15,7 +15,7 @@ const produit = (await api('GET', '/partenaire/produits', null, partenaire))[0];
 const commandes = [];
 for (let i = 1; i <= 3; i++) {
   const jeton = await login(`voisin${i}@sprint9.demo`), adresse = (await api('GET', '/adresses', null, jeton))[0];
-  const panier = { partenaireId: produit.partenaireId, adresseId: adresse.id, lignes: [{ produitId: produit.id, quantite: 1 }], cleIdempotence: crypto.randomUUID() };
+  const panier = { partenaireId: produit.partenaireId, adresseId: adresse.id, lignes: [{ produitId: produit.id, quantite: 1 }], modeLivraison: 'QUARTIER', cleIdempotence: crypto.randomUUID() };
   const devis = await api('POST', '/commandes/devis', panier, jeton);
   const c = await api('POST', '/commandes', { ...panier, devisEmpreinte: devis.empreinte }, jeton);
   await api('PUT', `/partenaire/commandes/${c.id}/accepter`, { tempsPreparationMinutes: 1 }, partenaire);
