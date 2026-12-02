@@ -158,7 +158,7 @@ public class DispatchService {
     @Transactional(readOnly = true)
     public List<LotVue> lotsEnCours(String email) {
         Livreur livreur = livreur(email);
-        return lots.findAllByLivreurIdAndStatutOrderByAccepteLeAsc(livreur.getId(), StatutLot.ACCEPTE).stream()
+        return lots.duLivreurAvecCommandesActives(livreur.getId(), StatutLot.ACCEPTE, AffectationMissionService.MISSIONS_EN_COURS).stream()
                 .filter(l -> commandes.findAllByLotIdOrderByIdAsc(l.getId()).stream()
                         .anyMatch(c -> AffectationMissionService.MISSIONS_EN_COURS.contains(c.getStatut())))
                 .map(this::lotVue).toList();
@@ -171,7 +171,10 @@ public class DispatchService {
         Instant maintenant = Instant.now();
         List<CommandeAttenteVue> enAttente = commandes.findAllByStatutAndLivreurIsNullOrderByPreteLeAscIdAsc(StatutLivraison.PRETE).stream()
                 .map(c -> attenteVue(c, maintenant)).toList();
-        List<Lot> recents = lots.findAllByStatutInOrderByIdDesc(List.of(StatutLot.PROPOSE, StatutLot.ACCEPTE));
+        // Seuls les lots qui portent encore une commande prete ou en cours (le filtre fin reste ci-dessous)
+        Set<StatutLivraison> actives = EnumSet.copyOf(AffectationMissionService.MISSIONS_EN_COURS);
+        actives.add(StatutLivraison.PRETE);
+        List<Lot> recents = lots.avecCommandesActives(List.of(StatutLot.PROPOSE, StatutLot.ACCEPTE), actives);
         List<LotSupervisionVue> vues = new ArrayList<>();
         for (Lot lot : recents) {
             List<Livraison> contenu = commandes.findAllByLotIdOrderByIdAsc(lot.getId());
