@@ -75,6 +75,7 @@ public interface LivraisonRepository extends JpaRepository<Livraison, Long> {
             com.fleetpulse.livraison.Model.enums.StatutLivraison statut, java.time.Instant depuis);
 
     // Sprint 7 : echecs declares (a traiter et deja arbitres), du plus recent au plus ancien
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"client", "partenaire", "livreur", "lot", "groupeQuartier"})
     List<Livraison> findAllByEchecLeNotNullOrderByEchecLeDesc();
 
     // US-2B6 : commandes sans reponse du partenaire
