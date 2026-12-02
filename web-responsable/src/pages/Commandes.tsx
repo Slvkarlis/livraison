@@ -50,7 +50,7 @@ export default function Commandes() {
 
   return (
     <>
-      <EnTete titre="Commandes" sousTitre={`${compte('EN_COURS')} en cours · ${compte('LIVREES')} livrées · ${commandes.length} au total`}>
+      <EnTete titre="Commandes" sousTitre={`${compte('EN_COURS')} en cours · ${compte('LIVREES')} livrées · ${commandes.length} sur 7 jours (et toutes les commandes en cours)`}>
         <button className="bouton secondaire" onClick={() => void recharger()} disabled={chargement}>Actualiser</button>
       </EnTete>
 

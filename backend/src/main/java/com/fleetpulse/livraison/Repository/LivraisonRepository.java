@@ -36,7 +36,14 @@ public interface LivraisonRepository extends JpaRepository<Livraison, Long> {
     Optional<Livraison> findByCleIdempotence(String cleIdempotence);
     long countByClientIdAndStatutIn(Long id, java.util.Collection<com.fleetpulse.livraison.Model.enums.StatutLivraison> statuts);
     Optional<Livraison> findFirstByClientIdOrderByDateCreationDesc(Long id);
-    List<Livraison> findAllByOrderByDateCreationDesc();
+    /**
+     * Vue responsable : commandes creees depuis {@code depuis} et commandes encore en cours, quelle que soit leur date.
+     * Les relations affichees sont chargees dans la meme requete (sinon une requete par commande).
+     */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"client", "partenaire", "livreur", "lot", "groupeQuartier", "lignes"})
+    @org.springframework.data.jpa.repository.Query("select distinct l from Livraison l where l.dateCreation >= :depuis or l.statut not in :terminees order by l.dateCreation desc")
+    List<Livraison> recentesOuEnCours(@org.springframework.data.repository.query.Param("depuis") Instant depuis,
+            @org.springframework.data.repository.query.Param("terminees") java.util.Collection<com.fleetpulse.livraison.Model.enums.StatutLivraison> terminees);
 
     List<Livraison> findAllByClientEmailOrderByDateCreationDesc(String email);
     List<Livraison> findTop50ByLivreurIdAndStatutOrderByLivreeLeDescIdDesc(Long livreurId,

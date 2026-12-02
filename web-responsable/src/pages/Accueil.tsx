@@ -207,13 +207,13 @@ export default function Accueil() {
         <StatHero
           legende="Commandes livrées"
           valeur={<Chiffre valeur={livrees.length} />}
-          note={<><b>{reussite} %</b> de taux de réussite sur {terminees.length} commande{terminees.length > 1 ? 's' : ''} clôturée{terminees.length > 1 ? 's' : ''}</>}
+          note={<><b>{reussite} %</b> de taux de réussite sur {terminees.length} commande{terminees.length > 1 ? 's' : ''} clôturée{terminees.length > 1 ? 's' : ''} sur 7 jours</>}
         />
         <StatTuile
           legende="Flux actif"
           valeur={<Chiffre valeur={enCours.length} />}
           note="préparation, collecte ou livraison en cours"
-          delta={`${liste.length} au total`}
+          delta={`${liste.length} sur 7 jours`}
           ton="accent"
           serie={parJour}
         />
@@ -221,7 +221,7 @@ export default function Accueil() {
           legende="Volume livré"
           valeur={<Chiffre valeur={montantLivre} format={v => formatMontant(v).replace(/\s?DT$/, '')} />}
           unite="DT"
-          note="chiffre d’affaires livré, frais inclus"
+          note="chiffre d’affaires livré sur 7 jours, frais inclus"
           delta={aDecider.length ? `${aDecider.length} échec${aDecider.length > 1 ? 's' : ''} à décider` : 'Qualité nominale'}
           ton={aDecider.length ? 'danger' : 'succes'}
         />

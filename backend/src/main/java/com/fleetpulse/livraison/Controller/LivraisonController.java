@@ -38,7 +38,7 @@ public class LivraisonController {
     // US-07
     @GetMapping
     @PreAuthorize("hasRole('RESPONSABLE')")
-    @Operation(summary = "Lister les commandes du responsable", description = "Vue globale réservée aux responsables. Inclut les commandes terminées et les commandes historiques.")
+    @Operation(summary = "Lister les commandes du responsable", description = "Vue globale réservée aux responsables : commandes des 7 derniers jours, terminées comprises, et toutes les commandes encore en cours. L'historique complet se consulte dans la BI.")
     public List<LivraisonResponse> list() {
         return livraisonService.listAll();
     }

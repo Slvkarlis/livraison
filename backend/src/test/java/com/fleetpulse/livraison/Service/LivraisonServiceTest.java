@@ -15,13 +15,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LivraisonServiceTest {
     @Mock LivraisonRepository livraisonRepository; @InjectMocks LivraisonService service;
     @Test void listeGlobaleVidePuisEnrichie() {
-        when(livraisonRepository.findAllByOrderByDateCreationDesc()).thenReturn(List.of(), List.of(commande(StatutLivraison.PRETE)));
+        when(livraisonRepository.recentesOuEnCours(any(), eq(LivraisonService.TERMINEES))).thenReturn(List.of(), List.of(commande(StatutLivraison.PRETE)));
         assertTrue(service.listAll().isEmpty()); assertEquals("Chez Amira", service.listAll().getFirst().nomPartenaire());
     }
     @Test void listeClientNeDemandeQueSesCommandes() {
         when(livraisonRepository.findAllByClientEmailOrderByDateCreationDesc("client@test.tn")).thenReturn(List.of(commande(StatutLivraison.LIVREE)));
         assertEquals(StatutLivraison.LIVREE, service.listForClient("client@test.tn").getFirst().statut());
-        verify(livraisonRepository, never()).findAllByOrderByDateCreationDesc();
+        verify(livraisonRepository, never()).recentesOuEnCours(any(), any());
         assertTrue(service.listForClient("autre@test.tn").isEmpty());
     }
 }
