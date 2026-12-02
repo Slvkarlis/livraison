@@ -47,7 +47,13 @@ demande 20,3 % → 18,1 % ; prospection AUC 0,61 → 0,726. Fichiers fournis par
 `2_modeles_integration/*.joblib` → à copier dans `ia/modeles/` ; `3_import_backoffice/import_prospects_{1,2,3}.json`
 → à importer depuis l'écran Prospection.
 
-## ⚠️ Ce qui n'a JAMAIS été vérifié (le code a été écrit sans compilateur ni npm)
+## ✅ Vérifié le 02/12/2026 (session de fin de projet)
+
+Tout compile et les tests passent (backend 463, web, mobile, IA 28) ; base simulée rechargée et contrôlée ;
+parcours §4 rejoué par l'API et le web (1 à 29) ; corrections et chiffres dans `docs/SPRINT_TRACKING.md`.
+La section ci-dessous est l'ancienne liste des points à risque, gardée pour l'historique.
+
+## Ce qui n'avait jamais été vérifié avant le 02/12 (le code avait été écrit sans compilateur ni npm)
 
 Le Java des étapes 1 à 5 et le TypeScript web/mobile n'ont **pas été compilés**. Attendre des erreurs de compilation et
 les corriger en priorité. Points les plus probables :
@@ -86,6 +92,8 @@ les corriger en priorité. Points les plus probables :
 6. **Finir** : mettre à jour `docs/SPRINT_TRACKING.md` (résultats réels des tests), cocher `ROADMAP.md`, restaurer la base de démo.
    Demander à l'utilisateur avant de pousser / ouvrir la pull request.
 
+État au 02/12 : étapes 1 à 6 faites ; reste la répétition sur téléphones (dont l'étape 30, coupure d'Internet).
+
 ## Pièges connus
 
 - Le backend refuse de démarrer sans `APP_JWT_SECRET` (≥ 32 caractères) : voulu.
@@ -95,3 +103,7 @@ les corriger en priorité. Points les plus probables :
 - Expo Go n'exécute pas de tâche en arrière-plan : le GPS reste au premier plan, c'est attendu.
 - Téléphones et PC sur le même Wi-Fi ; sinon `EXPO_PUBLIC_API_URL=http://<ip-du-pc>:8083`.
 - Reporté volontairement : Flyway, intégration continue, recherche du catalogue en SQL.
+- Node du PATH en 20.x (nvm) : Expo SDK 58 veut ≥ 22.13 ; `demarrer-tout.bat` choisit `C:\Program Files\nodejs` (24.x).
+- Le réentraînement (`POST /api/admin/ia/reentrainer/demande`) écrase `ia/modeles/modele_demande.joblib` : recopier celui du zip.
+- Spring devtools recharge le backend lancé quand `mvn compile`/`mvn test` réécrit `target/classes`.
+- Export `GET /api/admin/entrepot/jeu-eta` : ~20 s (hors ligne, pour les notebooks), laissé tel quel.

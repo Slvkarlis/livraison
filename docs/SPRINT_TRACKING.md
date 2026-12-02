@@ -9,8 +9,8 @@ Legend: ✅ done · 🟡 partial (see note) · ⬜ not started · ➖ descoped �
 
 ## Branche `soutenance-finale` (2026-12-02) — dernière ligne droite
 
-Six étapes, un commit chacune (détail : `git log soutenance-finale`). Le code Java a été écrit sans accès à Maven
-Central : **`mvn test` reste à lancer** (voir la liste de contrôle de [SOUTENANCE.md](SOUTENANCE.md)).
+Six étapes, un commit chacune (détail : `git log soutenance-finale`). Le code avait été écrit sans accès à Maven
+Central ni à npm ; il a été compilé, testé et corrigé le 02/12 (section suivante).
 
 | Étape | Contenu | Tests |
 |---|---|---|
@@ -24,6 +24,40 @@ Central : **`mvn test` reste à lancer** (voir la liste de contrôle de [SOUTENA
 
 **Données** : toutes les données de démonstration et les métriques des modèles viennent d'un **historique simulé de
 120 jours** (`outils/donnees/`), jamais présenté comme un pilote réel.
+
+### Vérification du 02/12/2026 (machine de démonstration)
+
+| Contrôle | Résultat |
+|---|---|
+| `cd backend && mvn test` | 🧪 **463 tests, 0 échec** |
+| Web : `npm run typecheck`, `lint`, `build` | ✅ (Node 24 ; Expo et le web demandent Node ≥ 22.13) |
+| Mobile : `typecheck`, `lint`, `npm test -w @fleetpulse/shared` | ✅, 6 tests |
+| IA : `python -m unittest discover -s tests` | ✅ 28 tests ; `/sante` → `gbr` / `gbr` / `logistique` (`source: export`) |
+| Base simulée sur base neuve + `verifier_seed.sql` | ✅ chaque ligne `trouve = attendu` (8 563 commandes, 15 closings, 11 jours de pluie) |
+| `GET /api/admin/infra` | ✅ Redis `ACTIF`, IA configurée, météo active |
+| Pages web une à une | ✅ aucune erreur console |
+| Parcours [SOUTENANCE.md](SOUTENANCE.md) §4 | ✅ étapes 1 à 29 par l'API et le web ; 30 (coupure d'Internet) non testée ; à refaire sur téléphones |
+
+Anomalies trouvées et corrigées (un commit chacune) :
+
+| Problème constaté | Correction |
+|---|---|
+| Compilation : records de `PrevisionService` différents de leurs appels ; `EntrepotServiceTest` sans `MeteoService` | Records alignés ; mock ajouté |
+| Service d'IA jamais utilisé (422) : le client Java envoyait un en-tête de passage HTTP/2 refusé par Uvicorn | Client HTTP/1.1 (+ test qui vérifie l'absence d'en-tête `Upgrade`) |
+| Recalcul des scores de prospects : délai de 800 ms dépassé | Délai des traitements par lot |
+| pandas 3 : `dayofweek` déprécié | `day_of_week` |
+| Supervision du dispatch 31,7 s ; forcer un coursier bloquait | Ne relire que les lots encore actifs : 0,2 s |
+| Prévisions 18 s, KPI Pilote 6,9 s, jeu de demande 17,8 s, import de prospects lent | Projection légère des commandes : 1,4 s / 0,3 s / 0,65 s / 8 s pour 200 lignes |
+| Écran Prévisions « Serveur injoignable » : deux calculs d'IA identiques en parallèle > 10 s | Un seul calcul par jour partagé (60 s) |
+| `GET /api/livraisons` : 48 s, 12 Mo (tout l'historique) ; Tour de contrôle, Commandes et Suivi en direct en échec | 7 derniers jours + commandes en cours, relations chargées d'un coup : 0,3 s |
+| Liste des commandes du partenaire 4,2 s ; échecs 2,5 s | 50 dernières terminées : 0,4 s ; graphe d'entités : 0,1 s |
+| Swagger : schémas homonymes écrasés (`DecisionRequest`, `Scenario`…) | Noms de schémas distincts |
+| Données : aucun coursier en ligne (pas d'alerte de couverture, pas d'offre à Karim) ; toutes les semaines déjà clôturées | Générateur : coursiers en ligne au départ ; dernière semaine laissée à clôturer |
+| `demarrer-tout.bat` prenait Node 20 (Expo SDK 58 refuse) et chargeait les données Sprint 2 sur la base simulée | Choix de Node ≥ 22.13 ; `SPRINT2_DONNEES_DEMO=false` sur MySQL 3307 |
+
+Limites connues : l'export `GET /api/admin/entrepot/jeu-eta` prend ~20 s (outil hors ligne pour les notebooks) ;
+le réentraînement de l'étape 26 remplace le modèle de demande (recopier celui du zip) ; les versions de correctif
+d'Expo signalées par `expo install --check` n'ont pas été montées.
 
 ## Decisions
 
@@ -263,3 +297,4 @@ Branch `sprint-5`. 🧪* = unit and HTTP tests written, to be run. Report: [`SPR
 | 2026-11-13 | Sprint 3 done on branch `sprint-3` (8 US, 42 pts), report in `SPRINT3.md`. Live MySQL demo and device pass pending. |
 | 2026-11-17 | Sprint 4 done on branch `sprint-4` (7 US, 45 pts), report in `SPRINT4.md`; AI service in `ia/`. Test run pending (no Maven access when written). US-208 adjacency closed. |
 | 2026-11-17 | Sprint 5 done on branch `sprint-5` (7 US, 40 pts), report in `SPRINT5.md`. Test run pending. |
+| 2026-12-02 | `soutenance-finale` : tout compilé et testé (backend 463 tests), base simulée rechargée, parcours de soutenance rejoué, anomalies corrigées (voir la section du haut). |

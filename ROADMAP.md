@@ -8,7 +8,7 @@
 
 ## 0. Current state (session 2026-12-02)
 
-**Session 2026-12-02 — soutenance (branche `soutenance-finale`, 7 commits) :**
+**Session 2026-12-02 — soutenance (branche `soutenance-finale`) :**
 - [x] Étape 0 : secret JWT hors du dépôt, jeton d'accès de 15 min, limite des tentatives de connexion ([docs/SECURITE.md](docs/SECURITE.md)).
 - [x] Étape 1 : IA intégrée — modèles des notebooks (`ia/notebooks/`), marge de promesse calibrée, fourchettes de demande, pluie Open-Meteo, jours fériés, import OSM.
 - [x] Étape 2 : BI Finance aux graphiques validés + endpoint des séries ; journal météo.
@@ -16,7 +16,11 @@
 - [x] Étape 4 : coursier — GPS en arrière-plan, file hors ligne ([docs/MOBILE_LIVREUR.md](docs/MOBILE_LIVREUR.md)).
 - [x] Étape 5 : passe de design (formats français, semaines ← →, ⓘ, ventes partenaire).
 - [x] Étape 6 : documentation et [docs/SOUTENANCE.md](docs/SOUTENANCE.md) (plan, démo, liste de contrôle).
-- [ ] **À lancer par l'équipe** : `mvn test`, `npm install` + typecheck/lint mobile, `npm run build` web, `npm test -w @fleetpulse/shared`, entraînement des notebooks, seed sur base neuve, répétition de la démo.
+- [x] Compilation et tests (02/12, en local) : backend **463 tests** au vert, web typecheck/lint/build, mobile typecheck/lint + 6 tests partagés, IA 28 tests.
+- [x] Modèles du zip chargés dans le service d'IA (`gbr` / `gbr` / `logistique`, `source: export`).
+- [x] Base simulée rechargée sur base neuve, `verifier_seed.sql` conforme, adresse Tunis Centre du client de démo, sauvegarde `sauvegarde_demo.sql`.
+- [x] Parcours fonctionnel de [docs/SOUTENANCE.md](docs/SOUTENANCE.md) §4 rejoué par l'API et le web (étapes 1 à 29) ; anomalies corrigées (IA en HTTP/1.1, lenteurs du dispatch, des prévisions, de la liste des commandes…, détail dans [docs/SPRINT_TRACKING.md](docs/SPRINT_TRACKING.md)).
+- [ ] **Reste à l'équipe** : répétition complète sur les téléphones (étapes 1 à 30, dont la coupure d'Internet), vidéo et captures de secours.
 - Reporté : Flyway, intégration continue, recherche du catalogue en SQL.
 
 ## Previous state (session 2026-11-27)

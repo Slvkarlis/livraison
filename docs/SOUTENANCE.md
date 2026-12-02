@@ -92,6 +92,11 @@ montrer la capture correspondante (§6).
 Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un téléchargement. **J-1** : répétition complète.
 **Jour J, 1 h avant** : la section 3.10.
 
+> **Déjà vérifié le 02/12/2026** sur la machine de démonstration (détail dans [SPRINT_TRACKING.md](SPRINT_TRACKING.md)) :
+> tests backend, web, mobile et IA au vert ; modèles du zip chargés (`gbr` / `gbr` / `logistique`) ; base simulée
+> rechargée et contrôlée ; `GET /api/admin/infra` tout vert ; pages web sans erreur console ; parcours §4 rejoué
+> par l’API. Les cases ci-dessous restent à cocher à chaque répétition (surtout 3.7 à 3.10, sur les vrais téléphones).
+
 ### 3.1 Code et dépôt
 
 - [ ] Branche `soutenance-finale` à jour ; fusionnée (ou poussée) selon la décision de l’équipe.
@@ -104,6 +109,7 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 - [ ] `mvn -DskipTests package` produit le jar.
 - [ ] Démarrage sans erreur ; journal : pas d’exception au démarrage ; `Started … in N s`.
 - [ ] `APP_JWT_SECRET` défini (sinon le backend refuse de démarrer — normal) ; `demarrer-tout.bat` le crée dans `.secrets/jwt.txt`.
+- [ ] **Node 22.13 ou plus** (Expo SDK 58) : `node -v`. Si le `node` du PATH est plus ancien (nvm), `demarrer-tout.bat` prend celui de `C:\Program Files\nodejs` ou le plus récent de nvm ; en ligne de commande, le mettre en tête du PATH.
 - [ ] Swagger : http://localhost:8083/swagger-ui.html s’ouvre ; connexion admin ; 2 routes testées.
 - [ ] Dans Swagger (connecté admin), `GET /api/admin/infra` → Redis `ACTIF`, IA `configure: true`, météo `active: true` (ou repli assumé).
 
@@ -114,8 +120,16 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 - [ ] `cd outils/donnees && python3 generer_donnees.py --sortie sortie` (**la veille** : l’historique finit hier).
 - [ ] Seed chargé : `docker compose exec -T mysql mysql -uroot -pfleetpulse livraison < outils/donnees/sortie/seed_fleetpulse.sql`.
 - [ ] `verifier_seed.sql` : chaque ligne `trouve = attendu` (dont les jours de pluie simulés).
-- [ ] Le client de démonstration a une **adresse dans Tunis Centre** (à créer une fois dans l’app si besoin).
-- [ ] Sauvegarde de la base prête : `docker compose exec mysql mysqldump -uroot -pfleetpulse livraison > sauvegarde_demo.sql` (pour revenir en 1 minute après une répétition).
+- [ ] Le client de démonstration a une **adresse dans Tunis Centre** (à créer une fois dans l’app si besoin ; le 02/12 : « Avenue Habib Bourguiba, Tunis Centre », 36.8008, 10.1815).
+- [ ] Sauvegarde de la base prête : `docker compose exec -T mysql mysqldump -uroot -pfleetpulse --single-transaction livraison > sauvegarde_demo.sql` (pour revenir en 1 minute après une répétition ; fichier ignoré par git).
+
+Ce que contient la base simulée au départ de la démo (voulu) :
+
+- La **dernière semaine terminée n’est pas clôturée** : c’est elle qu’on valide à l’étape 20 (15 closings sur 16 semaines).
+- Environ deux tiers des coursiers des zones Tunis Centre et La Marsa sont **en ligne** : Dispatch, Prévisions (alertes de
+  couverture) et l’offre à Karim fonctionnent dès le départ.
+- Les positions GPS du seed sont anciennes : la recherche des coursiers proches ignore les positions de **plus de 10 minutes**.
+  Un coursier n’apparaît sur la carte et dans `coursiers-proches` qu’après un envoi de position depuis l’app (bouton *Disponible*).
 
 ### 3.4 Redis
 
@@ -133,6 +147,9 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 - [ ] `docker compose up -d ia` ; `curl http://localhost:8090/sante` → versions `gbr` / `logistique` et métriques (pas « simulé »).
 - [ ] `cd ia && python -m unittest discover -s tests` : OK.
 - [ ] Web · Prévisions : source « Modèle d’IA (gbr) » ; Prospection : scores recalculés.
+- [ ] **Après l’étape 26** (réentraînement) : `ia/modeles/modele_demande.joblib` est remplacé par un modèle entraîné sur la base
+  de démo. Pour retrouver les chiffres présentés, recopier celui du zip (`FleetPulse_resultats/2_modeles_integration/`) puis
+  `docker compose restart ia`.
 - [ ] Sans réseau Internet, la pluie vaut 0 hors des jours simulés : **normal**, le dire si on le demande.
 
 ### 3.6 Web responsable
@@ -140,6 +157,7 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 - [ ] `cd web-responsable && npm install && npm run typecheck && npm run build` sans erreur.
 - [ ] `npm run lint` sans erreur.
 - [ ] Pages ouvertes une à une sans erreur dans la console : Accueil, Commandes, Dispatch, Suivi, Quartier, Échecs, Finance (4 onglets), BI ×4, Prévisions, Prospection, Simulateur, Zones, Livreurs, Véhicules, Comptes, Audit.
+- [ ] Tour de contrôle et Commandes montrent les **7 derniers jours** et toutes les commandes en cours (l’historique complet est dans la BI) : le dire si on demande pourquoi il n’y a « que » quelques centaines de commandes.
 - [ ] BI Finance : 7 jours / 4 / 8 semaines, Jour/Semaine, Tableau, survol ; montants au format « 12 345 DT ».
 - [ ] Affichage à 1366 × 768 (vidéoprojecteur) vérifié ; zoom du navigateur à 90 % si besoin.
 
@@ -206,23 +224,27 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 | 14 | Coursier | Mode avion → scan de collecte → réseau rétabli. | « Scan enregistré sans réseau », puis mission « Récupérée » en ≤ 15 s, une seule fois (historique). |
 | 15 | Coursier | Déclarer un échec (client absent). | Web · Échecs : à décider ; décision enregistrée. |
 | 16 | Responsable · web | Dispatch : forcer un coursier avec motif. | Offre forcée, entrée d’audit. |
-| 17 | Responsable | `GET /api/admin/dispatch/coursiers-proches?latitude=36.81&longitude=10.18` (Swagger). | Karim listé, `source: "redis"` (ou `mysql` sans Redis). |
+| 17 | Responsable | `GET /api/admin/dispatch/coursiers-proches?latitude=36.81&longitude=10.18` (Swagger), **moins de 10 min** après une position de Karim. | Karim listé, `source: "redis"` (ou `mysql` sans Redis). |
 | **Finance** | | | |
 | 18 | Responsable FINANCE · web | Finance › Caisses : Karim > 500 DT en alerte. | Bandeau d’alerte cash. |
 | 19 | Responsable | Enregistrer son dépôt avec 2 DT de manque et motif. | Reçu « ÉCART » ; écart visible dans BI Finance › Écarts. |
-| 20 | Responsable | Closing : ← jusqu’à une semaine terminée, *Valider*. | Relevés par partenaire ; validation refusée une 2ᵉ fois. |
+| 20 | Responsable | Closing : ← jusqu’à la semaine dernière (laissée ouverte par le générateur), *Valider*. | Relevés par partenaire ; validation refusée une 2ᵉ fois (409). |
 | 21 | Responsable | Réclamation client : rembourser partiellement. | Montant et imputation enregistrés. |
 | **Pilotage, BI et IA** | | | |
 | 22 | Responsable · web | BI Finance : périodes, Jour/Semaine, Tableau, survol. | Totaux cohérents entre onglets ; pluie et férié visibles. |
 | 23 | Responsable | BI Opérations / Partenaires / Coursiers : période 30 jours. | Chiffres non nuls ; dates en JJ/MM/AAAA ; ⓘ lisibles. |
 | 24 | Responsable | Prévisions. | Grille, source « Modèle d’IA » ; alertes avec renfort. |
 | 25 | Responsable | Prospection : import JSON, recalcul, changement de statut (refus avec motif). | Prospects créés, classés, statut tracé. |
-| 26 | Responsable | `POST /api/admin/ia/reentrainer/demande` (Swagger). | Métriques renvoyées, ou 422 si historique insuffisant (modèle conservé). |
+| 26 | Responsable | `POST /api/admin/ia/reentrainer/demande` (Swagger). | Métriques renvoyées, ou 422 si historique insuffisant (modèle conservé). Ensuite, recopier le modèle du zip (§3.5). |
 | 27 | Partenaire · app | Mes ventes : 7 jours, toucher une barre. | Montant et nombre de commandes du jour ; une seule requête réseau. |
 | **Robustesse** | | | |
 | 28 | Terminal | `docker compose stop ia` puis une commande. | La commande passe normalement : promesse calculée par les règles Java ; Prévisions en « moyenne des 8 dernières semaines ». |
 | 29 | Terminal | `docker compose stop redis` puis BI, connexion, coursiers proches. | Tout fonctionne ; `/api/admin/infra` = `REPLI`. |
 | 30 | Terminal | Couper Internet. | Pluie = 0 hors jours simulés ; cartes en cache ou grises ; le reste fonctionne. |
+
+**Passage du 02/12/2026** (base simulée, rejoué par l’API REST et le web, pas encore sur téléphone) : étapes 1 à 29 ✅
+après corrections (voir [SPRINT_TRACKING.md](SPRINT_TRACKING.md)) ; l’étape 30 n’a pas été testée (machine sans coupure
+réseau possible). À refaire en entier sur les téléphones à la répétition J-1, puis restaurer `sauvegarde_demo.sql`.
 
 ---
 
