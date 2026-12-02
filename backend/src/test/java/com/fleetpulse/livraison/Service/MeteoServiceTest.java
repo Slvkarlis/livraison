@@ -6,7 +6,13 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.fleetpulse.livraison.Model.MeteoJour;
+import com.fleetpulse.livraison.Repository.MeteoJourRepository;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -50,5 +56,25 @@ class MeteoServiceTest {
         MeteoService inactif = new MeteoService(false, "http://127.0.0.1:1", 36.8, 10.18, 300);
         assertFalse(inactif.actif());
         assertEquals(0.0, inactif.pluieMm(LocalDate.of(2026, 12, 2)));
+    }
+
+    @Test void journalLuAvantOpenMeteoEtPrioritaire() throws Exception {
+        String url = demarrer(200, "{\"daily\":{\"time\":[\"2026-12-02\"],\"precipitation_sum\":[3.0]}}");
+        MeteoJourRepository journal = mock(MeteoJourRepository.class);
+        LocalDate jour = LocalDate.of(2026, 11, 20);
+        when(journal.findById(jour)).thenReturn(Optional.of(new MeteoJour(jour, 21.5, "SIMULATION", java.time.Instant.now())));
+        when(journal.findById(LocalDate.of(2026, 12, 2))).thenReturn(Optional.empty());
+        MeteoService m = new MeteoService(true, url, 36.8, 10.18, 2000);
+        m.setJournal(journal);
+        assertEquals(21.5, m.pluieMm(jour), "jour journalise : pas d'appel reseau");
+        assertEquals(0, appels.get());
+        assertEquals(21.5, m.pluieMm(jour));
+        verify(journal, times(1)).findById(jour);   // garde en memoire ensuite
+        assertEquals(3.0, m.pluieMm(LocalDate.of(2026, 12, 2)), "absent du journal : Open-Meteo");
+        MeteoService horsLigne = new MeteoService(false, "", 36.8, 10.18, 300);
+        horsLigne.setJournal(journal);
+        assertEquals(21.5, horsLigne.pluieMm(jour), "meteo desactivee : le journal (simulation) reste lu");
+        when(journal.findAllByJourBetween(any(), any())).thenReturn(List.of());
+        assertEquals(3, horsLigne.pluieEntre(jour, jour.plusDays(2)).size());
     }
 }

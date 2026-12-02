@@ -107,4 +107,31 @@ class Sprint6BiTest extends ParcoursSprint3 {
         assertEquals(403, appel("GET", "/partenaire/ventes", null, coursier.token()).status());
         assertEquals(403, appel("GET", "/partenaire/ventes", null, admin).status());
     }
+
+    @Test void graphesFinanceSeriesQuotidiennesParZoneEtCommerce() throws Exception {
+        Coursier coursier = coursier("GRAPHE");
+        var avant = succes(200, appel("GET", "/admin/finance/bi/graphes?periode=7", null, admin));
+        livree(coursier, Instant.now());
+        var apres = succes(200, appel("GET", "/admin/finance/bi/graphes?periode=7", null, admin));
+        assertEquals(14, apres.get("jours").size(), "7 jours et les 7 precedents, sans trou");
+        assertEquals(LocalDate.now(ZoneId.of("Africa/Tunis")).toString(), apres.get("fin").asText());
+        var j0 = avant.get("jours").get(13); var j1 = apres.get("jours").get(13);
+        assertEquals(j0.get("gmv").asDouble() + 12, j1.get("gmv").asDouble(), 1e-6);
+        assertEquals(j0.get("livrees").asInt() + 1, j1.get("livrees").asInt());
+        int creeesAvant = 0, creeesApres = 0;
+        for (int i = 0; i < 14; i++) { creeesAvant += avant.get("jours").get(i).get("creees").asInt(); creeesApres += apres.get("jours").get(i).get("creees").asInt(); }
+        assertEquals(creeesAvant + 1, creeesApres, "commande creee 30 min avant la livraison");
+        assertEquals(j1.get("commission").asDouble() + j1.get("marge").asDouble(), j1.get("revenus").asDouble(), 1e-6);
+        assertEquals(j0.get("zones").get(String.valueOf(zoneA)).asDouble() + 12, j1.get("zones").get(String.valueOf(zoneA)).asDouble(), 1e-6);
+        assertEquals(j0.get("partenaires").get(String.valueOf(partenaireId)).asDouble() + 12,
+                j1.get("partenaires").get(String.valueOf(partenaireId)).asDouble(), 1e-6);
+        assertEquals(13, j1.get("heures").size(), "creneaux de 10 h a 22 h");
+        assertEquals(8, apres.get("ecarts").size(), "8 semaines d'ecarts de depot");
+        assertTrue(apres.get("seuilCash").asDouble() > 0);
+        assertTrue(apres.get("coursiers").size() >= 1, "le coursier detient le cash de la commande");
+        assertTrue(apres.get("zones").size() >= 1 && apres.get("partenaires").size() >= 1);
+        assertEquals(112, succes(200, appel("GET", "/admin/finance/bi/graphes", null, admin)).get("jours").size(), "8 semaines par defaut");
+        assertEquals(400, appel("GET", "/admin/finance/bi/graphes?periode=10", null, admin).status());
+        assertEquals(403, appel("GET", "/admin/finance/bi/graphes", null, client).status());
+    }
 }

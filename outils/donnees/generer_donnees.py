@@ -860,6 +860,10 @@ def ecrire_sql(m, chemin, schema):
                 [(p["id"], p["nom"], p["categorie"], p["adresse"], p["pos"][0], p["pos"][1], p["source"], p["zone"], p["clients"],
                   p["couverture"], p["concurrents"], p["distance"], p["statut"], p["score"], "regle", p["statut_le"], p["cree"])
                  for p in m["prospects"]], attendues)
+        # Pluie simulee du jour, lue par MeteoService avant Open-Meteo (journal permanent, source SIMULATION)
+        out.write(f"DELETE FROM `meteo_jour` WHERE `jour` BETWEEN '{m['jours'][0]}' AND '{m['fin']}';\n")
+        inserer(out, "meteo_jour", ["jour", "pluie_mm", "source", "releve_le"],
+                [(j, pluie_mm(m, j), "SIMULATION", utc(j, 23, 59)) for j in m["jours"]], attendues)
         out.write("\nCOMMIT;\n")
     verif = sorted({(t, c) for t, cols in _colonnes_utilisees().items() for c in cols})
     lignes_verif = "".join("  INSERT INTO fp_attendu VALUES " + ", ".join(f"('{t}','{c}')" for t, c in verif[i:i + 60]) + ";\n"
@@ -942,6 +946,7 @@ def ecrire_verification(chemin, res):
         ("closings", "SELECT COUNT(*) FROM closing", l["closing"]),
         ("notes", "SELECT COUNT(*) FROM notation", l["notation"]),
         ("prospects", "SELECT COUNT(*) FROM prospect", l["prospect"]),
+        ("jours de pluie simules", "SELECT COUNT(*) FROM meteo_jour WHERE source = 'SIMULATION' AND pluie_mm > 0", len(res["joursDePluie"])),
         ("GMV (DT)", "SELECT SUM(montant) FROM ecriture_ledger WHERE type = 'GMV'", res["gmvDT"]),
         ("commandes livrees", "SELECT COUNT(*) FROM livraison WHERE statut = 'LIVREE'", res["statuts"].get("LIVREE", 0)),
     ]
