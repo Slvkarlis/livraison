@@ -26,8 +26,12 @@ class CommandePartenaireServiceTest {
     }
     @Test void listeFiltreeEtDetailSansDivulgationAutreCommerce() {
         when(partenaires.findByEmail(email)).thenReturn(Optional.of(partenaire())); Livraison c = commande(StatutLivraison.PRETE);
-        when(commandes.findAllByPartenaireIdOrderByDateCreationDesc(3L)).thenReturn(List.of(c));
-        assertEquals(8L, service.lister(email, null).getFirst().id());
+        Livraison livree = commande(StatutLivraison.LIVREE); livree.setId(7L);
+        livree.setDateCreation(c.getDateCreation().minusSeconds(3600));
+        when(commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, CommandePartenaireService.A_TRAITER)).thenReturn(List.of(c));
+        when(commandes.findTop50ByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, CommandePartenaireService.TERMINEES)).thenReturn(List.of(livree));
+        assertEquals(List.of(8L, 7L), service.lister(email, null).stream().map(CommandeResume::id).toList(),
+                "a traiter et terminees recentes, de la plus recente a la plus ancienne");
         when(commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, List.of(StatutLivraison.PRETE))).thenReturn(List.of(c));
         assertEquals(1, service.lister(email, List.of(StatutLivraison.PRETE)).size());
         when(commandes.findById(8L)).thenReturn(Optional.of(c)); assertEquals("Amal", service.detail(email, 8L).clientPrenom());

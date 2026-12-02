@@ -50,6 +50,8 @@ public interface LivraisonRepository extends JpaRepository<Livraison, Long> {
     List<Livraison> findAllByPartenaireIdOrderByDateCreationDesc(Long partenaireId);
     List<Livraison> findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(Long partenaireId,
             java.util.Collection<com.fleetpulse.livraison.Model.enums.StatutLivraison> statuts);
+    List<Livraison> findTop50ByPartenaireIdAndStatutInOrderByDateCreationDesc(Long partenaireId,
+            java.util.Collection<com.fleetpulse.livraison.Model.enums.StatutLivraison> statuts);
 
     // US-2B8 : missions d'un coursier et commandes pretes encore sans coursier
     List<Livraison> findAllByLivreurIdAndStatutInOrderByAffecteeLeAsc(Long livreurId,

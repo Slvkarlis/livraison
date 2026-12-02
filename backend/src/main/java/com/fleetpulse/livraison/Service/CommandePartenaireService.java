@@ -6,7 +6,11 @@ import com.fleetpulse.livraison.Model.enums.MotifRefus;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.*;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -29,10 +33,22 @@ public class CommandePartenaireService {
         return p;
     }
 
+    /** Commandes que le commerce doit encore traiter ou remettre : toujours toutes renvoyees. */
+    static final Set<StatutLivraison> A_TRAITER = EnumSet.of(StatutLivraison.PENDING_PARTNER, StatutLivraison.ACCEPTEE,
+            StatutLivraison.EN_PREPARATION, StatutLivraison.PRETE, StatutLivraison.AFFECTEE);
+    /** Les autres (remises au coursier, livrees, refusees...) : seulement les plus recentes. */
+    static final Set<StatutLivraison> TERMINEES = EnumSet.complementOf(EnumSet.copyOf(A_TRAITER));
+
+    /**
+     * Sans filtre : toutes les commandes a traiter et les 50 dernieres terminees. L'application relit la liste a chaque
+     * evenement ; tout l'historique (plusieurs centaines de commandes) la rendait lente.
+     */
     public List<CommandeResume> lister(String email, List<StatutLivraison> statuts) {
         Long id = partenaireActif(email).getId();
         List<Livraison> liste = statuts == null || statuts.isEmpty()
-                ? commandes.findAllByPartenaireIdOrderByDateCreationDesc(id)
+                ? Stream.concat(commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(id, A_TRAITER).stream(),
+                        commandes.findTop50ByPartenaireIdAndStatutInOrderByDateCreationDesc(id, TERMINEES).stream())
+                    .sorted(Comparator.comparing(Livraison::getDateCreation, Comparator.nullsLast(Comparator.reverseOrder()))).toList()
                 : commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(id, statuts);
         return liste.stream().map(CommandeResume::from).toList();
     }
