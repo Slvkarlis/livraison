@@ -61,7 +61,7 @@ def _historique(d):
     d = d.sort_values(["zoneId", "heure", "date"]).copy()
     g = d.groupby(["zoneId", "heure"])["commandes"]
     d["moyenne_4_semaines"] = (g.shift(7) + g.shift(14) + g.shift(21) + g.shift(28)) / 4
-    d["moyenne_historique"] = d.groupby(["zoneId", "heure", d["date"].dt.dayofweek])["commandes"].transform(
+    d["moyenne_historique"] = d.groupby(["zoneId", "heure", d["date"].dt.day_of_week])["commandes"].transform(
         lambda s: s.shift(1).expanding().mean())
     jour_zone = d.groupby(["zoneId", "date"])["commandes"].sum(min_count=1).rename("total").reset_index().sort_values(["zoneId", "date"])
     jour_zone["tendance_zone"] = jour_zone.groupby("zoneId")["total"].transform(
