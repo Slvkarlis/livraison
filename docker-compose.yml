@@ -1,0 +1,57 @@
+# FleetPulse : services d'appui en conteneurs (docs/DOCKER.md). Le backend Spring Boot, le web et les apps mobiles
+# se lancent hors Docker (demarrer-tout.bat) et se connectent a ces ports.
+#
+#   docker compose up -d                 MySQL (3307), Redis (6379), service d'IA (8090)
+#   docker compose up -d mysql redis     sans l'IA
+#   docker compose down                  arret (les donnees restent dans les volumes)
+#   docker compose down -v               arret ET effacement des donnees (base neuve)
+name: fleetpulse
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-fleetpulse}
+      MYSQL_DATABASE: livraison
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-allowed-packet=64M"]
+    ports:
+      - "3307:3306"          # 3307 cote machine : n'entre pas en conflit avec un MySQL/WAMP local sur 3306
+    volumes:
+      - mysql-donnees:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-fleetpulse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7.4-alpine
+    # AOF : les compteurs de connexion et l'index des positions survivent a un redemarrage du conteneur
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-donnees:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  ia:
+    build:
+      context: ./ia
+      args:
+        SKLEARN_VERSION: ${SKLEARN_VERSION:-}
+    environment:
+      FLEETPULSE_MODELES: /app/modeles
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./ia/modeles:/app/modeles     # deposer ici les modele_*.joblib des notebooks
+    restart: unless-stopped
+
+volumes:
+  mysql-donnees:
+  redis-donnees:

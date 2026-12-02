@@ -19,7 +19,7 @@ Générer d'abord les fichiers (dossier `sortie/`, ignoré par git) :
 
 ```bash
 cd outils/donnees
-python3 generer_donnees.py          # export.json, seed_fleetpulse.sql, verifier_seed.sql, resume.json
+python3 generer_donnees.py --sortie sortie     # export.json, seed_fleetpulse.sql, verifier_seed.sql, resume.json
 ```
 
 Dans chaque notebook de `ia/notebooks/` (`FleetPulse_ETA`, `FleetPulse_Demande`, `FleetPulse_Prospection`), cellule « Réglages » :
@@ -44,22 +44,26 @@ Chaque notebook télécharge son `modele_*.joblib` : les copier dans `ia/modeles
 
 Le seed ne fonctionne que sur une **base neuve** : il refuse de s'exécuter s'il trouve déjà des zones ou des commandes.
 
-1. **Créer une base neuve** (par exemple un nouveau conteneur, port 3308) :
+1. **Créer une base neuve** avec Docker (MySQL sur le port 3307, voir `docs/DOCKER.md`) :
    ```bash
-   docker run -d --name fleetpulse-demo -p 3308:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=livraison mysql:8.4
+   docker compose down -v          # efface l'ancienne base Docker
+   docker compose up -d mysql redis
    ```
-2. **Démarrer le backend une fois** sur cette base, **sans les données démo des sprints** (laisser `SPRINT2_DONNEES_DEMO`, `SPRINT6_DONNEES_DEMO` et `SPRINT9_DONNEES_DEMO` à `false`) : Hibernate crée les tables et le compte `admin@fleetpulse.tn`. Attendre « Started », puis **arrêter** le backend.
+2. **Démarrer le backend une fois** sur cette base, **sans les données démo des sprints** (`SPRINT2_DONNEES_DEMO`,
+   `SPRINT6_DONNEES_DEMO` et `SPRINT9_DONNEES_DEMO` à `false`) : Hibernate crée les tables (dont `meteo_jour`) et le
+   compte `admin@fleetpulse.tn`. Attendre « Started », puis **arrêter** le backend.
    ```powershell
-   $env:SPRING_DATASOURCE_URL="jdbc:mysql://localhost:3308/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+   $env:SPRINT2_DONNEES_DEMO="false"; $env:SPRINT6_DONNEES_DEMO="false"; $env:SPRINT9_DONNEES_DEMO="false"
+   .\demarrer-tout.bat              # détecte MySQL Docker sur 3307
    ```
-3. **Charger le seed** (≈ 20 Mo, une à deux minutes) :
+3. **Charger le seed** (≈ 20 Mo, une à deux minutes), depuis la racine du dépôt :
    ```bash
-   docker exec -i fleetpulse-demo mysql -uroot -proot livraison < seed_fleetpulse.sql
+   docker compose exec -T mysql mysql -uroot -pfleetpulse livraison < outils/donnees/sortie/seed_fleetpulse.sql
    ```
    En cas d'erreur, rien n'est enregistré (une seule transaction) et le message dit pourquoi : colonnes absentes, base non vide, compte admin manquant.
 4. **Contrôler** : chaque ligne doit afficher `trouve` = `attendu`.
    ```bash
-   docker exec -i fleetpulse-demo mysql -uroot -proot livraison < verifier_seed.sql
+   docker compose exec -T mysql mysql -uroot -pfleetpulse livraison < outils/donnees/sortie/verifier_seed.sql
    ```
 5. **Redémarrer le backend.** Les pages BI, Finance, Prévisions, Prospection et Échecs affichent l'historique.
 
@@ -78,7 +82,7 @@ Tous les comptes simulés ont **le même mot de passe que l'admin** (`admin12345
 L'historique se termine **hier** par défaut, pour que les tableaux de bord soient « à jour » le jour de la démonstration. **La veille ou le matin de la soutenance**, régénérer puis recharger le seed sur une base neuve :
 
 ```bash
-python3 generer_donnees.py                     # historique de 120 jours jusqu'à hier
+python3 generer_donnees.py --sortie sortie     # historique de 120 jours jusqu'à hier
 python3 generer_donnees.py --fin 2026-12-04    # ou une date précise
 python3 generer_donnees.py --commandes-par-jour 90 --jours 150 --graine 7   # autres réglages
 ```
@@ -87,7 +91,7 @@ Depuis `outils/donnees/`, le script relit les entités JPA du backend et vérifi
 
 ## Limites connues
 
-- **Pluie** : `export.json` contient `pluieMm`, comme l'export du backend (qui la lit chez Open-Meteo ; 0 hors ligne).
+- **Pluie** : le seed remplit aussi la table `meteo_jour` (source `SIMULATION`) : les bandes « Pluie » de BI Finance et la météo de l'IA correspondent à l'histoire simulée. `export.json` contient `pluieMm`, comme l'export du backend (qui la lit chez Open-Meteo ; 0 hors ligne).
 - **`partenairesOuverts`** : commerces de la zone ouverts sur le créneau d'après leurs horaires, comme l'export du backend. L'ancien `partenairesActifs` (commerces ayant eu une commande) a été retiré partout : il révélait la réponse (voir le notebook Demande).
 - Les **positions GPS** des trajets, l'historique détaillé des statuts et le journal d'audit ne sont pas simulés.
 - Les dates des fêtes religieuses sont approximatives.

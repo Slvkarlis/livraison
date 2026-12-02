@@ -39,6 +39,7 @@ public class BiGraphesFinanceService {
     private final SeuilAlerteRepository seuils;
     private final CaisseService caisses;
     private final MeteoService meteo;
+    private final CacheBi cache;
 
     public record Jour(String date, double gmv, double revenus, double commission, double marge, double frais, double remuneration,
                        int livrees, int creees, int refusees, int[] heures, Map<Long, Double> zones, Map<Long, Double> partenaires) { }
@@ -54,6 +55,10 @@ public class BiGraphesFinanceService {
         int n = periode == null ? 56 : periode;
         if (!PERIODES.contains(n)) throw new IllegalArgumentException("Période : 7, 28 ou 56 jours.");
         LocalDate dernier = fin == null ? LocalDate.now(MessagesStatut.FUSEAU) : fin;
+        return cache.obtenir("finance:graphes:" + n + ":" + dernier, GraphesFinance.class, () -> calculer(n, dernier));
+    }
+
+    GraphesFinance calculer(int n, LocalDate dernier) {
         LocalDate premier = dernier.minusDays(2L * n - 1);
         Instant depuis = premier.atStartOfDay(MessagesStatut.FUSEAU).toInstant();
         Instant jusqua = dernier.plusDays(1).atStartOfDay(MessagesStatut.FUSEAU).toInstant();

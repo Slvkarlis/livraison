@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+modeles/
+tests/
+notebooks/
+*.ipynb

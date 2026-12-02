@@ -20,16 +20,18 @@ import org.springframework.context.ApplicationEventPublisher;
 class SuiviPositionServiceTest {
     @Mock LivreurRepository livreurs; @Mock LivraisonRepository commandes; @Mock PositionLivreurRepository positions;
     @Mock SuiviCommandeService suiviCommandes; @Mock CommandeWorkflow workflow; @Mock ApplicationEventPublisher evenements;
+    @Mock PositionsTempsReel tempsReel;
     @InjectMocks SuiviPositionService service;
     @Test void sansMissionMetAJourSansHistoriser() {
         Livreur l = livreur(); when(livreurs.findByEmail(l.getEmail())).thenReturn(Optional.of(l));
         var vue = service.enregistrer(l.getEmail(), new PositionRequest(36.8, 10.18, 10.));
         assertTrue(vue.acceptee()); assertFalse(vue.enMission()); verifyNoInteractions(positions, evenements);
+        verify(tempsReel).publier(eq(l.getId()), eq(36.8), eq(10.18), any());   // index GEO Redis alimente
     }
     @Test void precisionInsuffisanteEtSautGpsRefuses() {
         Livreur l = livreur(); when(livreurs.findByEmail(l.getEmail())).thenReturn(Optional.of(l));
         assertFalse(service.enregistrer(l.getEmail(), new PositionRequest(36.8, 10.18, 200.)).acceptee());
-        assertFalse(service.enregistrer(l.getEmail(), new PositionRequest(48., 2., 10.)).acceptee()); verifyNoInteractions(positions);
+        assertFalse(service.enregistrer(l.getEmail(), new PositionRequest(48., 2., 10.)).acceptee()); verifyNoInteractions(positions, tempsReel);
     }
     @Test void positionPendantMissionHistoriseeEtProximiteDiffusee() {
         Livreur l = livreur(); l.setDernierePositionLe(Instant.now().minusSeconds(3600));

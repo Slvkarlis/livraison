@@ -21,6 +21,17 @@ import org.springframework.web.bind.annotation.*;
 public class DispatchController {
     private final DispatchService dispatch;
     private final com.fleetpulse.livraison.Repository.PartenaireRepository partenaires;
+    private final com.fleetpulse.livraison.Service.PositionsTempsReel positions;
+
+    @GetMapping("/coursiers-proches")
+    @Operation(summary = "Coursiers proches d'un point", description = "Coursiers dont la dernière position (10 min au plus) est dans le rayon, du plus proche au plus loin. Index géographique Redis (GEOSEARCH) quand Redis est actif, sinon calcul sur MySQL ; le champ source l'indique. Voir docs/REDIS.md.")
+    public java.util.List<com.fleetpulse.livraison.Service.PositionsTempsReel.Proche> coursiersProches(
+            @org.springframework.web.bind.annotation.RequestParam double latitude, @org.springframework.web.bind.annotation.RequestParam double longitude,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "3") double rayonKm,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "10") int limite,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "true") boolean disponibles) {
+        return positions.autour(latitude, longitude, rayonKm, limite, disponibles);
+    }
 
     @GetMapping
     @Operation(summary = "Superviser le dispatch", description = "Commandes prêtes sans livreur (alerte au-delà du délai maximal de recherche), lots proposés ou en cours avec l'historique des offres, livreurs disponibles avec leur charge.")

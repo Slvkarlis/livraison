@@ -43,6 +43,7 @@ public class SuiviPositionService {
     private final SuiviCommandeService suiviCommandes;
     private final CommandeWorkflow workflow;
     private final ApplicationEventPublisher evenements;
+    private final PositionsTempsReel tempsReel;
 
     public PositionVue enregistrer(String email, PositionRequest r) {
         if (r == null) throw new IllegalArgumentException("Position obligatoire.");
@@ -57,6 +58,7 @@ public class SuiviPositionService {
         if (rejet != null) return new PositionVue(false, rejet, livreur.getDernierePositionLe(), enMission);
 
         livreur.placer(r.latitude(), r.longitude(), maintenant);
+        tempsReel.publier(livreur.getId(), r.latitude(), r.longitude(), maintenant);   // index GEO Redis (docs/REDIS.md)
         if (enMission) {
             positions.save(new PositionLivreur(livreur, r.latitude(), r.longitude(), r.precision(), maintenant));
             informerClients(livreur, maintenant);

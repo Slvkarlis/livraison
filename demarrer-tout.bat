@@ -11,6 +11,8 @@ REM
 REM  Variables surchargeables avant l'appel (set NOM=valeur) :
 REM    DB_URL, DB_USER, DB_PASSWORD, JAVA25_HOME, BACKEND_XMX, APP_JWT_SECRET,
 REM    SPRINT2_DONNEES_DEMO (mettre false avec la base simulee, outils/donnees)
+REM  Docker (docs/DOCKER.md) : si "docker compose up -d" tourne, MySQL 3307, Redis 6379
+REM  et l'IA 8090 sont detectes et utilises automatiquement.
 REM  Secret JWT : genere une seule fois dans .secrets\jwt.txt (ignore par git).
 REM ============================================================================
 
@@ -23,6 +25,15 @@ if /i "%~1"==":web"      goto :run_web
 if /i "%~1"==":mobile"   goto :run_mobile
 
 REM --- Configuration ----------------------------------------------------------
+set "DB_PORT=3306"
+if not defined DB_URL (
+    call :port_listening 3307
+    if not errorlevel 1 (
+        set "DB_PORT=3307"
+        set "DB_URL=jdbc:mysql://localhost:3307/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+        if not defined DB_PASSWORD set "DB_PASSWORD=fleetpulse"
+    )
+)
 if not defined DB_URL      set "DB_URL=jdbc:mysql://localhost:3306/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
 if not defined DB_USER     set "DB_USER=root"
 if not defined DB_PASSWORD set "DB_PASSWORD="
@@ -41,6 +52,7 @@ echo === Verifications ===
 call :find_java || exit /b 1
 echo Java 25 : %JAVA25_HOME%
 
+if "%DB_PORT%"=="3307" goto :mysql_ok
 call :port_listening 3306
 if errorlevel 1 (
     echo [!] MySQL n'ecoute pas sur 3306. Demarrage du service WAMP wampmysqld64...
@@ -51,7 +63,18 @@ if errorlevel 1 (
         exit /b 1
     )
 )
-echo MySQL     : OK ^(port 3306^)
+:mysql_ok
+echo MySQL     : OK ^(port %DB_PORT%^)
+call :port_listening 6379
+if not errorlevel 1 (
+    if not defined APP_REDIS_ACTIF set "APP_REDIS_ACTIF=true"
+)
+if /i "%APP_REDIS_ACTIF%"=="true" (echo Redis     : OK ^(port 6379^)) else (echo Redis     : absent - repli memoire/MySQL ^(docs/REDIS.md^))
+call :port_listening 8090
+if not errorlevel 1 (
+    if not defined APP_IA_URL set "APP_IA_URL=http://localhost:8090"
+)
+if defined APP_IA_URL (echo IA        : %APP_IA_URL%) else (echo IA        : absente - regles Java)
 
 where node >nul 2>&1 || (echo [X] Node.js introuvable dans le PATH. & exit /b 1)
 

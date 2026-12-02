@@ -16,11 +16,18 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @ExtendWith(MockitoExtension.class)
 class DispatchControllerTest extends ControleurTestSupport {
-    @Mock DispatchService dispatch; @Mock com.fleetpulse.livraison.Repository.PartenaireRepository partenaires; @InjectMocks DispatchController controleur; MockMvc http;
+    @Mock DispatchService dispatch; @Mock com.fleetpulse.livraison.Repository.PartenaireRepository partenaires;
+    @Mock PositionsTempsReel positions; @InjectMocks DispatchController controleur; MockMvc http;
     final SupervisionVue vue = new SupervisionVue(Instant.now(), true, false, 60, 10,
             List.of(new CommandeAttenteVue(8L, "FP-1", "Chez Amira", "Tunis", Instant.now().minusSeconds(900), 15, true, null, null)),
             List.of(), List.of(new LivreurSupervisionVue(4L, "Sami", "Livreur", 0, false, 36.8, 10.18, Instant.now())));
     @BeforeEach void preparer() { http = http(controleur); }
+
+    @Test void coursiersProchesAvecSource() throws Exception {
+        when(positions.autour(36.8, 10.18, 2.5, 10, true)).thenReturn(List.of(new PositionsTempsReel.Proche(4L, "Sami", 0.42, Instant.now(), true, "redis")));
+        http.perform(get("/api/admin/dispatch/coursiers-proches").param("latitude", "36.8").param("longitude", "10.18").param("rayonKm", "2.5"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].km").value(0.42)).andExpect(jsonPath("$[0].source").value("redis"));
+    }
 
     @Test void supervisionAvecAlerte() throws Exception {
         when(dispatch.supervision()).thenReturn(vue);
