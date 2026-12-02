@@ -16,9 +16,12 @@ class ServiceIaTest {
     final AtomicReference<String> recu = new AtomicReference<>();
     final AtomicReference<String> montee = new AtomicReference<>();
 
-    String demarrer(int statut, String reponse) throws Exception {
+    String demarrer(int statut, String reponse) throws Exception { return demarrer(statut, reponse, 0); }
+
+    String demarrer(int statut, String reponse, long attenteMs) throws Exception {
         serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         serveur.createContext("/", echange -> {
+            try { Thread.sleep(attenteMs); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             montee.set(echange.getRequestHeaders().getFirst("Upgrade"));
             recu.set(echange.getRequestURI().getPath() + " " + new String(echange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] corps = reponse.getBytes(StandardCharsets.UTF_8);
@@ -90,6 +93,14 @@ class ServiceIaTest {
         arreter();
         ia = new ServiceIa(demarrer(200, "{\"previsions\":[],\"modele\":\"gbr\"}"), 2000);
         assertTrue(ia.predireDemande(requete).isEmpty(), "nombre de previsions different : repli");
+    }
+
+    @Test void scoresDeProspectsAvecLeDelaiDesLots() throws Exception {
+        // Un lot de 200 prospects prend plus d'une seconde : le delai d'une ETA (800 ms) ne suffit pas
+        ServiceIa ia = new ServiceIa(demarrer(200, "{\"scores\":[{\"score\":72.5,\"modele\":\"logistique\"}],\"modele\":\"logistique\"}", 1200), 800);
+        var r = ia.scorerProspects(List.of(new ServiceIa.ProspectIa("RESTAURANT", 1.2, 40, 60, 3))).orElseThrow();
+        assertEquals(72.5, r.scores().getFirst().score());
+        assertTrue(recu.get().startsWith("/v1/prospection/score "));
     }
 
     @Test void lotsProposes() throws Exception {

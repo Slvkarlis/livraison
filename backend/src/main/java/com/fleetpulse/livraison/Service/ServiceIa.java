@@ -93,7 +93,8 @@ public class ServiceIa {
 
     public Optional<ReponseScores> scorerProspects(List<ProspectIa> prospects) {
         if (prospects.isEmpty()) return Optional.empty();
-        return appeler("/v1/prospection/score", prospects, ReponseScores.class)
+        // Jusqu'a 200 prospects par appel (~1,3 s) : delai des traitements par lot, comme la prevision
+        return appeler("/v1/prospection/score", prospects, ReponseScores.class, delai.compareTo(DELAI_LOT) > 0 ? delai : DELAI_LOT)
                 .filter(r -> r.scores() != null && r.scores().size() == prospects.size()
                         && r.scores().stream().allMatch(sc -> sc.score() >= 0 && sc.score() <= 100));
     }
