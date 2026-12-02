@@ -1,3 +1,4 @@
+import { formatPeriode } from '../format';
 import { biApi } from '../biApi';
 import { FiltresBi, Indicateur, NavigationBi } from '../composants/BiCommun';
 import { Panneau, Pastille } from '../composants/luxe';
@@ -42,7 +43,7 @@ export default function BiPartenaires() {
               vedette
               titre="Partenaires actifs"
               valeur={d.partenaires.length}
-              legende={`Commerces ayant reçu des commandes (${d.periode.debut} → ${d.periode.fin})`}
+              legende={`Commerces ayant reçu des commandes (${formatPeriode(d.periode.debut, d.periode.fin)})`}
             />
             <Indicateur
               titre="Commandes reçues"
@@ -51,7 +52,7 @@ export default function BiPartenaires() {
               legende="Volume cumulé adressé aux commerces partenaires"
             />
             <Indicateur
-              titre="Commandes acceptées"
+              titre="Commandes acceptées" info="Commandes acceptées par les commerces ; le reste a été refusé ou a expiré sans réponse."
               valeur={totalAcceptees}
               ton="succes"
               legende="Prises en charge confirmées en boutique"

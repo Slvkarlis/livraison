@@ -26,7 +26,11 @@ export interface CoursiersBi { periode: PeriodeBi; coursiers: CoursierBi[]; zone
 export interface ProduitVendu { id: number; nom: string; quantite: number; chiffreAffaires: number }
 export interface VentesPartenaire { periode: PeriodeBi; chiffreAffaires: number; commandes: number; meilleursProduits: ProduitVendu[] }
 export function creerApiVentes(request: <T>(method: string, path: string, body?: unknown) => Promise<T>) {
-  return { ventesPartenaire: (debut: string, fin: string) => request<VentesPartenaire>('GET', '/api/partenaire/ventes?' + filtreBi(debut, fin)) };
+  return {
+    ventesPartenaire: (debut: string, fin: string) => request<VentesPartenaire>('GET', '/api/partenaire/ventes?' + filtreBi(debut, fin)),
+    /** Un point par jour (jours sans vente à 0), en une seule requête ; 93 jours au plus. */
+    ventesPartenaireSerie: (debut: string, fin: string) => request<JourVentesPartenaire[]>('GET', '/api/partenaire/ventes/serie?' + filtreBi(debut, fin)),
+  };
 }
 export function verifierPeriodeBi(debut: string, fin: string): string | null {
   const valide = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s + 'T12:00:00Z')) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s;
@@ -44,6 +48,8 @@ export function periodeParDefaut(): { debut: string; fin: string } {
   d.setUTCDate(d.getUTCDate() - 29);
   return { debut: d.toISOString().slice(0, 10), fin };
 }
+export interface JourVentesPartenaire { jour: string; chiffreAffaires: number; commandes: number }
+
 export function filtreBi(debut: string, fin: string, zoneId?: string): string {
   const q = new URLSearchParams({ debut, fin });
   if (zoneId) q.set('zoneId', zoneId);

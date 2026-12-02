@@ -1,3 +1,4 @@
+import { Info } from './Info';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CarteVille3D } from './CarteVille3D';
 
@@ -38,12 +39,12 @@ export function Pastille({ ton = 'accent', children, pulse = false }: { ton?: To
   return <span className="pl" data-ton={ton} data-pulse={pulse || undefined}><i />{children}</span>;
 }
 
-export function StatHero({ legende, valeur, note, pastille = 'En direct' }: { legende: string; valeur: ReactNode; note?: ReactNode; pastille?: string }) {
+export function StatHero({ legende, valeur, note, pastille = 'En direct', info }: { legende: string; valeur: ReactNode; note?: ReactNode; pastille?: string; info?: string }) {
   return (
     <article className="sh inclinable">
       <div className="sh-carte"><CarteVille3D ton="nuit" /></div>
       <div className="sh-in">
-        <div className="sh-haut"><span className="sh-leg">{legende}</span><Pastille ton="verre" pulse>{pastille}</Pastille></div>
+        <div className="sh-haut"><span className="sh-leg">{legende}{info && <Info texte={info} />}</span><Pastille ton="verre" pulse>{pastille}</Pastille></div>
         <strong className="sh-v">{valeur}</strong>
         {note && <p className="sh-n">{note}</p>}
       </div>
@@ -51,20 +52,21 @@ export function StatHero({ legende, valeur, note, pastille = 'En direct' }: { le
   );
 }
 
-/** Courbe miniature tracee a l'apparition. Sans serie, une tendance montante neutre. */
+/** Courbe miniature tracee a l'apparition, uniquement avec une vraie serie (jamais de tendance inventee). */
 function Etincelle({ serie }: { serie?: number[] }) {
-  const pts = serie && serie.length > 1 ? serie : [3, 4, 3.6, 5, 4.8, 6, 6.6];
+  if (!serie || serie.length < 2) return null;
+  const pts = serie;
   const min = Math.min(...pts); const max = Math.max(...pts); const amp = max - min || 1;
   const d = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1)) * 100} ${26 - ((v - min) / amp) * 22}`).join(' ');
   return <svg className="st-et" viewBox="0 0 100 30" width="110" height="34" aria-hidden="true"><path d={d} /></svg>;
 }
 
-export function StatTuile({ legende, valeur, unite, delta, ton = 'succes', note, serie }: {
-  legende: string; valeur: ReactNode; unite?: string; delta?: string; ton?: Ton; note?: string; serie?: number[];
+export function StatTuile({ legende, valeur, unite, delta, ton = 'succes', note, serie, info }: {
+  legende: string; valeur: ReactNode; unite?: string; delta?: string; ton?: Ton; note?: string; serie?: number[]; info?: string;
 }) {
   return (
     <article className="st inclinable">
-      <span className="st-leg">{legende}</span>
+      <span className="st-leg">{legende}{info && <Info texte={info} />}</span>
       <strong className="st-v">{valeur}{unite && <small> {unite}</small>}</strong>
       {note && <p className="st-note">{note}</p>}
       <div className="st-b">{delta ? <Pastille ton={ton}>{delta}</Pastille> : <span />}<Etincelle serie={serie} /></div>

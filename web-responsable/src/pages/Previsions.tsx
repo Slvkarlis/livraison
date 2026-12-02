@@ -52,9 +52,9 @@ export default function Previsions() {
     <>
       <EnTete titre="Prévisions et prospection" sousTitre="Où la demande dépasse la capacité des coursiers, et quels commerces démarcher." />
       <div className="bande-vedette">
-        <StatHero legende="Alertes de couverture" valeur={alertes.donnees ? <Chiffre valeur={alertes.donnees.length} /> : '—'} pastille="Aujourd’hui"
+        <StatHero legende="Alertes de couverture" info="Créneaux d’une heure où la demande prévue dépasse ce que les coursiers disponibles de la zone peuvent livrer (3 commandes par heure et par coursier)." valeur={alertes.donnees ? <Chiffre valeur={alertes.donnees.length} /> : '—'} pastille="Aujourd’hui"
           note={<><b>{(alertes.donnees ?? []).reduce((n, a) => n + a.renfortRecommande, 0)}</b> coursier(s) de renfort conseillé(s)</>} />
-        <StatTuile legende="Commandes prévues aujourd’hui" valeur={previsions.donnees ? <Chiffre valeur={totalJour} /> : '—'}
+        <StatTuile legende="Commandes prévues aujourd’hui" info="Somme des prévisions par zone et par heure (10 h à 22 h). Modèle d’IA s’il répond, sinon moyenne des 8 dernières semaines au même créneau." valeur={previsions.donnees ? <Chiffre valeur={totalJour} /> : '—'}
           note={p0 ? [p0.ferie ? 'jour férié' : null, p0.pluieMm >= 1 ? `pluie annoncée : ${nombre(p0.pluieMm)} mm` : 'pas de pluie annoncée'].filter(Boolean).join(' · ') : 'toutes zones, 10 h à 22 h'}
           ton={alertes.donnees?.length ? 'danger' : 'succes'} delta="Demande" />
         <StatTuile legende="Prospects à contacter" valeur={<Chiffre valeur={aContacter} />} note={`sur ${prospects.donnees?.length ?? '—'} prospects importés`} ton="accent" delta="Pipeline" />

@@ -1,3 +1,4 @@
+import { formatPeriode } from '../format';
 import { api } from '../api';
 import { biApi } from '../biApi';
 import { FiltresBi, Indicateur, NavigationBi } from '../composants/BiCommun';
@@ -59,16 +60,16 @@ export default function BiCoursiers() {
               titre="Zones couvertes"
               valeur={d.zones.length}
               ton="accent"
-              legende={`Du ${d.periode.debut} au ${d.periode.fin}`}
+              legende={formatPeriode(d.periode.debut, d.periode.fin).replace(/^d/, 'D')}
             />
             <Indicateur
-              titre="Missions non déposées"
+              titre="Missions non déposées" info="Missions livrées en espèces dont le cash n’a pas encore été déposé en caisse."
               valeur={totalNonDeposees}
               ton={totalNonDeposees > 0 ? 'accent' : 'succes'}
               legende="Livraisons espèces en attente de remise en caisse"
             />
             <Indicateur
-              titre="Écarts de dépôt"
+              titre="Écarts de dépôt" info="Dépôts de la période où le cash reçu diffère du cash attendu."
               valeur={totalEcarts}
               ton={totalEcarts > 0 ? 'danger' : 'succes'}
               legende="Dépôts enregistrés avec écart sur la période"

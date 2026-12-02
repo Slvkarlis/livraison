@@ -2,7 +2,8 @@ import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api } from '../api';
 import { Alerte, Badge, Champ, EnTete, EtatTableau, Modale, useDonnees } from '../composants/ui';
-import { formatDate, formatMontant } from '../format';
+import { formatDate, formatJour, formatMontant, lundiDe } from '../format';
+import { SelecteurSemaine } from '../composants/SelecteurSemaine';
 import type { Bareme, Closing, PorteeCommission, SoldeCoursier } from '../types';
 import './Finance.css';
 
@@ -58,10 +59,10 @@ function Caisses() {
     <>
       {message && <Alerte message={message} onFermer={() => setMessage(null)} />}
       {donnees && <div className="bande-vedette">
-        <StatHero legende="Cash en circulation" valeur={formatMontant(donnees.cashEnCirculation)} pastille="Caisses"
+        <StatHero legende="Cash en circulation" info="Espèces encaissées par les coursiers et pas encore déposées en caisse. État actuel, toutes dates confondues." valeur={formatMontant(donnees.cashEnCirculation)} pastille="Caisses"
           note={<><b>{donnees.coursiers.length}</b> livreur{donnees.coursiers.length > 1 ? 's' : ''} détien{donnees.coursiers.length > 1 ? 'nent' : 't'} du cash</>} />
         <StatTuile legende="Commandes non déposées" valeur={<Chiffre valeur={donnees.coursiers.reduce((n, c) => n + c.nbCommandes, 0)} />} note="encaissées, pas encore déposées" ton="accent" delta="À déposer" />
-        <StatTuile legende="Reçus avec écart" valeur={<Chiffre valeur={(recus.donnees ?? []).filter(r => r.statut === 'ECART').length} />} note={`sur ${(recus.donnees ?? []).length} reçu${(recus.donnees ?? []).length > 1 ? 's' : ''} de dépôt`} ton={(recus.donnees ?? []).some(r => r.statut === 'ECART') ? 'danger' : 'succes'} delta="Rapprochement" />
+        <StatTuile legende="Reçus avec écart" info="Dépôts où le montant reçu diffère du cash attendu (manque ou surplus), avec le motif saisi au dépôt." valeur={<Chiffre valeur={(recus.donnees ?? []).filter(r => r.statut === 'ECART').length} />} note={`sur ${(recus.donnees ?? []).length} reçu${(recus.donnees ?? []).length > 1 ? 's' : ''} de dépôt`} ton={(recus.donnees ?? []).some(r => r.statut === 'ECART') ? 'danger' : 'succes'} delta="Rapprochement" />
       </div>}
       <h2 className="section">Soldes par livreur</h2>
       <div className="carte">
@@ -148,7 +149,7 @@ function FormulaireDepot({ coursier, onFermer, onFait }: { coursier: SoldeCoursi
         {erreur && <Alerte message={erreur} />}
         <Champ libelle="Montant reçu (DT)"><input inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} /></Champ>
         {ecart !== null && ecart !== 0 && (
-          <Champ libelle={`Motif de l’écart (${ecart > 0 ? '+' : ''}${ecart.toFixed(3)} DT)`}>
+          <Champ libelle={`Motif de l’écart (${ecart > 0 ? '+' : ecart < 0 ? '−' : ''}${formatMontant(Math.abs(ecart))})`}>
             <textarea value={motif} maxLength={300} rows={2} onChange={(e) => setMotif(e.target.value)} />
           </Champ>
         )}
@@ -174,7 +175,7 @@ function ClosingHebdomadaire() {
   const verrouValidation = useRef(false);
 
   function choisirSemaine(valeur: string) {
-    setSemaine(valeur);
+    setSemaine(lundiDe(valeur));
     setMessage(null);
     setErreurValidation(null);
   }
@@ -189,7 +190,7 @@ function ClosingHebdomadaire() {
       const c = await api.validerClosing(semaine);
       // Le résultat du POST est disponible même si une lecture de rafraîchissement échoue ensuite.
       setResultatValide({ semaine, closing: c });
-      setMessage(`Clôture de la semaine du ${c.semaine} validée. Les montants sont calculés : effectuez ensuite les virements manuellement depuis votre banque.`);
+      setMessage(`Clôture de la semaine du ${formatJour(c.semaine)} validée. Les montants sont calculés : effectuez ensuite les virements manuellement depuis votre banque.`);
       await Promise.all([apercu.recharger(), historique.recharger()]);
     } catch (e) {
       setErreurValidation(e instanceof Error ? e.message : 'Validation impossible.');
@@ -206,7 +207,7 @@ function ClosingHebdomadaire() {
       {message && <p className="closing-confirmation" role="status">{message}</p>}
       {erreurValidation && <Alerte message={erreurValidation} onFermer={() => setErreurValidation(null)} />}
       <div className="filtres">
-        <Champ libelle="Semaine (un jour de la semaine)"><input type="date" value={semaine} disabled={envoi} onChange={(e) => choisirSemaine(e.target.value)} /></Champ>
+        <SelecteurSemaine lundi={semaine} max={lundiPrecedent()} desactive={envoi} onChange={choisirSemaine} />
         {c && !c.id && <button className="bouton plein" disabled={envoi || apercu.chargement} onClick={() => void valider()}>{envoi ? 'Validation en cours…' : 'Valider le closing'}</button>}
       </div>
       <EtatTableau chargement={apercu.chargement && !c} erreur={apercu.erreur} vide={false} messageVide="" onReessayer={() => void apercu.recharger()} />
@@ -221,7 +222,7 @@ function ClosingHebdomadaire() {
             <tbody>
               {historique.donnees.map((h) => (
                 <tr key={h.id ?? h.semaine}>
-                  <td><button type="button" className="bouton-lien" disabled={envoi} aria-label={`Consulter la clôture du ${h.semaine}`} onClick={() => choisirSemaine(h.semaine)}>{h.semaine}</button></td>
+                  <td><button type="button" className="bouton-lien" disabled={envoi} aria-label={`Consulter la clôture de la semaine du ${formatJour(h.semaine)}`} onClick={() => choisirSemaine(lundiDe(h.semaine))}>{formatJour(h.semaine)}</button></td>
                   <td className="discret">{h.valideLe ? formatDate(h.valideLe) : '—'}</td>
                   <td>{h.validePar}</td>
                   <td className="nombre">{formatMontant(h.totalReversements)}</td>

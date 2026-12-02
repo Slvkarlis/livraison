@@ -29,8 +29,11 @@ export const STATUTS_PAIEMENT: Record<StatutPaiement, string> = {
 
 export const TYPES_LIVRAISON: Record<TypeLivraison, string> = { IMMEDIATE: 'Immédiate', PLANIFIEE: 'Planifiée' };
 
+const montant3 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** 12 345,500 DT : séparateur de milliers (espace insécable) et virgule décimale, 3 décimales (millimes). */
 export function formatMontant(montant: number) {
-  return `${montant.toFixed(3).replace('.', ',')} DT`;
+  return `${montant3.format(montant).replace(/\u202f/g, '\u00a0')}\u00a0DT`;
 }
 
 export function formatDistance(km: number) {
@@ -49,6 +52,35 @@ export function formatCreneau(debut: string | null, fin: string | null) {
   return `${dateHeure.format(new Date(debut))} – ${heure.format(new Date(fin))}`;
 }
 
-export function formatNombre(n: number) {
-  return n.toLocaleString('fr-FR');
+export function formatNombre(n: number, decimales?: number) {
+  return n.toLocaleString('fr-FR', decimales == null ? undefined : { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).replace(/\u202f/g, '\u00a0');
+}
+
+/** Jour civil AAAA-MM-JJ → 05/12/2026 (sans décalage de fuseau). */
+export function formatJour(iso: string) {
+  const [a, m, j] = iso.split('-');
+  return a && m && j ? `${j}/${m}/${a}` : iso;
+}
+
+/** Jour civil AAAA-MM-JJ → « lun. 30 nov. 2026 ». */
+export function formatJourLong(iso: string) {
+  const d = new Date(iso + 'T12:00:00Z');
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : iso;
+}
+
+export function formatPeriode(debut: string, fin: string) {
+  return debut === fin ? `le ${formatJour(debut)}` : `du ${formatJour(debut)} au ${formatJour(fin)}`;
+}
+
+/** Décale un jour civil AAAA-MM-JJ de n jours. */
+export function decalerJour(iso: string, n: number) {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Lundi de la semaine contenant ce jour. */
+export function lundiDe(iso: string) {
+  const d = new Date(iso + 'T12:00:00Z');
+  return decalerJour(iso, -((d.getUTCDay() + 6) % 7));
 }

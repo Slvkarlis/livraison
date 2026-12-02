@@ -15,7 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { G, Rect } from 'react-native-svg';
+import Svg, { G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { Plat, sujetDuPlat } from '../client/illustrations';
 import {
   ActionPrincipale,
@@ -30,7 +30,7 @@ import {
 import { Puce } from './Puce';
 
 type Selection = 1 | 7 | 30 | { debut: string; fin: string };
-type JourVentes = { jour: string; montant: number };
+type JourVentes = { jour: string; montant: number; commandes: number };
 
 function decaler(jour: string, jours: number) {
   const d = new Date(jour + 'T12:00:00Z');
@@ -41,21 +41,6 @@ function decaler(jour: string, jours: number) {
 function periodeSelection(selection: Selection) {
   const fin = jourTunis();
   return typeof selection === 'number' ? { debut: decaler(fin, 1 - selection), fin } : selection;
-}
-
-async function lireSerie(jours: string[]): Promise<JourVentes[]> {
-  const resultats: JourVentes[] = [];
-  for (let i = 0; i < jours.length; i += 4) {
-    resultats.push(
-      ...(await Promise.all(
-        jours.slice(i, i + 4).map(async jour => ({
-          jour,
-          montant: (await api.ventesPartenaire(jour, jour)).chiffreAffaires,
-        })),
-      )),
-    );
-  }
-  return resultats;
 }
 
 export default function EcranVentes() {
@@ -74,7 +59,9 @@ export default function EcranVentes() {
     const [actuelles, precedentes, serie] = await Promise.all([
       api.ventesPartenaire(periode.debut, periode.fin),
       api.ventesPartenaire(precedente.debut, precedente.fin),
-      lireSerie(Array.from({ length: jours }, (_, i) => decaler(periode.fin, i - jours + 1))),
+      // Une seule requête pour toute la série (auparavant un appel par jour)
+      api.ventesPartenaireSerie(decaler(periode.fin, 1 - jours), periode.fin)
+        .then(points => points.map(p => ({ jour: p.jour, montant: p.chiffreAffaires, commandes: p.commandes }))),
     ]);
     return { actuelles, precedentes, serie, periode, precedente };
   }, [selection]);
@@ -202,7 +189,9 @@ export default function EcranVentes() {
               <View style={styles.sectionEntete}>
                 <View>
                   <Text accessibilityRole="header" style={styles.sectionTitre}>Ventes par jour</Text>
-                  <Text style={styles.sectionSous}>{donnees.serie.length} derniers jours · en DT</Text>
+                  <Text style={styles.sectionSous}>
+                    {donnees.serie.length} derniers jours · touchez une barre pour le détail
+                  </Text>
                 </View>
                 <View style={styles.maxBadge}>
                   <Text style={styles.maxTexte}>
@@ -210,7 +199,7 @@ export default function EcranVentes() {
                   </Text>
                 </View>
               </View>
-              <GraphiqueVentes serie={donnees.serie} />
+              <GraphiqueVentes key={`${donnees.serie[0]?.jour}-${donnees.serie.length}`} serie={donnees.serie} />
             </View>
 
             {!donnees.actuelles.commandes ? (
@@ -255,42 +244,77 @@ function CompteurVentes({ valeur }: { valeur: number }) {
   );
 }
 
+/** Graduation lisible au-dessus du maximum : 1, 2, 2,5 ou 5 × 10^n. */
+function plafond(max: number) {
+  if (max <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(max)));
+  const f = max / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+
+function jourLong(iso: string) {
+  const d = new Date(iso + 'T12:00:00Z');
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : iso;
+}
+
+/**
+ * Barres quotidiennes : même échelle partant de zéro, une graduation chiffrée, le jour choisi en foncé (par défaut
+ * le dernier) et sa valeur lue au-dessus du graphique. Les jours sans vente restent visibles (trait sur la ligne de base).
+ */
 function GraphiqueVentes({ serie }: { serie: JourVentes[] }) {
-  const largeur = 320;
-  const hauteur = 132;
-  const maximum = Math.max(1, ...serie.map(j => j.montant));
-  const pas = largeur / serie.length;
-  const largeurBarre = Math.max(6, Math.min(28, pas - 8));
+  // Remis au dernier jour à chaque nouvelle période (clé du composant)
+  const [choisi, setChoisi] = useState(serie.length - 1);
+  const largeur = 320, hauteur = 140, gauche = 34, haut = 10, bas = 4;
+  const max = plafond(Math.max(0, ...serie.map(j => j.montant)));
+  const y = (v: number) => haut + (1 - v / max) * (hauteur - haut - bas);
+  const pas = (largeur - gauche) / Math.max(1, serie.length);
+  const largeurBarre = Math.max(4, Math.min(24, pas * 0.62));
+  const jour = serie[Math.min(Math.max(0, choisi), serie.length - 1)];
+  const milieu = serie[Math.floor((serie.length - 1) / 2)];
+  const compact = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} k` : v.toLocaleString('fr-FR'));
 
   return (
     <View style={{ gap: 8 }}>
-      <View accessible accessibilityLabel={serie.map(j => `${j.jour} : ${formatMontant(j.montant)}`).join('. ')}>
+      {jour ? (
+        <View style={styles.lecture} accessibilityLiveRegion="polite">
+          <Text style={styles.lectureJour}>{jourLong(jour.jour)}</Text>
+          <Text style={styles.lectureValeur}>
+            {formatMontant(jour.montant)} · {jour.commandes} commande{jour.commandes > 1 ? 's' : ''}
+          </Text>
+        </View>
+      ) : null}
+      <View accessible accessibilityLabel={serie.map(j => `${jourLong(j.jour)} : ${formatMontant(j.montant)}`).join('. ')}>
         <Svg width="100%" height={hauteur} viewBox={`0 0 ${largeur} ${hauteur}`}>
+          <Line x1={gauche} x2={largeur} y1={y(max)} y2={y(max)} stroke={CP.ligne} strokeWidth={1} />
+          <Line x1={gauche} x2={largeur} y1={y(max / 2)} y2={y(max / 2)} stroke={CP.ligne} strokeWidth={1} strokeDasharray="3 4" />
+          <SvgText x={gauche - 6} y={y(max) + 4} fontSize={10} fill={CP.doux} textAnchor="end">{compact(max)}</SvgText>
+          <SvgText x={gauche - 6} y={y(0) + 1} fontSize={10} fill={CP.doux} textAnchor="end">0</SvgText>
           {serie.map((j, i) => {
-            const x = i * pas + (pas - largeurBarre) / 2;
-            const h = Math.max(j.montant > 0 ? 8 : 0, (j.montant / maximum) * (hauteur - 8));
-            const dernier = i === serie.length - 1;
+            const x = gauche + i * pas + (pas - largeurBarre) / 2;
+            const h = y(0) - y(j.montant);
+            const actif = i === choisi;
             return (
-              <G key={j.jour}>
-                <Rect x={x} y={4} width={largeurBarre} height={hauteur - 6} rx={Math.min(8, largeurBarre / 2)} fill={CP.fond} />
-                {h > 0 ? (
-                  <Rect
-                    x={x}
-                    y={hauteur - 2 - h}
-                    width={largeurBarre}
-                    height={h}
-                    rx={Math.min(8, largeurBarre / 2)}
-                    fill={dernier ? CP.encre : CP.ambre}
+              <G key={j.jour} onPress={() => setChoisi(i)}>
+                {/* zone de toucher plus large que la barre */}
+                <Rect x={gauche + i * pas} y={0} width={pas} height={hauteur} fill="transparent" />
+                {j.montant > 0 ? (
+                  <Path
+                    d={`M${x},${y(0)}V${y(0) - h + Math.min(4, h)}Q${x},${y(0) - h} ${x + Math.min(4, largeurBarre / 2)},${y(0) - h}`
+                      + `H${x + largeurBarre - Math.min(4, largeurBarre / 2)}Q${x + largeurBarre},${y(0) - h} ${x + largeurBarre},${y(0) - h + Math.min(4, h)}V${y(0)}Z`}
+                    fill={actif ? CP.encre : CP.ambre}
                   />
-                ) : null}
+                ) : (
+                  <Rect x={x} y={y(0) - 2} width={largeurBarre} height={2} rx={1} fill={actif ? CP.encre : CP.ligne} />
+                )}
               </G>
             );
           })}
+          <Line x1={gauche} x2={largeur} y1={y(0)} y2={y(0)} stroke="#CFCFCA" strokeWidth={1} />
         </Svg>
       </View>
-      <View style={styles.axeJours}>
+      <View style={[styles.axeJours, { paddingLeft: '11%' }]}>
         <Text style={styles.axeTexte}>{dateCourteFr(serie[0]?.jour ?? '')}</Text>
-        <Text style={styles.axeLegende}>Dernière barre : aujourd’hui / fin de période</Text>
+        {serie.length > 4 && milieu ? <Text style={styles.axeTexte}>{dateCourteFr(milieu.jour)}</Text> : null}
         <Text style={styles.axeTexte}>{dateCourteFr(serie.at(-1)?.jour ?? '')}</Text>
       </View>
     </View>
@@ -383,7 +407,9 @@ const styles = StyleSheet.create({
   maxTexte: { fontSize: 12, fontFamily: FP.fort, color: CP.ambreFonce, fontVariant: ['tabular-nums'] },
   axeJours: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   axeTexte: { fontSize: 12, fontWeight: '700', color: CP.doux },
-  axeLegende: { fontSize: 11.5, color: CP.doux },
+  lecture: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  lectureJour: { fontSize: 12.5, fontWeight: '700', color: CP.doux, textTransform: 'capitalize' },
+  lectureValeur: { fontFamily: FP.fort, fontSize: 14, color: CP.encre, fontVariant: ['tabular-nums'] },
   ligneTopProduit: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rangBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: CP.fond, alignItems: 'center', justifyContent: 'center' },
   rangTexte: { fontFamily: FP.fort, fontSize: 12.5, color: CP.encre },

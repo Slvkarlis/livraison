@@ -1,3 +1,4 @@
+import { formatPeriode } from '../format';
 import { useCallback, useState } from 'react';
 import { api } from '../api';
 import { biApi } from '../biApi';
@@ -65,7 +66,7 @@ export default function BiOperations() {
               vedette
               titre="Commandes sur la période"
               valeur={totalCommandes}
-              legende={`Du ${d.periode.debut} au ${d.periode.fin}`}
+              legende={formatPeriode(d.periode.debut, d.periode.fin).replace(/^d/, 'D')}
             />
             {statutsActifs.slice(0, 3).map(s => (
               <Indicateur
@@ -128,14 +129,14 @@ export default function BiOperations() {
 
           <div className="bi-duo" style={{ marginTop: 18 }}>
             <Indicateur
-              titre="Distance économisée (lots)"
+              titre="Distance économisée (lots)" info="Kilomètres évités en regroupant des commandes dans un même trajet, comparés à une course par commande."
               valeur={d.gainDistanceKm}
               unite=" km"
               ton="violet"
               legende={d.indisponibiliteGains || 'Gain généré par le regroupement des commandes.'}
             />
             <Indicateur
-              titre="Temps économisé (lots)"
+              titre="Temps économisé (lots)" info="Minutes de trajet évitées grâce aux lots, comparées à une course par commande."
               valeur={d.gainTempsMinutes}
               unite=" min"
               ton="violet"

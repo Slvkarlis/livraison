@@ -1,3 +1,4 @@
+import { Info } from './Info';
 import { type FormEvent, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { valeurBi } from '../../../mobile/packages/shared/src/bi';
@@ -104,7 +105,9 @@ export function Indicateur({
   legende,
   ton = 'neutre',
   vedette = false,
+  info,
 }: {
+  info?: string;
   titre: string;
   valeur: number | null;
   unite?: string;
@@ -118,7 +121,7 @@ export function Indicateur({
   return (
     <article className={`bi-kpi ${vedette ? 'bi-kpi-vedette' : ''}`} data-ton={tonFinal}>
       <div className="bi-kpi-haut">
-        <span className="bi-kpi-titre">{titre}</span>
+        <span className="bi-kpi-titre">{titre}{info && <Info texte={info} />}</span>
         <span className="bi-kpi-point" aria-hidden="true" />
       </div>
       <strong className="bi-kpi-valeur">{valeurBi(valeur, unite)}</strong>

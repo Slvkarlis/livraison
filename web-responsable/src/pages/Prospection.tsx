@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api, type ProspectVue } from '../api';
+import { Info } from '../composants/Info';
 import { Alerte, EnTete, EtatTableau, useDonnees } from '../composants/ui';
 
 const SOURCES = [
@@ -113,7 +114,7 @@ export default function Prospection() {
         <StatHero legende="À contacter" valeur={<Chiffre valeur={donnees.filter(p => p.statut === 'A_CONTACTER').length} />} pastille="Pipeline"
           note={<><b>{donnees.length}</b> commerce{donnees.length > 1 ? 's' : ''} importé{donnees.length > 1 ? 's' : ''}</>} />
         <StatTuile legende="Intéressés" valeur={<Chiffre valeur={donnees.filter(p => p.statut === 'INTERESSE').length} />} note={`${donnees.filter(p => p.statut === 'INSCRIT').length} déjà inscrits`} ton="succes" delta="Conversion" />
-        <StatTuile legende="Score moyen" valeur={donnees.some(p => p.score != null) ? Math.round(donnees.reduce((n, p) => n + (p.score ?? 0), 0) / Math.max(1, donnees.filter(p => p.score != null).length) * 100) / 100 : '—'} note="potentiel estimé par le modèle" ton="accent" delta="Potentiel" />
+        <StatTuile legende="Score moyen" info="Probabilité estimée qu’un commerce s’inscrive, de 0 à 100 : modèle d’IA (régression logistique) entraîné sur les prospects déjà contactés, sinon règle lisible." valeur={donnees.some(p => p.score != null) ? `${Math.round(donnees.reduce((n, p) => n + (p.score ?? 0), 0) / Math.max(1, donnees.filter(p => p.score != null).length))} / 100` : '—'} note="potentiel estimé par le modèle" ton="accent" delta="Potentiel" />
       </div>}
       <div className="carte">
         <h2>Importer des prospects</h2>
@@ -142,7 +143,7 @@ export default function Prospection() {
         <h2>Prospects classés par score</h2>
         <EtatTableau chargement={chargement} erreur={erreur} vide={!donnees?.length} messageVide="Aucun prospect importé." onReessayer={() => void recharger()} />
         {!!donnees?.length && <table>
-          <thead><tr><th>Nom</th><th>Catégorie</th><th>Zone</th><th>Score</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Nom</th><th>Catégorie</th><th>Zone</th><th>Score <Info texte="Probabilité d’inscription estimée, de 0 à 100. Recalculez après un import." /></th><th>Statut</th></tr></thead>
           <tbody>{[...donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).map(p => <tr key={p.id}>
             <td>{p.nom}</td><td>{p.categorie}</td><td>{p.zone ?? '—'}</td>
             <td>{p.score == null ? '—' : Math.round(p.score) + ' / 100'}</td>

@@ -1,3 +1,4 @@
+import { formatMontant, formatNombre } from '../format';
 import { useState } from 'react';
 import { CarteVille3D } from '../composants/CarteVille3D';
 import { api, type ResultatSimulation } from '../api';
@@ -79,7 +80,7 @@ export default function Simulateur() {
       {quartier && <div className="carte" style={{ overflowX: 'auto', marginBottom: 20 }}><h2>Comparaison à demandes constantes · adhésion {quartier.tauxAdhesion * 100} %</h2>
         <table><thead><tr><th>Scénario</th><th>Km</th><th>Coût/commande</th><th>Commandes/coursier/h</th><th>À l’heure</th><th>Frais client moyens</th></tr></thead>
           <tbody>{quartier.scenarios.map(s => <tr key={s.mode}><td>{{ SANS_LOTS: 'Sans lots', LOTS: 'Lots actuels', LOTS_QUARTIER: 'Lots + quartier' }[s.mode] ?? s.mode}</td>
-            <td>{s.kmTotaux.toFixed(2)}</td><td>{s.coutParCommande.toFixed(3)} DT</td><td>{s.commandesParCoursierHeure.toFixed(2)}</td><td>{s.aHeurePct.toFixed(1)} %</td><td>{s.fraisMoyenClient.toFixed(3)} DT</td></tr>)}</tbody></table>
+            <td>{formatNombre(s.kmTotaux, 2)}</td><td>{formatMontant(s.coutParCommande)}</td><td>{formatNombre(s.commandesParCoursierHeure, 2)}</td><td>{formatNombre(s.aHeurePct, 1)} %</td><td>{formatMontant(s.fraisMoyenClient)}</td></tr>)}</tbody></table>
         <p className="discret">Estimation : rémunération individuelle 3 DT + 0,5 DT/km conservée, plus coût variable de trajet 0,5 DT/km. Productivité mesurée pendant les tournées ; hypothèse de coursiers disponibles, sans trafic réel.</p>
       </div>}
       {resultat && <>

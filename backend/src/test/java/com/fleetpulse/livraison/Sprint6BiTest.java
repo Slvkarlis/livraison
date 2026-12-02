@@ -15,6 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "spring.datasource.url=jdbc:h2:mem:sprint6bi;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
     "app.sprint2.donnees-demo=false", "app.commandes.intervalle-secondes=0", "app.commandes.actives-max=10" })
+// Ordre fixe : le premier test verifie des montants absolus sur une base partagee avec le second
+@org.junit.jupiter.api.TestMethodOrder(org.junit.jupiter.api.MethodOrderer.MethodName.class)
 class Sprint6BiTest extends ParcoursSprint3 {
     @Autowired LivraisonRepository commandes;
     @Autowired PartenaireRepository partenaires;
@@ -93,6 +95,13 @@ class Sprint6BiTest extends ParcoursSprint3 {
         assertEquals(12, ventes.get("chiffreAffaires").asDouble()); assertEquals(1, ventes.get("commandes").asInt());
         assertEquals(2, ventes.get("meilleursProduits").get(0).get("quantite").asInt());
         assertEquals(12, ventes.get("meilleursProduits").get(0).get("chiffreAffaires").asDouble());
+        var serie = succes(200, appel("GET", "/partenaire/ventes/serie" + periode(), null, partenaire));
+        assertEquals(1, serie.size(), "un jour demande, un point");
+        assertEquals(12, serie.get(0).get("chiffreAffaires").asDouble());
+        assertEquals(1, serie.get(0).get("commandes").asInt());
+        String semaine = "?debut=" + LocalDate.now(ZoneId.of("Africa/Tunis")).minusDays(6) + "&fin=" + LocalDate.now(ZoneId.of("Africa/Tunis"));
+        assertEquals(7, succes(200, appel("GET", "/partenaire/ventes/serie" + semaine, null, partenaire)).size(), "jours sans vente a 0");
+        assertEquals(400, appel("GET", "/partenaire/ventes/serie?debut=2026-01-01&fin=2026-06-30", null, partenaire).status());
         Instant hier = LocalDate.now(ZoneId.of("Africa/Tunis")).atStartOfDay(ZoneId.of("Africa/Tunis")).toInstant().minusSeconds(1);
         livree(coursier, hier);
         assertEquals(1, succes(200, appel("GET", "/partenaire/ventes" + periode(), null, partenaire)).get("commandes").asInt(), "borne Tunis exclusive");

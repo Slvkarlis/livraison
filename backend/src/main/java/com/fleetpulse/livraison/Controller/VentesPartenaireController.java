@@ -18,4 +18,11 @@ public class VentesPartenaireController {
             @RequestParam(required = false) LocalDate fin) {
         return service.dashboard(a.getName(), PeriodeBi.de(debut, fin));
     }
+
+    @GetMapping("/serie")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Ventes jour par jour", description = "Chiffre d'affaires des articles livrés et nombre de commandes pour chaque jour de la période (jours sans vente à 0), 93 jours au plus, heure de Tunis. Une seule requête pour le graphique de l'application partenaire.")
+    public java.util.List<VentesPartenaireService.JourVentes> serie(Authentication a, @RequestParam(required = false) LocalDate debut,
+            @RequestParam(required = false) LocalDate fin) {
+        return service.serie(a.getName(), PeriodeBi.de(debut, fin));
+    }
 }
