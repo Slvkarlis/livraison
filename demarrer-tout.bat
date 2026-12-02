@@ -10,7 +10,10 @@ REM           demarrer-tout.bat stop     arrete tout
 REM
 REM  Variables surchargeables avant l'appel (set NOM=valeur) :
 REM    DB_URL, DB_USER, DB_PASSWORD, JAVA25_HOME, BACKEND_XMX, APP_JWT_SECRET,
-REM    SPRINT2_DONNEES_DEMO (mettre false avec la base simulee, outils/donnees)
+REM    SPRINT2_DONNEES_DEMO (false par defaut avec MySQL Docker 3307 = base simulee,
+REM    outils/donnees ; true par defaut sinon)
+REM  Node.js 22.13+ requis (Expo SDK 58) : si celui du PATH est plus ancien, le script
+REM  utilise celui de Program Files ou une version installee par nvm-windows.
 REM  Docker (docs/DOCKER.md) : si "docker compose up -d" tourne, MySQL 3307, Redis 6379
 REM  et l'IA 8090 sont detectes et utilises automatiquement.
 REM  Secret JWT : genere une seule fois dans .secrets\jwt.txt (ignore par git).
@@ -38,6 +41,8 @@ if not defined DB_URL      set "DB_URL=jdbc:mysql://localhost:3306/livraison?use
 if not defined DB_USER     set "DB_USER=root"
 if not defined DB_PASSWORD set "DB_PASSWORD="
 if not defined BACKEND_XMX set "BACKEND_XMX=512m"
+REM Base simulee (Docker, port 3307) : pas de donnees de demo Sprint 2 en plus (doublon de "Chez Amira")
+if "%DB_PORT%"=="3307" if not defined SPRINT2_DONNEES_DEMO set "SPRINT2_DONNEES_DEMO=false"
 
 echo.
 echo === FleetPulse : arret des instances precedentes ===
@@ -76,7 +81,8 @@ if not errorlevel 1 (
 )
 if defined APP_IA_URL (echo IA        : %APP_IA_URL%) else (echo IA        : absente - regles Java)
 
-where node >nul 2>&1 || (echo [X] Node.js introuvable dans le PATH. & exit /b 1)
+call :find_node || exit /b 1
+for /f "delims=" %%V in ('node -v') do echo Node.js   : %%V
 
 if not exist "%ROOT%\web-responsable\node_modules" (
     echo Installation des dependances web-responsable...
@@ -175,6 +181,32 @@ if defined JAVA_HOME (
     "%JAVA_HOME%\bin\java.exe" -version 2>&1 | findstr /c:"version \"25" >nul && (set "JAVA25_HOME=%JAVA_HOME%" & exit /b 0)
 )
 echo [X] Java 25 introuvable. Definir JAVA25_HOME vers un JDK 25 puis relancer.
+exit /b 1
+
+REM ============================================================================
+REM  Node.js 22.13+ : celui du PATH, sinon Program Files, sinon nvm-windows (NVM_HOME)
+:find_node
+set "NODE_DIR="
+call :node_ok node && exit /b 0
+call :node_ok "%ProgramFiles%\nodejs\node.exe" && set "NODE_DIR=%ProgramFiles%\nodejs"
+if defined NODE_DIR goto :node_found
+if not defined NVM_HOME goto :node_found
+for /d %%D in ("%NVM_HOME%\v2*") do call :node_ok "%%~D\node.exe" && set "NODE_DIR=%%~D"
+:node_found
+if not defined NODE_DIR (
+    echo [X] Node.js 22.13 ou plus requis ^(Expo SDK 58^). Installez Node 24 LTS ou faites "nvm use 24".
+    exit /b 1
+)
+set "PATH=%NODE_DIR%;%PATH%"
+exit /b 0
+
+REM errorlevel 0 si le node.exe %1 est en version 22.13 ou plus
+:node_ok
+set "NODE_MAJ=" & set "NODE_MIN="
+for /f "tokens=1,2 delims=v." %%A in ('"%~1" -v 2^>nul') do (set "NODE_MAJ=%%A" & set "NODE_MIN=%%B")
+if not defined NODE_MAJ exit /b 1
+if %NODE_MAJ% gtr 22 exit /b 0
+if %NODE_MAJ% equ 22 if %NODE_MIN% geq 13 exit /b 0
 exit /b 1
 
 REM ============================================================================
