@@ -45,14 +45,16 @@ public class PrevisionService {
     static final double Z_80 = 1.2816;
 
     /** Ligne du jeu de demande : une zone, une date, une heure. */
-    public record LigneDemande(Long zoneId, String date, int heure, int jourSemaine, boolean ferie, int partenairesActifs, int commandes) { }
+    public record LigneDemande(Long zoneId, String date, int heure, int jourSemaine, boolean ferie, int partenairesOuverts, int commandes,
+                               double pluieMm) { }
 
-    /** Prevision pour un creneau, avec la source qui l'a produite (ia ou moyenne). */
-    public record Prevision(Long zoneId, String zone, String date, int heure, double commandesPrevues, String source) { }
+    /** Prevision pour un creneau : valeur attendue, fourchette a 80 % (min..max), contexte et source (ia ou moyenne). */
+    public record Prevision(Long zoneId, String zone, String date, int heure, double commandesPrevues, double commandesMin,
+                            double commandesMax, boolean ferie, double pluieMm, String source) { }
 
     /** Alerte de sous-couverture : prevision superieure a la capacite des coursiers disponibles. */
     public record AlerteCouverture(Long zoneId, String zone, String date, int heure, double commandesPrevues,
-                                   int coursiersDisponibles, double capaciteCommandes, int renfortRecommande) { }
+                                   double commandesMax, int coursiersDisponibles, double capaciteCommandes, int renfortRecommande) { }
 
     @Transactional(readOnly = true)
     public List<LigneDemande> jeuDemande(Instant depuis) {
