@@ -12,40 +12,42 @@ class TestEta(unittest.TestCase):
         preparation, trajet, version = m.predire(c)
         self.assertEqual((preparation, version), (10, "regles"))
         self.assertAlmostEqual(trajet, regle_trajet_min(c), places=2)
+        self.assertIsNone(m.predire_avec_marge(c)[2], "pas de marge calibree sans modele : le backend garde sa regle")
 
-    def test_apprentissage_sur_historique_simule(self):
-        donnees = simuler(800, graine=1)
+    def test_apprentissage_controle_honnete_et_marge(self):
         m = ModeleEta()
-        mae = m.entrainer(donnees[:600])
+        metriques = m.entrainer(simuler(1500, graine=1))
         self.assertEqual(m.version, "gbr")
-        # Sur des commandes jamais vues, le modele bat la regle « on croit l'annonce »
-        test = donnees[600:]
-        erreur_modele = sum(abs(m.predire(_c(e))[0] - e["preparationReelleMin"]) for e in test) / len(test)
-        erreur_regle = sum(abs(e["preparationAnnonceeMin"] - e["preparationReelleMin"]) for e in test) / len(test)
-        self.assertLess(erreur_modele, erreur_regle)
-        erreur_trajet = sum(abs(m.predire(_c(e))[1] - e["trajetReelMin"]) for e in test) / len(test)
-        erreur_trajet_regle = sum(abs(regle_trajet_min(_c(e)) - e["trajetReelMin"]) for e in test) / len(test)
-        self.assertLess(erreur_trajet, erreur_trajet_regle)
-        self.assertIn("preparation", mae)
+        total = metriques["maeMinutes"]["total"]
+        self.assertLess(total["modele"], total["regle"], "sur les commandes recentes, le modele bat la regle")
+        self.assertGreater(metriques["promesse"]["couverture"], 0.65)
+        _, _, marge, _ = m.predire_avec_marge(Caracteristiques(3, 15, 2.0, 20, 20, 6))
+        self.assertGreater(marge, 0)
+
+    def test_la_pluie_rallonge_le_trajet(self):
+        m = ModeleEta()
+        m.entrainer(simuler(1500, graine=2))
+        sec = m.predire(Caracteristiques(3, 15, 4.0, 20, 15, 3, 1, 0.0))[1]
+        mouille = m.predire(Caracteristiques(3, 15, 4.0, 20, 15, 3, 1, 18.0))[1]
+        self.assertGreater(mouille, sec)
 
     def test_trop_peu_de_donnees_reste_aux_regles(self):
         m = ModeleEta()
         m.entrainer(simuler(MIN_ECHANTILLONS - 1))
         self.assertEqual(m.version, "regles")
 
-    def test_sauvegarde_et_rechargement(self):
+    def test_sauvegarde_au_format_notebook_et_rechargement(self):
         m = ModeleEta()
-        m.entrainer(simuler(200))
+        m.entrainer(simuler(400))
         with tempfile.TemporaryDirectory() as dossier:
-            chemin = os.path.join(dossier, "m.pkl")
+            chemin = os.path.join(dossier, "modele_eta.joblib")
             m.sauver(chemin)
             c = Caracteristiques(3, 15, 2.0, 20, 13, 5)
-            self.assertEqual(ModeleEta.charger(chemin).predire(c), m.predire(c))
+            self.assertEqual(ModeleEta.charger(chemin).predire_avec_marge(c), m.predire_avec_marge(c))
 
-
-def _c(e):
-    return Caracteristiques(e["partenaireId"], e["preparationAnnonceeMin"], e["distanceKm"], e["vitesseZoneKmh"], e["heure"],
-                            e["jourSemaine"], e["tailleLot"])
+    def test_caracteristiques_incompatibles_refusees(self):
+        with self.assertRaises(ValueError):
+            ModeleEta.depuis_paquet({"caracteristiques": {"preparation": ["annonce"], "trajet": ["distance"]}})
 
 
 if __name__ == "__main__":

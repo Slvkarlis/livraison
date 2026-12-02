@@ -1,11 +1,52 @@
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
-import { api } from '../api';
+import { api, type AlerteCouverture, type PrevisionCreneau } from '../api';
 import { EnTete, EtatTableau, useDonnees } from '../composants/ui';
+
+const HEURES = Array.from({ length: 13 }, (_, i) => 10 + i);
+const nombre = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const fourchette = (min: number, max: number) => `${nombre(min)} à ${nombre(max)}`;
+
+/** Grille zone x heure : intensite = commandes prevues, contour = creneau en alerte de couverture. */
+function GrillePrevisions({ previsions, alertes }: { previsions: PrevisionCreneau[]; alertes: AlerteCouverture[] }) {
+  const zones = [...new Map(previsions.map(p => [p.zoneId, p.zone])).entries()];
+  const parCle = new Map(previsions.map(p => [p.zoneId + '-' + p.heure, p]));
+  const enAlerte = new Set(alertes.map(a => a.zoneId + '-' + a.heure));
+  const max = Math.max(1, ...previsions.map(p => p.commandesPrevues));
+  return (
+    <div className="grille-prev" role="table" aria-label="Commandes prévues par zone et par heure">
+      <div role="row" className="grille-prev-ligne">
+        <span role="columnheader" />
+        {HEURES.map(h => <span role="columnheader" key={h} className="grille-prev-heure">{h} h</span>)}
+      </div>
+      {zones.map(([id, nom]) => (
+        <div role="row" className="grille-prev-ligne" key={id}>
+          <span role="rowheader" className="grille-prev-zone">{nom}</span>
+          {HEURES.map(h => {
+            const p = parCle.get(id + '-' + h);
+            if (!p) return <span role="cell" key={h} className="grille-prev-cellule vide">—</span>;
+            const alerte = enAlerte.has(id + '-' + h);
+            return (
+              <span role="cell" key={h} className={'grille-prev-cellule' + (alerte ? ' alerte' : '')}
+                style={{ ['--intensite' as string]: (0.08 + 0.72 * p.commandesPrevues / max).toFixed(2) }}
+                title={`${nom}, ${h} h : ${nombre(p.commandesPrevues)} commandes prévues (80 % de chances entre ${fourchette(p.commandesMin, p.commandesMax)})${alerte ? ' — renfort conseillé' : ''}`}>
+                {nombre(p.commandesPrevues)}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Previsions() {
   const alertes = useDonnees(api.alertesCouverture);
+  const previsions = useDonnees(api.previsions);
   const prospects = useDonnees(api.prospects);
   const aContacter = (prospects.donnees ?? []).filter(p => p.statut === 'A_CONTACTER').length;
+  const p0 = previsions.donnees?.[0];
+  const totalJour = (previsions.donnees ?? []).reduce((n, p) => n + p.commandesPrevues, 0);
+  const source = p0 == null ? '' : p0.source.startsWith('ia:') ? 'Modèle d’IA (' + p0.source.slice(3) + ')' : 'Moyenne des 8 dernières semaines (service d’IA indisponible)';
 
   return (
     <>
@@ -13,21 +54,30 @@ export default function Previsions() {
       <div className="bande-vedette">
         <StatHero legende="Alertes de couverture" valeur={alertes.donnees ? <Chiffre valeur={alertes.donnees.length} /> : '—'} pastille="Aujourd’hui"
           note={<><b>{(alertes.donnees ?? []).reduce((n, a) => n + a.renfortRecommande, 0)}</b> coursier(s) de renfort conseillé(s)</>} />
-        <StatTuile legende="Commandes prévues" valeur={<Chiffre valeur={(alertes.donnees ?? []).reduce((n, a) => n + a.commandesPrevues, 0)} />} note="sur les créneaux en tension" ton={alertes.donnees?.length ? 'danger' : 'succes'} delta="Demande" />
+        <StatTuile legende="Commandes prévues aujourd’hui" valeur={previsions.donnees ? <Chiffre valeur={totalJour} /> : '—'}
+          note={p0 ? [p0.ferie ? 'jour férié' : null, p0.pluieMm >= 1 ? `pluie annoncée : ${nombre(p0.pluieMm)} mm` : 'pas de pluie annoncée'].filter(Boolean).join(' · ') : 'toutes zones, 10 h à 22 h'}
+          ton={alertes.donnees?.length ? 'danger' : 'succes'} delta="Demande" />
         <StatTuile legende="Prospects à contacter" valeur={<Chiffre valeur={aContacter} />} note={`sur ${prospects.donnees?.length ?? '—'} prospects importés`} ton="accent" delta="Pipeline" />
+      </div>
+      <div className="carte">
+        <h2>Demande prévue par zone et par heure</h2>
+        <p className="discret">{source}{source && ' · '}Survolez une case pour voir la fourchette probable (8 chances sur 10). Cases encadrées : renfort conseillé.</p>
+        <EtatTableau chargement={previsions.chargement} erreur={previsions.erreur} vide={!previsions.donnees?.length} messageVide="Aucune zone configurée." onReessayer={() => void previsions.recharger()} />
+        {!!previsions.donnees?.length && <GrillePrevisions previsions={previsions.donnees} alertes={alertes.donnees ?? []} />}
       </div>
       <div className="carte">
         <h2>Créneaux sous-couverts</h2>
         <EtatTableau chargement={alertes.chargement} erreur={alertes.erreur} vide={!alertes.donnees?.length} messageVide="Aucun créneau en tension aujourd’hui." onReessayer={() => void alertes.recharger()} />
         {!!alertes.donnees?.length && (
           <table>
-            <thead><tr><th>Zone</th><th>Heure</th><th>Commandes prévues</th><th>Coursiers disponibles</th><th>Renfort conseillé</th></tr></thead>
+            <thead><tr><th>Zone</th><th>Heure</th><th>Commandes prévues</th><th>Au plus (80 %)</th><th>Coursiers disponibles</th><th>Renfort conseillé</th></tr></thead>
             <tbody>
               {alertes.donnees.map(a => (
                 <tr key={a.zoneId + '-' + a.heure}>
                   <td>{a.zone}</td>
                   <td>{a.heure} h</td>
-                  <td>{a.commandesPrevues.toFixed(1)}</td>
+                  <td>{nombre(a.commandesPrevues)}</td>
+                  <td>{nombre(a.commandesMax)}</td>
                   <td>{a.coursiersDisponibles}</td>
                   <td><strong>+{a.renfortRecommande}</strong></td>
                 </tr>
@@ -35,6 +85,7 @@ export default function Previsions() {
             </tbody>
           </table>
         )}
+        <p className="discret">Le renfort couvre le haut de la fourchette : un coursier traite environ 3 commandes par heure.</p>
       </div>
       <div className="carte">
         <h2>Prospects classés par score</h2>
@@ -43,13 +94,13 @@ export default function Previsions() {
           <table>
             <thead><tr><th>Nom</th><th>Catégorie</th><th>Zone</th><th>Score</th><th>Statut</th></tr></thead>
             <tbody>
-              {[...prospects.donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).map(p => (
+              {[...prospects.donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 10).map(p => (
                 <tr key={p.id}>
                   <td>{p.nom}</td>
                   <td>{p.categorie}</td>
                   <td>{p.zone ?? '—'}</td>
-                  <td>{p.score == null ? '—' : Math.round(p.score * 100) + ' %'}</td>
-                  <td><span className="etat">{p.statut}</span></td>
+                  <td>{p.score == null ? '—' : Math.round(p.score) + ' / 100'}</td>
+                  <td><span className="etat">{p.statut.replace('_', ' ')}</span></td>
                 </tr>
               ))}
             </tbody>

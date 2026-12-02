@@ -64,6 +64,31 @@ class ServiceIaTest {
         assertTrue(ia.predireEta(eta).isEmpty());
     }
 
+    @Test void margeDePromesseEtPluieTransmises() throws Exception {
+        ServiceIa ia = new ServiceIa(demarrer(200, "{\"preparationMin\":12,\"trajetMin\":8,\"margeMin\":4.4,\"modele\":\"gbr\"}"), 2000);
+        var p = ia.predireEta(new ServiceIa.CaracteristiquesEta(3L, 10, 1.8, 20, 12, 2, 1, 17.5)).orElseThrow();
+        assertEquals(4.4, p.margeMin());
+        assertTrue(recu.get().contains("\"pluieMm\":17.5"));
+        arreter();
+        ia = new ServiceIa(demarrer(200, "{\"preparationMin\":12,\"trajetMin\":8,\"margeMin\":-3,\"modele\":\"gbr\"}"), 2000);
+        assertNull(ia.predireEta(eta).orElseThrow().margeMin(), "marge incoherente ignoree : la regle du backend s'applique");
+    }
+
+    @Test void previsionDeDemandeAvecHistoriqueEtFourchette() throws Exception {
+        ServiceIa ia = new ServiceIa(demarrer(200, "{\"previsions\":[{\"zoneId\":1,\"date\":\"2026-12-05\",\"heure\":20,"
+                + "\"commandesPrevues\":4.2,\"bas\":2,\"haut\":7,\"regle\":\"gbr\"}],\"modele\":\"gbr\"}"), 2000);
+        var requete = new ServiceIa.RequeteDemande(List.of(new ServiceIa.CreneauIa(1L, "2026-12-05", 20, false, 12.0)),
+                List.of(new ServiceIa.HistoriqueIa(1L, "2026-11-28", 20, 5)));
+        var r = ia.predireDemande(requete).orElseThrow();
+        assertEquals(7.0, r.previsions().getFirst().haut());
+        assertTrue(recu.get().startsWith("/v1/demande/predire "));
+        assertTrue(recu.get().contains("\"historique\":[{\"zoneId\":1,\"date\":\"2026-11-28\",\"heure\":20,\"commandes\":5}]"));
+        assertTrue(ia.predireDemande(new ServiceIa.RequeteDemande(List.of(), List.of())).isEmpty(), "rien a prevoir : aucun appel");
+        arreter();
+        ia = new ServiceIa(demarrer(200, "{\"previsions\":[],\"modele\":\"gbr\"}"), 2000);
+        assertTrue(ia.predireDemande(requete).isEmpty(), "nombre de previsions different : repli");
+    }
+
     @Test void lotsProposes() throws Exception {
         ServiceIa ia = new ServiceIa(demarrer(200, "{\"lots\":[{\"commandes\":[1,2],\"itineraire\":[\"C:1\",\"C:2\",\"L:1\",\"L:2\"]}],\"moteur\":\"exact\"}"), 2000);
         var r = ia.proposerLots(new ServiceIa.DemandeLots(List.of(), Map.of("2", List.of(3L)), 1.5, 20, 35)).orElseThrow();

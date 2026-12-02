@@ -2,9 +2,11 @@ package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Model.AffectationZone;
 import com.fleetpulse.livraison.Model.Livraison;
+import com.fleetpulse.livraison.Model.Partenaire;
 import com.fleetpulse.livraison.Model.Zone;
 import com.fleetpulse.livraison.Repository.AffectationZoneRepository;
 import com.fleetpulse.livraison.Repository.LivraisonRepository;
+import com.fleetpulse.livraison.Repository.PartenaireRepository;
 import com.fleetpulse.livraison.Repository.ZoneRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,6 +37,12 @@ public class PrevisionService {
     private final ZoneRepository zones;
     private final AffectationZoneRepository affectations;
     private final ServiceIa ia;
+    private final PartenaireRepository partenaires;
+    private final MeteoService meteo;
+    /** Historique envoye au service d'IA pour ses moyennes passees (13 semaines). */
+    static final int HISTORIQUE_IA_JOURS = 91;
+    /** Fourchette de repli (sans IA) : +/- 1,28 ecart-type d'un comptage de Poisson, soit ~80 %. */
+    static final double Z_80 = 1.2816;
 
     /** Ligne du jeu de demande : une zone, une date, une heure. */
     public record LigneDemande(Long zoneId, String date, int heure, int jourSemaine, boolean ferie, int partenairesActifs, int commandes) { }
@@ -53,48 +61,103 @@ public class PrevisionService {
         List<LigneDemande> lignes = new ArrayList<>();
         LocalDate premier = ZonedDateTime.ofInstant(debut, MessagesStatut.FUSEAU).toLocalDate();
         LocalDate dernier = LocalDate.now(MessagesStatut.FUSEAU);
+        Map<Long, List<Partenaire>> parZone = partenairesParZone();
+        Map<LocalDate, Double> pluie = new HashMap<>();
         for (Zone zone : zones.findAllByOrderByIdAsc()) {
+            List<Partenaire> commerces = parZone.getOrDefault(zone.getId(), List.of());
             for (LocalDate jour = premier; !jour.isAfter(dernier); jour = jour.plusDays(1)) {
+                double mm = pluie.computeIfAbsent(jour, meteo::pluieMm);
                 for (int heure = HEURE_DEBUT; heure <= HEURE_FIN; heure++) {
                     Agregat a = agregats.get(cle(zone.getId(), jour, heure));
-                    lignes.add(new LigneDemande(zone.getId(), jour.toString(), heure, jour.getDayOfWeek().getValue(), false,
-                            a == null ? 0 : a.partenaires().size(), a == null ? 0 : a.commandes()));
+                    lignes.add(new LigneDemande(zone.getId(), jour.toString(), heure, jour.getDayOfWeek().getValue(), JoursFeries.estFerie(jour),
+                            ouverts(commerces, jour, heure), a == null ? 0 : a.commandes(), mm));
                 }
             }
         }
         return lignes;
     }
 
-    /** Previsions d'un jour pour toutes les zones et creneaux ouverts. Le service d'IA est interroge en un seul appel. */
+    /**
+     * Previsions d'un jour pour toutes les zones et creneaux ouverts. Le service d'IA recoit en un seul appel les creneaux
+     * (jour ferie, pluie annoncee) et l'historique des 13 dernieres semaines ; sinon, moyenne historique du meme creneau.
+     */
     @Transactional(readOnly = true)
     public List<Prevision> prevoir(LocalDate jour) {
         List<Zone> toutes = zones.findAllByOrderByIdAsc();
-        List<ServiceIa.DemandeIa> demandes = new ArrayList<>();
+        boolean ferie = JoursFeries.estFerie(jour);
+        double pluie = meteo.pluieMm(jour);
+        List<ServiceIa.CreneauIa> creneaux = new ArrayList<>();
         for (Zone z : toutes) {
             for (int heure = HEURE_DEBUT; heure <= HEURE_FIN; heure++) {
-                demandes.add(new ServiceIa.DemandeIa(z.getId(), jour.getDayOfWeek().getValue(), heure, false, 0));
+                creneaux.add(new ServiceIa.CreneauIa(z.getId(), jour.toString(), heure, ferie, pluie));
             }
         }
-        Optional<ServiceIa.ReponsePrevisions> reponse = ia.predireDemande(demandes);
+        Optional<ServiceIa.ReponsePrevisions> reponse = creneaux.isEmpty() || !ia.actif() ? Optional.empty()
+                : ia.predireDemande(new ServiceIa.RequeteDemande(creneaux, historiqueIa(jour)));
         Map<String, Double> repli = reponse.isPresent() ? Map.of() : moyennesRepli(jour);
         List<Prevision> resultat = new ArrayList<>();
         Map<Long, String> nomsZones = new HashMap<>();
         toutes.forEach(z -> nomsZones.put(z.getId(), z.getNom()));
-        for (int i = 0; i < demandes.size(); i++) {
-            ServiceIa.DemandeIa d = demandes.get(i);
-            double valeur;
+        for (int i = 0; i < creneaux.size(); i++) {
+            ServiceIa.CreneauIa c = creneaux.get(i);
+            double valeur, bas, haut;
             String source;
             if (reponse.isPresent()) {
                 ServiceIa.PrevisionIa p = reponse.get().previsions().get(i);
                 valeur = p.commandesPrevues();
+                bas = p.bas() == null ? fourchetteBasse(valeur) : Math.min(valeur, p.bas());
+                haut = p.haut() == null ? fourchetteHaute(valeur) : Math.max(valeur, p.haut());
                 source = "ia:" + reponse.get().modele();
             } else {
-                valeur = repli.getOrDefault(cle(d.zoneId(), d.heure()), 0.0);
+                valeur = repli.getOrDefault(cle(c.zoneId(), c.heure()), 0.0);
+                bas = fourchetteBasse(valeur);
+                haut = fourchetteHaute(valeur);
                 source = "moyenne-historique";
             }
-            resultat.add(new Prevision(d.zoneId(), nomsZones.get(d.zoneId()), jour.toString(), d.heure(), round(valeur), source));
+            resultat.add(new Prevision(c.zoneId(), nomsZones.get(c.zoneId()), jour.toString(), c.heure(), round(valeur), round(bas),
+                    round(haut), ferie, pluie, source));
         }
         return resultat;
+    }
+
+    /** Commandes passees par zone, date et heure (creneaux non vides), avant le jour prevu. */
+    List<ServiceIa.HistoriqueIa> historiqueIa(LocalDate jour) {
+        Instant depuis = jour.minusDays(HISTORIQUE_IA_JOURS).atStartOfDay(MessagesStatut.FUSEAU).toInstant();
+        List<ServiceIa.HistoriqueIa> historique = new ArrayList<>();
+        agreger(depuis).forEach((cle, a) -> {
+            String[] k = cle.split("\\|");
+            LocalDate date = LocalDate.parse(k[1]);
+            int heure = Integer.parseInt(k[2]);
+            if (date.isBefore(jour) && heure >= HEURE_DEBUT && heure <= HEURE_FIN)
+                historique.add(new ServiceIa.HistoriqueIa(Long.valueOf(k[0]), k[1], heure, a.commandes()));
+        });
+        historique.sort(Comparator.comparing(ServiceIa.HistoriqueIa::date).thenComparing(ServiceIa.HistoriqueIa::heure)
+                .thenComparing(ServiceIa.HistoriqueIa::zoneId));
+        return historique;
+    }
+
+    static double fourchetteBasse(double moyenne) { return Math.max(0, Math.floor(moyenne - Z_80 * Math.sqrt(Math.max(moyenne, 0)))); }
+
+    static double fourchetteHaute(double moyenne) { return Math.ceil(moyenne + Z_80 * Math.sqrt(Math.max(moyenne, 0))); }
+
+    private Map<Long, List<Partenaire>> partenairesParZone() {
+        Map<Long, List<Partenaire>> parZone = new HashMap<>();
+        for (Partenaire p : partenaires.findAll())
+            if (p.getZone() != null) parZone.computeIfAbsent(p.getZone().getId(), k -> new ArrayList<>()).add(p);
+        return parZone;
+    }
+
+    /** Commerces ouverts sur le creneau d'une heure d'apres leurs horaires et jours d'ouverture (sans horaires : ouvert). */
+    static int ouverts(List<Partenaire> commerces, LocalDate jour, int heure) {
+        int n = 0;
+        int bit = jour.getDayOfWeek().getValue() - 1, minute = heure * 60;
+        for (Partenaire p : commerces) {
+            if (((p.getJoursOuverts() >> bit) & 1) == 0) continue;
+            Integer o = p.getHeureOuverture(), f = p.getHeureFermeture();
+            boolean ouvert = o == null || f == null || (o <= f ? minute >= o && minute < f : minute >= o || minute < f);
+            if (ouvert) n++;
+        }
+        return n;
     }
 
     /** US-805 : creneaux ou la demande prevue depasse la capacite des coursiers disponibles dans la zone. */
@@ -114,8 +177,9 @@ public class PrevisionService {
             int coursiers = dispo.getOrDefault(p.zoneId(), 0);
             double capacite = coursiers * CAPACITE_PAR_COURSIER;
             if (p.commandesPrevues() > capacite) {
-                int renfort = (int) Math.ceil((p.commandesPrevues() - capacite) / CAPACITE_PAR_COURSIER);
-                alertes.add(new AlerteCouverture(p.zoneId(), p.zone(), p.date(), p.heure(), p.commandesPrevues(),
+                double besoin = Math.max(p.commandesPrevues(), p.commandesMax());
+                int renfort = (int) Math.ceil((besoin - capacite) / CAPACITE_PAR_COURSIER);
+                alertes.add(new AlerteCouverture(p.zoneId(), p.zone(), p.date(), p.heure(), p.commandesPrevues(), p.commandesMax(),
                         coursiers, round(capacite), renfort));
             }
         }

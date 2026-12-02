@@ -28,6 +28,7 @@ public class PrevisionController {
     private final PrevisionService previsions;
     private final ProspectionService prospection;
     private final ServiceIa ia;
+    private final com.fleetpulse.livraison.Service.EntrepotService entrepot;
 
     @GetMapping("/api/admin/previsions")
     @Operation(summary = "Prévoir la demande d'un jour", description = "Commandes attendues par zone et par heure (10 h à 22 h). Source : service d'IA, ou moyenne historique si indisponible.")
@@ -68,12 +69,13 @@ public class PrevisionController {
 
     /** US-806 : reentraine un modele sur le jeu courant de l'entrepot. Si le service IA ne repond pas, rien n'est modifie. */
     @PostMapping("/api/admin/ia/reentrainer/{modele}")
-    @Operation(summary = "Réentraîner un modèle d'IA", description = "modele = demande ou prospection. Le jeu vient de l'entrepôt ; si le service IA ne répond pas, le modèle actuel est conservé.")
+    @Operation(summary = "Réentraîner un modèle d'IA", description = "modele = eta, demande ou prospection. Le jeu vient de l'entrepôt ; si le service IA ne répond pas ou si l'historique est insuffisant, le modèle actuel est conservé.")
     public Map<String, Object> reentrainer(@PathVariable String modele) {
         Object jeu = switch (modele) {
+            case "eta" -> entrepot.jeuEta(null);
             case "demande" -> previsions.jeuDemande(null);
             case "prospection" -> prospection.jeuProspection();
-            default -> throw new IllegalArgumentException("Modèle inconnu : demande ou prospection.");
+            default -> throw new IllegalArgumentException("Modèle inconnu : eta, demande ou prospection.");
         };
         return ia.reentrainer(modele, jeu).orElseThrow(() -> MarketplaceException.conflit("Service IA indisponible : modèle non réentraîné."));
     }

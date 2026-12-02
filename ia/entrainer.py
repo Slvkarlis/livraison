@@ -8,7 +8,8 @@ Usage (depuis ia/) :
   python entrainer.py --simule --tout --dossier sortie/   # historique simule (demarrage a froid)
 
 Chaque fichier d'entree peut etre un export complet ({"eta": [...], "demande": [...], "prospection": [...]})
-ou directement la liste. Sortie : modele_*.pkl et metriques.json (memes noms que le service d'IA).
+ou directement la liste. Sortie : modele_*.joblib et metriques.json, au meme format que les notebooks (ia/notebooks/)
+et lus tels quels par le service d'IA (FLEETPULSE_MODELES=dossier).
 """
 import argparse
 import json
@@ -35,7 +36,7 @@ def main(argv=None):
     p.add_argument("--prospects", metavar="FICHIER", help="export contenant les prospects labellises")
     p.add_argument("--tout", metavar="FICHIER", nargs="?", const="", help="un seul export contenant les trois jeux")
     p.add_argument("--simule", action="store_true", help="entrainer sur un historique simule")
-    p.add_argument("--dossier", default=".", help="dossier de sortie (modele_*.pkl, metriques.json)")
+    p.add_argument("--dossier", default=".", help="dossier de sortie (modele_*.joblib, metriques.json)")
     a = p.parse_args(argv)
 
     if not (a.simule or a.eta or a.demande or a.prospects or a.tout is not None):
@@ -51,22 +52,22 @@ def main(argv=None):
     if a.simule or a.eta:
         echantillons = simuler_eta() if a.simule else _lire(a.eta, "eta")
         modele = ModeleEta()
-        mae = modele.entrainer(echantillons)
-        modele.sauver(os.path.join(a.dossier, "modele_eta.pkl"))
-        metriques["eta"] = {"echantillons": len(echantillons), "modele": modele.version, "mae": mae}
+        resultat = modele.entrainer(echantillons)
+        modele.sauver(os.path.join(a.dossier, "modele_eta.joblib"))
+        metriques["eta"] = {"echantillons": len(echantillons), "modele": modele.version, **resultat}
 
     if a.simule or a.demande:
         lignes = simuler_demande() if a.simule else _lire(a.demande, "demande")
         modele = ModeleDemande()
         resultat = modele.entrainer(lignes)
-        modele.sauver(os.path.join(a.dossier, "modele_demande.pkl"))
+        modele.sauver(os.path.join(a.dossier, "modele_demande.joblib"))
         metriques["demande"] = {"lignes": len(lignes), "modele": modele.version, **resultat}
 
     if a.simule or a.prospects:
         prospects = simuler_prospects() if a.simule else _lire(a.prospects, "prospection")
         modele = ModeleProspection()
         resultat = modele.entrainer(prospects)
-        modele.sauver(os.path.join(a.dossier, "modele_prospection.pkl"))
+        modele.sauver(os.path.join(a.dossier, "modele_prospection.joblib"))
         metriques["prospection"] = {"prospects": len(prospects), "modele": modele.version, **resultat}
 
     with open(os.path.join(a.dossier, "metriques.json"), "w", encoding="utf-8") as f:

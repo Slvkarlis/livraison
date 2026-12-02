@@ -64,6 +64,13 @@ class Sprint8ProspectionPrevisionTest extends ParcoursSprint3 {
         assertEquals(zones * 13, previsions.size(), "13 créneaux ouverts (10 h à 22 h) par zone");
         assertEquals("moyenne-historique", previsions.get(0).get("source").asText(), "sans service d'IA : repli documenté");
         assertTrue(previsions.get(0).get("commandesPrevues").asDouble() >= 0);
+        for (var p : previsions) {
+            assertTrue(p.get("commandesMin").asDouble() <= p.get("commandesPrevues").asDouble(), "fourchette basse");
+            assertTrue(p.get("commandesMax").asDouble() >= p.get("commandesPrevues").asDouble(), "fourchette haute");
+            assertTrue(p.has("ferie") && p.has("pluieMm"));
+        }
+        assertTrue(demande.get(0).has("partenairesOuverts") && demande.get(0).has("pluieMm"));
+        assertFalse(demande.get(0).has("partenairesActifs"), "variable qui revelait la reponse retiree");
 
         var export = succes(200, appel("GET", "/admin/entrepot/export-ia", null, admin));
         assertTrue(export.has("eta") && export.has("demande") && export.has("prospection"));
@@ -77,6 +84,7 @@ class Sprint8ProspectionPrevisionTest extends ParcoursSprint3 {
         for (var a : alertes) {
             assertTrue(a.get("commandesPrevues").asDouble() > a.get("capaciteCommandes").asDouble());
             assertTrue(a.get("renfortRecommande").asInt() >= 1);
+            assertTrue(a.get("commandesMax").asDouble() >= a.get("commandesPrevues").asDouble());
         }
     }
 

@@ -35,6 +35,7 @@ public class EntrepotService {
     private final LivraisonRepository commandes;
     private final PositionLivreurRepository positions;
     private final ZoneRepository zones;
+    private final MeteoService meteo;
 
     /** Ecrit dans la transaction de l'appelant (offres, affectations) : un dispatch annule ne laisse pas de trace. */
     public void enregistrer(TypeEvenement type, Long commandeId, Long livreurId, Long zoneId, Long lotId, Double valeur,
@@ -78,7 +79,9 @@ public class EntrepotService {
     @Transactional(readOnly = true)
     public List<EchantillonEta> jeuEta(Instant depuis) {
         return commandes.findAllByStatutAndLivreeLeGreaterThanEqualOrderByLivreeLeAsc(StatutLivraison.LIVREE,
-                depuis == null ? Instant.EPOCH : depuis).stream().map(EntrepotService::echantillon).filter(Objects::nonNull).toList();
+                depuis == null ? Instant.EPOCH : depuis).stream()
+                .map(c -> echantillon(c, c.getAccepteeLe() == null ? 0 : meteo.pluieMm(c.getAccepteeLe().atZone(MessagesStatut.FUSEAU).toLocalDate())))
+                .filter(Objects::nonNull).toList();
     }
 
     /** Export complet pour le service d'IA (ia/entrainer.py). */
@@ -95,6 +98,10 @@ public class EntrepotService {
     }
 
     static EchantillonEta echantillon(Livraison c) {
+        return echantillon(c, 0);
+    }
+
+    static EchantillonEta echantillon(Livraison c, double pluieMm) {
         Partenaire p = c.getPartenaire();
         if (p == null || p.getLatitude() == null || p.getLongitude() == null || c.getAccepteeLe() == null) return null;
         Zone zone = p.getZone();
@@ -104,7 +111,7 @@ public class EntrepotService {
         return new EchantillonEta(c.getId(), p.getId(), zone == null ? null : zone.getId(), acceptation.getHour(),
                 acceptation.getDayOfWeek().getValue(), c.getTempsPreparationMinutes(), minutes(c.getAccepteeLe(), c.getPreteLe()),
                 Math.round(km * 1000) / 1000.0, zone == null ? Zone.VITESSE_PAR_DEFAUT_KMH : zone.vitesseMoyenne(), tailleLot,
-                minutes(c.getPreteLe(), c.getRecupereeLe()), minutes(c.getRecupereeLe(), c.getLivreeLe()));
+                minutes(c.getPreteLe(), c.getRecupereeLe()), minutes(c.getRecupereeLe(), c.getLivreeLe()), pluieMm);
     }
 
     static Long zoneId(Livraison c) {

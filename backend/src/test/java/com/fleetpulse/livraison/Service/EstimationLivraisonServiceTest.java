@@ -48,6 +48,18 @@ class EstimationLivraisonServiceTest {
         assertEquals(12, c.getValue().heure(), "heure de Tunisie (UTC+1)");
     }
 
+    @Test void margeCalibreeParLIaRemplaceLaRegle() {
+        // 20 + 2 + 12 = 34 min apres 11:02:30 = 11:36:30. Regle : +15 % (5,1 min) -> 11:41:36 -> 11:45.
+        when(ia.predireEta(any())).thenReturn(Optional.of(new ServiceIa.PredictionEta(20, 12, "gbr")));
+        assertEquals(Instant.parse("2026-11-17T11:45:00Z"), service.promesse(commande(StatutLivraison.ACCEPTEE), maintenant).heure());
+        // Marge calibree de 10 min : 11:46:30 -> 11:50
+        when(ia.predireEta(any())).thenReturn(Optional.of(new ServiceIa.PredictionEta(20, 12, "gbr", 10.0)));
+        assertEquals(Instant.parse("2026-11-17T11:50:00Z"), service.promesse(commande(StatutLivraison.ACCEPTEE), maintenant).heure());
+        // Marge calibree de 0,5 min : plancher de 2 min -> 11:38:30 -> 11:40
+        when(ia.predireEta(any())).thenReturn(Optional.of(new ServiceIa.PredictionEta(20, 12, "gbr", 0.5)));
+        assertEquals(Instant.parse("2026-11-17T11:40:00Z"), service.promesse(commande(StatutLivraison.ACCEPTEE), maintenant).heure());
+    }
+
     @Test void ponctualiteApprisePuisBornee() {
         assertEquals(1, service.ponctualite(partenaire()));   // pas d'historique
         when(commandes.findTop20ByPartenaireIdAndPreteLeIsNotNullAndAccepteeLeIsNotNullOrderByPreteLeDesc(3L))

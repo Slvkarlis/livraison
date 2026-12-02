@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/** Export unique pour l'entrainement hors serveur (handoff/README.md) : trois jeux dans un seul fichier JSON. */
+/** Export unique pour l'entrainement hors serveur (ia/notebooks/README.md) : trois jeux dans un seul fichier JSON. */
 @RestController @RequestMapping("/api/admin/entrepot") @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Entrepôt IA", description = "Exports d'entraînement du service d'IA.")
 public class ExportIaController {
@@ -22,7 +22,7 @@ public class ExportIaController {
     private final PrevisionService previsions;
     private final ProspectionService prospection;
 
-    /** Reponse : {eta, demande, prospection}, formats de ia/handoff/CONTRATS.md. Aucune donnee personnelle. */
+    /** Reponse : {eta, demande, prospection}, formats de ia/CONTRATS.md. Aucune donnee personnelle. */
     public record ExportIa(List<EchantillonEta> eta, List<LigneDemande> demande, List<LigneProspection> prospection) { }
 
     @GetMapping("/export-ia")

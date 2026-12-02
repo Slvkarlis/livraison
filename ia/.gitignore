@@ -1,3 +1,6 @@
 __pycache__/
 *.pkl
 .venv/
+# Modeles entraines (notebooks Colab ou bouton Reentrainer) : dependent de la version de scikit-learn
+modeles/
+*.joblib

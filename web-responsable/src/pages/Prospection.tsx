@@ -21,6 +21,27 @@ function lignesDepuisTexte(texte: string) {
   });
 }
 
+const LOT_MAX = 200;
+type LigneFichier = { nom: string; categorie: string; adresse: string | null; latitude: number | null; longitude: number | null };
+
+/**
+ * Fichier produit par le notebook de prospection (import_prospects_N.json, OpenStreetMap) :
+ * { "source": "IMPORT_AUTORISE", "lignes": [...] }, ou directement un tableau de lignes.
+ */
+async function lireFichier(fichier: File): Promise<{ source: string | null; lignes: LigneFichier[] }> {
+  let contenu: unknown;
+  try { contenu = JSON.parse(await fichier.text()); } catch { throw new Error(`${fichier.name} : fichier JSON illisible.`); }
+  const brut = Array.isArray(contenu) ? contenu : (contenu as { lignes?: unknown }).lignes;
+  if (!Array.isArray(brut)) throw new Error(`${fichier.name} : liste « lignes » introuvable.`);
+  const source = Array.isArray(contenu) ? null : ((contenu as { source?: string }).source ?? null);
+  const lignes = brut.map(l => {
+    const o = l as Record<string, unknown>;
+    const nombre = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    return { nom: String(o.nom ?? ''), categorie: String(o.categorie ?? ''), adresse: o.adresse == null ? null : String(o.adresse), latitude: nombre(o.latitude), longitude: nombre(o.longitude) };
+  });
+  return { source, lignes };
+}
+
 export default function Prospection() {
   const { donnees, erreur, chargement, recharger } = useDonnees(api.prospects);
   const [source, setSource] = useState('SAISIE_TERRAIN');
@@ -41,6 +62,27 @@ export default function Prospection() {
       if (r.crees > 0) setTexte('');
       await recharger();
     } catch (e) { setEchec((e as Error).message); } finally { setEnvoi(false); }
+  }
+
+  /** Import d'un ou plusieurs fichiers JSON, envoyes par lots de 200 lignes (limite du backend). */
+  async function importerFichiers(fichiers: FileList | null) {
+    if (!fichiers?.length) return;
+    setEnvoi(true); setEchec(null); setSucces(''); setAvertissements([]);
+    let crees = 0, total = 0;
+    const erreurs: string[] = [];
+    try {
+      for (const fichier of Array.from(fichiers)) {
+        const { source: sourceFichier, lignes } = await lireFichier(fichier);
+        const sourceLot = sourceFichier && SOURCES.some(s => s.valeur === sourceFichier) ? sourceFichier : source;
+        for (let debut = 0; debut < lignes.length; debut += LOT_MAX) {
+          const r = await api.importerProspects(sourceLot, lignes.slice(debut, debut + LOT_MAX));
+          crees += r.crees; erreurs.push(...r.erreurs.map(e => `${fichier.name} : ${e}`));
+        }
+        total += lignes.length;
+      }
+      setSucces(`${crees} prospect${crees > 1 ? 's' : ''} importé${crees > 1 ? 's' : ''} sur ${total} ligne${total > 1 ? 's' : ''} lue${total > 1 ? 's' : ''}. Pensez à recalculer les scores.`);
+      setAvertissements(erreurs.slice(0, 20).concat(erreurs.length > 20 ? [`… et ${erreurs.length - 20} autre(s).`] : []));
+    } catch (e) { setEchec((e as Error).message); } finally { setEnvoi(false); await recharger(); }
   }
 
   async function scorer() {
@@ -75,6 +117,14 @@ export default function Prospection() {
       </div>}
       <div className="carte">
         <h2>Importer des prospects</h2>
+        <div className="champ-fichier">
+          <label className="bouton secondaire" aria-disabled={envoi}>
+            Importer un fichier JSON (notebook OpenStreetMap)
+            <input type="file" accept=".json,application/json" multiple hidden disabled={envoi}
+              onChange={e => { const f = e.target.files; void importerFichiers(f).then(() => { e.target.value = ''; }); }} />
+          </label>
+          <span className="discret">Fichiers import_prospects_N.json : la source déclarée dans le fichier est reprise (sinon celle choisie ci-dessous).</span>
+        </div>
         <form className="formulaire" onSubmit={e => { e.preventDefault(); void importer(); }}>
           <label className="champ">Source
             <select value={source} disabled={envoi} onChange={e => setSource(e.target.value)}>

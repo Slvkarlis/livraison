@@ -1,18 +1,19 @@
-# Service d'IA FleetPulse (Sprint 4)
+# Service d'IA FleetPulse
 
 Service Python isolé (cahier des charges §4.1) appelé par le backend Spring Boot (`ServiceIa.java`).
-Il est **facultatif** : sans lui (ou s'il ne répond pas en 800 ms), le backend applique ses règles Java
-(mode dégradé). Les deux implémentations partagent les mêmes formules (détour × 1,3, 2 min par arrêt).
+Il est **facultatif** : sans lui (ou s'il ne répond pas à temps), le backend applique ses règles Java
+(mode dégradé) et l'écran l'indique (« source : moyenne historique » ou « REGLES »).
 
 | Route | Rôle | User story |
 |---|---|---|
-| `POST /v1/lots` | Regroupe les commandes prêtes en lots de 1 à 3 (algorithme des économies de Clarke et Wright) | US-403 |
-| `POST /v1/eta` | Prédit la préparation réelle et le trajet (gradient boosting scikit-learn) | US-406 |
-| `POST /v1/entrainement` | Recalibre le modèle d'ETA avec le jeu exporté par le backend | US-401, US-406 |
-| `GET /sante` | Version et erreur moyenne du modèle | — |
+| `POST /v1/lots` | Regroupe les commandes prêtes en lots de 1 à 3 (économies de Clarke et Wright) | US-403 |
+| `POST /v1/eta` | Préparation réelle, trajet et **marge de promesse** calibrée (gradient boosting, pluie incluse) | US-406 |
+| `POST /v1/demande/predire` | Commandes attendues par zone et par heure, avec **fourchette à 80 %** (perte de Poisson) | US-804 |
+| `POST /v1/prospection/score` | Score de potentiel 0–100 des commerces prospects (régression logistique) | US-802 |
+| `POST /v1/entrainement/{eta,demande,prospection}` | Réentraîne un modèle avec le jeu exporté ; 422 et modèle conservé si l'historique est insuffisant | US-806 |
+| `GET /sante` | Versions et métriques des trois modèles | — |
 
-L'ordre des arrêts (US-404) est optimal : toutes les tournées valides sont explorées (≤ 4 commandes).
-Le backend revalide toujours la réponse (chaque commande une fois, zones et rayon, durée à bord) avant de l'utiliser.
+Contrats détaillés : [`CONTRATS.md`](CONTRATS.md). Notebooks d'entraînement : [`notebooks/`](notebooks/README.md).
 
 ## Lancer
 
@@ -24,14 +25,27 @@ uvicorn fleetpulse_ia.app:app --port 8090
 # backend : APP_IA_URL=http://localhost:8090
 ```
 
-Au premier démarrage, sans `modele_eta.pkl`, le modèle est entraîné sur un historique **simulé**
-(cahier des charges §4.3), puis recalibré avec les données réelles :
+Le service charge `modeles/modele_eta.joblib`, `modele_demande.joblib` et `modele_prospection.joblib`
+(dossier modifiable avec `FLEETPULSE_MODELES`). Un fichier absent ou illisible n'empêche pas le démarrage :
+le modèle concerné est entraîné sur un historique **simulé** et un avertissement est journalisé.
 
-```bash
-# Export depuis le back-office (jeton d'un responsable OPERATIONS)
-curl -H "Authorization: Bearer $JETON" http://localhost:8083/api/admin/entrepot/export -o export.json
-python entrainer.py export.json        # écrit modele_eta.pkl, relu au prochain démarrage
-```
+## Produire les modèles
+
+- **Notebooks** (Colab ou Kaggle) : voir [`notebooks/README.md`](notebooks/README.md).
+- **En ligne de commande**, avec l'export du back-office ou les données simulées de `outils/donnees/` :
+  ```bash
+  curl -H "Authorization: Bearer $JETON" http://localhost:8083/api/admin/entrepot/export-ia -o export.json
+  python entrainer.py --tout export.json --dossier modeles
+  ```
+- **Depuis le back-office** : `POST /api/admin/ia/reentrainer/{eta|demande|prospection}` envoie le jeu courant au service,
+  qui enregistre le nouveau modèle dans `modeles/`.
+
+## Ce qui entre dans les modèles
+
+- **Pluie** : le backend lit la pluie du jour chez Open-Meteo (gratuit, sans clé, cache de 3 h). Hors ligne : 0 mm,
+  et le modèle prévoit comme un jour sec.
+- **Jours fériés** : `JoursFeries.java` (fêtes civiles fixes, fêtes religieuses approximatives pour 2026–2027).
+- **Commerces ouverts** : d'après les horaires déclarés, connus d'avance (jamais une variable calculée après coup).
 
 ## Tests
 
@@ -39,5 +53,5 @@ python entrainer.py export.json        # écrit modele_eta.pkl, relu au prochain
 python -m unittest discover -s tests -v
 ```
 
-Les tests de l'API HTTP sont ignorés si FastAPI n'est pas installé ; la logique (itinéraires, lots, ETA) est
-toujours testée. `test_itineraire.py` vérifie les mêmes durées que `ItineraireTest.java`.
+Les tests de l'API HTTP sont ignorés si FastAPI n'est pas installé ; la logique (itinéraires, lots, ETA, demande,
+prospection, format des fichiers de modèle) est toujours testée.
