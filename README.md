@@ -2,7 +2,8 @@
 
 > **Soutenance** : plan de présentation, scénario de démonstration et liste de contrôle complète dans
 > [docs/SOUTENANCE.md](docs/SOUTENANCE.md). Démarrage rapide : `docker compose up -d` (MySQL, Redis, IA) puis
-> `demarrer-tout.bat`.
+> `demarrer-tout.bat`. Sur un PC qui n'a **que Docker** : `lancer-docker.bat` lance tout en conteneurs et prépare
+> la base simulée si elle est vide ([docs/DOCKER.md](docs/DOCKER.md)).
 
 | Sujet | Document |
 |---|---|

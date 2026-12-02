@@ -71,6 +71,7 @@ d'Expo signalées par `expo install --check` n'ont pas été montées.
 | 2026-11-04 | **Product options (US-202) are not implemented for now.** | US-202 is accepted as products + prices + availability. |
 | 2026-12-02 | **Redis facultatif, avec repli.** | MySQL reste la source de vérité ; Redis sert aux positions GEO, au cache BI et au limiteur ([REDIS.md](REDIS.md)). |
 | 2026-12-02 | **Pas de backend dans Docker.** | Docker Compose ne lance que MySQL, Redis et le service d'IA ; le backend se lance avec `demarrer-tout.bat`. |
+| 2026-12-02 | **Lanceur « tout Docker » en plus** (`lancer-docker.bat`, `docker-compose.complet.yml`). | Pour un PC sans Java/Node/Python : backend, web et Expo en conteneurs, base simulée préparée si vide. Le mode de développement ne change pas. |
 | 2026-12-02 | **Données de démonstration simulées.** | 120 jours générés (`outils/donnees/`), présentés comme tels à la soutenance. |
 | 2026-12-02 | **Reportés après la soutenance :** Flyway, intégration continue, recherche du catalogue en SQL. | `ddl-auto=update` conservé. |
 

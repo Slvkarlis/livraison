@@ -13,6 +13,8 @@ corriger ce qui casse, et la rendre prête pour la soutenance**. Le document de 
 - **Données simulées** : la base de démo et les métriques des modèles viennent d'un historique **simulé** de 120 jours
   (`outils/donnees/`). Toujours le présenter comme tel. Ne pas versionner `seed_fleetpulse.sql`, `export.json`, `*.joblib`.
 - **Pas de backend dans Docker** (décision de l'utilisateur) : Docker Compose ne lance que MySQL, Redis et l'IA.
+  Exception demandée le 02/12 : `lancer-docker.bat` + `docker-compose.complet.yml` mettent tout en conteneurs pour un PC
+  qui n'a que Docker ; `docker-compose.yml` seul reste le mode de développement (docs/DOCKER.md).
 - Designs BI Finance **validés** par l'utilisateur : ne pas les redessiner (`web-responsable/src/bi/graphesFinance.ts`).
 - Machine Windows ; scripts `.bat` en CRLF. Java 25, Node, Python 3.11+, Docker Desktop.
 

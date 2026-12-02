@@ -1,0 +1,9 @@
+# Contexte de construction de l'image web (web-responsable/Dockerfile, docker-compose.complet.yml) :
+# le web importe du code de mobile/packages/shared/src. Seuls ces deux dossiers sont envoyes a Docker.
+*
+!web-responsable
+!mobile/packages/shared/src
+web-responsable/node_modules
+web-responsable/dist
+web-responsable/screenshots
+**/*.tsbuildinfo

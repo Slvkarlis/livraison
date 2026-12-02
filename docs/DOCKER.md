@@ -24,6 +24,46 @@ docker compose down -v               # arrêt ET base effacée (base neuve pour 
 
 Mot de passe root MySQL : `fleetpulse` (modifiable : variable `MYSQL_ROOT_PASSWORD` avant le premier lancement).
 
+## Tout dans Docker : `lancer-docker.bat` (machine avec Docker seulement)
+
+Pour un PC qui n'a **que Docker Desktop** (ni Java, ni Node, ni Python) : `lancer-docker.bat`, à la racine, lance
+toute l'application en conteneurs avec `docker-compose.yml` **+** `docker-compose.complet.yml`. Le développement
+continue avec `docker compose up -d` + `demarrer-tout.bat` (ci-dessus) ; ce second fichier ne sert qu'à ce lanceur.
+
+```bat
+lancer-docker.bat          :: construit, prépare la base si elle est vide, lance tout
+lancer-docker.bat stop     :: arrête tout (données conservées)
+lancer-docker.bat reset    :: EFFACE la base et Redis puis repart de zéro (taper OUI)
+```
+
+| Service ajouté | Construit depuis | Port |
+|---|---|---|
+| `backend` | `backend/Dockerfile` (Maven + Java 25, puis JRE 25) | 8083 |
+| `web` | `web-responsable/Dockerfile` (build Vite, `vite preview` relaie `/api` vers `backend`) | 5173 |
+| `mobile-client`, `mobile-partenaire`, `mobile-livreur` | `mobile/Dockerfile` (Expo, Node 24) | 8081, 8082, 8084 |
+| `generateur` (ponctuel) | `python:3.12-slim` sur `outils/donnees/` | — |
+
+Ce que fait le script, dans l'ordre :
+
+1. Vérifie Docker, crée le secret JWT (`.secrets/jwt.txt`, ignoré par git), détecte l'IP du PC sur le Wi-Fi
+   (`LAN_IP`, pour Expo Go), copie les modèles d'IA depuis `FleetPulse_resultats.zip` (posé à la racine) s'ils
+   manquent dans `ia/modeles/`, et refuse de continuer si un port est pris hors Docker (`demarrer-tout.bat stop`).
+2. Construit les images (première fois : 15 à 30 min ; scikit-learn 1.9.1 pour l'IA).
+3. Démarre MySQL, Redis et l'IA et attend qu'ils soient prêts.
+4. **Base vide** : démarre une fois le backend (création des tables et du compte admin, sans données de sprint),
+   l'arrête, génère l'historique **simulé** de 120 jours (qui finit hier), le charge et affiche `verifier_seed.sql`
+   (chaque ligne `trouve = attendu`). **Base déjà remplie** : rien n'est touché.
+5. Lance backend, web et les trois serveurs Expo ; sur une base neuve, crée l'adresse Tunis Centre de
+   `client0001` et écrit `sauvegarde_demo.sql` s'il n'existe pas ; ouvre le navigateur et une fenêtre de QR par app.
+
+Téléphones : même Wi-Fi que le PC ; Expo Go scanne le QR de la fenêtre de l'app. Si l'IP détectée n'est pas la bonne
+(plusieurs cartes réseau), `set LAN_IP=192.168.x.y` avant le script. À la première connexion d'un téléphone, autoriser
+Docker Desktop dans le pare-feu Windows (réseau privé). Revoir un QR :
+`docker compose -f docker-compose.yml -f docker-compose.complet.yml logs -f mobile-client`.
+
+Le projet Compose est le même (`fleetpulse`) : la base est partagée avec le mode développement. Pour une base de
+test séparée : `set COMPOSE_PROJECT_NAME=fleetpulse-essai` avant le script (autres volumes, mêmes ports).
+
 ## Brancher le backend
 
 `demarrer-tout.bat` détecte tout seul les ports 3307, 6379 et 8090 et règle :

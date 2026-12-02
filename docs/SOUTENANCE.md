@@ -115,6 +115,9 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 
 ### 3.3 Base de données (MySQL 8.4 via Docker)
 
+- [ ] **Raccourci, PC avec Docker seulement** : `lancer-docker.bat` fait toute cette section (base neuve si vide,
+  seed, contrôle, adresse Tunis Centre, sauvegarde) et lance l'application en conteneurs ([DOCKER.md](DOCKER.md)).
+  `lancer-docker.bat reset` pour repartir de zéro. Sinon, à la main :
 - [ ] `docker compose down -v && docker compose up -d mysql redis` (base neuve).
 - [ ] Backend démarré **une fois** avec `SPRINT2_DONNEES_DEMO=false`, `SPRINT6_DONNEES_DEMO=false`, `SPRINT9_DONNEES_DEMO=false`, puis arrêté.
 - [ ] `cd outils/donnees && python3 generer_donnees.py --sortie sortie` (**la veille** : l’historique finit hier).

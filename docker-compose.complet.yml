@@ -1,0 +1,94 @@
+# FleetPulse tout en conteneurs, pour une machine qui n'a que Docker (docs/DOCKER.md §« Tout dans Docker »).
+# A utiliser AVEC docker-compose.yml, via lancer-docker.bat :
+#
+#   docker compose -f docker-compose.yml -f docker-compose.complet.yml up -d
+#
+# docker-compose.yml seul reste le mode de developpement (MySQL, Redis et IA en conteneurs ; backend, web et
+# mobile lances sur la machine par demarrer-tout.bat). Variables fournies par lancer-docker.bat :
+#   APP_JWT_SECRET  secret JWT (.secrets/jwt.txt, jamais dans le depot)
+#   LAN_IP          IP du PC sur le Wi-Fi, pour que les telephones joignent Expo et le backend
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-fleetpulse}
+      SPRING_PROFILES_ACTIVE: demo
+      APP_DEMO_ENABLED: "true"
+      # Base simulee (outils/donnees) : aucune donnee de demo des sprints en plus
+      SPRINT2_DONNEES_DEMO: "false"
+      SPRINT6_DONNEES_DEMO: "false"
+      SPRINT9_DONNEES_DEMO: "false"
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-}
+      APP_REDIS_ACTIF: "true"
+      REDIS_URL: redis://redis:6379
+      APP_IA_URL: http://ia:8090
+      CORS_ORIGINES: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://localhost:8082,http://localhost:8084
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      ia: { condition: service_started }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .                       # le web importe mobile/packages/shared/src (.dockerignore)
+      dockerfile: web-responsable/Dockerfile
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  mobile-client:
+    build: ./mobile
+    image: fleetpulse-mobile:local
+    command: ["client"]
+    environment: &expo
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${LAN_IP:-127.0.0.1}
+      EXPO_PUBLIC_API_URL: http://${LAN_IP:-127.0.0.1}:8083
+    ports:
+      - "8081:8081"
+    tty: true          # affiche le QR dans "docker compose logs"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  mobile-partenaire:
+    image: fleetpulse-mobile:local
+    pull_policy: never   # image construite par mobile-client
+    command: ["partenaire"]
+    environment: *expo
+    ports:
+      - "8082:8082"
+    tty: true
+    depends_on:
+      - backend
+      - mobile-client
+    restart: unless-stopped
+
+  mobile-livreur:
+    image: fleetpulse-mobile:local
+    pull_policy: never
+    command: ["livreur"]
+    environment: *expo
+    ports:
+      - "8084:8084"
+    tty: true
+    depends_on:
+      - backend
+      - mobile-client
+    restart: unless-stopped
+
+  # Outil ponctuel : genere l'historique simule de 120 jours (outils/donnees/sortie/), lance par lancer-docker.bat
+  generateur:
+    image: python:3.12-slim
+    profiles: ["outils"]
+    working_dir: /donnees
+    volumes:
+      - ./outils/donnees:/donnees
+    command: ["python", "generer_donnees.py", "--sortie", "sortie"]
