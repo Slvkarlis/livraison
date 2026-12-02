@@ -716,7 +716,7 @@ def ecrire_sql(m, chemin, schema):
         out.write("-- FleetPulse : donnees SIMULEES (generer_donnees.py). A presenter comme une simulation.\n")
         out.write(f"-- Historique du {m['jours'][0]} au {m['fin']} (heure de Tunis), graine {m['graine']}.\n")
         out.write("-- Base NEUVE uniquement : demarrer une fois le backend (tables creees, compte admin cree), l'arreter, puis :\n")
-        out.write("--   docker exec -i livraison-mysql mysql -uroot -proot livraison < seed_fleetpulse.sql\n")
+        out.write("--   docker compose exec -T mysql mysql -uroot -pfleetpulse livraison < outils/donnees/sortie/seed_fleetpulse.sql\n")
         out.write("-- Tous les comptes simules ont le mot de passe du compte admin (admin12345 par defaut).\n\n")
         out.write("SET NAMES utf8mb4;\nSET time_zone = '+00:00';\n\n")
         # ---- verifications prealables
@@ -774,9 +774,13 @@ def ecrire_sql(m, chemin, schema):
                 [(p["id"], False, p["nom"], p["categorie"], p["adresse"], p["pos"][0], p["pos"][1], f"{1400000 + p['id']}/A/M/000",
                   p["zone"], True, p["horaires"][0], p["horaires"][1], 127, 0) for p in m["partenaires"]], attendues)
         fin_dt = utc(m["fin"], 22)
+        # Coursiers en ligne au debut de la demo : personne a Tunis Centre (Karim se met disponible pendant la demo et
+        # recoit donc l'offre) ni a La Marsa (alertes de couverture visibles dans Previsions) ; Ennasr et le Lac sont
+        # couverts par des coursiers sans affectation secondaire vers Tunis Centre (i % 3 != 0).
+        en_ligne = {i for i, k in enumerate(m["coursiers"]) if k["zone"] in (2, 3) and i % 3 != 0}
         inserer(out, "livreur", ["id", "vehicule_id", "numero_identite", "vehicule_declare", "disponible", "derniere_latitude",
                                  "derniere_longitude", "disponibilite_miseajour_le", "derniere_position_le"],
-                [(k["id"], k["vehicule"], f"0{8000000 + k['id'] * 131}", "Scooter 125 cm3", i % 2 == 0,
+                [(k["id"], k["vehicule"], f"0{8000000 + k['id'] * 131}", "Scooter 125 cm3", i in en_ligne,
                   _centre(m, k["zone"])[0], _centre(m, k["zone"])[1], fin_dt, fin_dt) for i, k in enumerate(m["coursiers"])], attendues)
         aff = [(i + 1, k["id"], k["zone"], "PRINCIPALE", debut_compte) for i, k in enumerate(m["coursiers"])]
         voisines = {1: 2, 2: 1, 3: 1, 4: 3}
