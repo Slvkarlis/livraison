@@ -1,7 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Model.AffectationZone;
-import com.fleetpulse.livraison.Model.Livraison;
 import com.fleetpulse.livraison.Model.Partenaire;
 import com.fleetpulse.livraison.Model.Zone;
 import com.fleetpulse.livraison.Repository.AffectationZoneRepository;
@@ -199,13 +198,12 @@ public class PrevisionService {
 
     Map<String, Agregat> agreger(Instant debut) {
         Map<String, Compte> comptes = new HashMap<>();
-        for (Livraison c : commandes.findAllByDateCreationGreaterThanEqualOrderByDateCreationAsc(debut)) {
-            Long zoneId = EntrepotService.zoneId(c);
-            if (zoneId == null || c.getDateCreation() == null) continue;
+        for (LivraisonRepository.ResumeCommande c : commandes.resumesDepuis(debut)) {
+            if (c.getDateCreation() == null) continue;
             ZonedDateTime local = c.getDateCreation().atZone(MessagesStatut.FUSEAU);
-            Compte compte = comptes.computeIfAbsent(cle(zoneId, local.toLocalDate(), local.getHour()), k -> new Compte());
+            Compte compte = comptes.computeIfAbsent(cle(c.getZoneId(), local.toLocalDate(), local.getHour()), k -> new Compte());
             compte.commandes++;
-            compte.partenaires.add(c.getPartenaire().getId());
+            compte.partenaires.add(c.getPartenaireId());
         }
         Map<String, Agregat> resultat = new HashMap<>();
         comptes.forEach((k, v) -> resultat.put(k, new Agregat(v.commandes, Set.copyOf(v.partenaires))));

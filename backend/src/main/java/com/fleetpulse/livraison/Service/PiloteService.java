@@ -1,6 +1,5 @@
 package com.fleetpulse.livraison.Service;
 
-import com.fleetpulse.livraison.Model.Livraison;
 import com.fleetpulse.livraison.Model.Zone;
 import com.fleetpulse.livraison.Model.enums.ActionAudit;
 import com.fleetpulse.livraison.Model.enums.MotifRefus;
@@ -51,19 +50,19 @@ public class PiloteService {
     public List<KpiPilote> kpi(Instant depuis) {
         Instant debut = depuis == null ? Instant.now().minus(Duration.ofDays(30)) : depuis;
         List<KpiPilote> resultat = new java.util.ArrayList<>();
+        List<LivraisonRepository.ResumeCommande> recentes = null;   // lues une seule fois, et seulement s'il y a une zone pilote
         for (Zone z : zones.findAllByOrderByIdAsc()) {
             if (!z.isPilote()) continue;
-            List<Livraison> cohorte = commandes.findAllByDateCreationGreaterThanEqualOrderByDateCreationAsc(debut).stream()
-                    .filter(c -> c.getPartenaire() != null && c.getPartenaire().getZone() != null
-                            && c.getPartenaire().getZone().getId().equals(z.getId())).toList();
+            if (recentes == null) recentes = commandes.resumesDepuis(debut);
+            List<LivraisonRepository.ResumeCommande> cohorte = recentes.stream().filter(c -> z.getId().equals(c.getZoneId())).toList();
             int livrees = (int) cohorte.stream().filter(c -> c.getStatut() == StatutLivraison.LIVREE).count();
             int echecs = (int) cohorte.stream().filter(c -> c.getStatut() == StatutLivraison.ECHEC).count();
             int expirees = (int) cohorte.stream().filter(c -> c.getMotifRefus() == MotifRefus.EXPIREE).count();
-            List<Livraison> livreesAvecDelai = cohorte.stream()
+            List<LivraisonRepository.ResumeCommande> livreesAvecDelai = cohorte.stream()
                     .filter(c -> c.getStatut() == StatutLivraison.LIVREE && c.getLivreeLe() != null && c.getDateCreation() != null).toList();
             Double delai = livreesAvecDelai.isEmpty() ? null : arrondi(livreesAvecDelai.stream()
                     .mapToDouble(c -> Duration.between(c.getDateCreation(), c.getLivreeLe()).toSeconds() / 60.0).average().orElse(0));
-            List<Livraison> avecPromesse = cohorte.stream()
+            List<LivraisonRepository.ResumeCommande> avecPromesse = cohorte.stream()
                     .filter(c -> c.getStatut() == StatutLivraison.LIVREE && c.getPromesseLivraison() != null && c.getLivreeLe() != null).toList();
             Double respect = avecPromesse.isEmpty() ? null : arrondi(100.0 * avecPromesse.stream()
                     .filter(c -> !c.getLivreeLe().isAfter(c.getPromesseLivraison())).count() / avecPromesse.size());

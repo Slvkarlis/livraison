@@ -39,6 +39,9 @@ public class ProspectionService {
         if (r.lignes().size() > LOT_MAX) throw new IllegalArgumentException(LOT_MAX + " lignes au plus par import.");
         int crees = 0;
         List<String> erreurs = new ArrayList<>();
+        // Lus une seule fois pour tout l'import (et non une fois par prospect)
+        List<LivraisonRepository.ResumeCommande> recentes = commandes.resumesDepuis(Instant.now().minus(java.time.Duration.ofDays(60)));
+        List<Prospect> existants = new ArrayList<>(prospects.findAll());
         for (int i = 0; i < r.lignes().size(); i++) {
             LigneImport l = r.lignes().get(i);
             String erreur = verifier(l);
@@ -49,8 +52,9 @@ public class ProspectionService {
             Zone zone = zones.trouver(l.latitude(), l.longitude()).orElse(null);
             Prospect p = new Prospect(l.nom().strip(), l.categorie().strip().toUpperCase(Locale.ROOT), l.adresse(),
                     l.latitude(), l.longitude(), r.source().toUpperCase(Locale.ROOT), zone);
-            contexte(p);
+            contexte(p, recentes, existants);
             prospects.save(p);
+            existants.add(p);
             crees++;
         }
         audit.enregistrer(ActionAudit.PROSPECT_IMPORTE, "PROSPECT", null, crees + " prospects importés (" + r.source() + ")");
@@ -119,23 +123,21 @@ public class ProspectionService {
     }
 
     /** Contexte fige a l'import : clients actifs de la zone, couverture, concurrents proches, distance moyenne. */
-    private void contexte(Prospect p) {
+    private void contexte(Prospect p, List<LivraisonRepository.ResumeCommande> recentes, List<Prospect> existants) {
         if (p.getZone() == null) {
             p.contexte(0, 0, 0, 0);
             return;
         }
-        Instant depuis = Instant.now().minus(java.time.Duration.ofDays(60));
         Set<Long> clients = new HashSet<>();
         double sommeKm = 0;
         int n = 0;
-        for (var c : commandes.findAllByDateCreationGreaterThanEqualOrderByDateCreationAsc(depuis)) {
-            if (c.getPartenaire() == null || c.getPartenaire().getZone() == null
-                    || !c.getPartenaire().getZone().getId().equals(p.getZone().getId())) continue;
-            if (c.getClient() != null) clients.add(c.getClient().getId());
+        for (var c : recentes) {
+            if (!p.getZone().getId().equals(c.getZoneId())) continue;
+            if (c.getClientId() != null) clients.add(c.getClientId());
             sommeKm += Distances.km(p.getLatitude(), p.getLongitude(), c.getLatitude(), c.getLongitude());
             n++;
         }
-        int concurrents = (int) prospects.findAll().stream()
+        int concurrents = (int) existants.stream()
                 .filter(x -> !x.getId().equals(p.getId()) && x.getZone() != null && x.getZone().getId().equals(p.getZone().getId())
                         && x.getCategorie().equals(p.getCategorie())).count();
         double couverture = Math.min(100, 100.0 * clients.size() / Math.max(1, clients.size() + 20));

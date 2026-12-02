@@ -7,6 +7,31 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LivraisonRepository extends JpaRepository<Livraison, Long> {
+    /**
+     * Vue legere d'une commande pour les agregats (previsions, pilote, prospection). Les @ManyToOne de Livraison sont
+     * EAGER : charger les entites sur 90 jours declenchait des milliers de requetes (client, lot, coursier...).
+     */
+    interface ResumeCommande {
+        Long getId();
+        Instant getDateCreation();
+        Long getPartenaireId();
+        Long getZoneId();
+        Long getClientId();
+        com.fleetpulse.livraison.Model.enums.StatutLivraison getStatut();
+        com.fleetpulse.livraison.Model.enums.MotifRefus getMotifRefus();
+        Instant getLivreeLe();
+        Instant getPromesseLivraison();
+        Double getLatitude();
+        Double getLongitude();
+    }
+
+    /** Commandes creees depuis une date, d'un commerce rattache a une zone, sans charger d'entite. */
+    @org.springframework.data.jpa.repository.Query("select c.id as id, c.dateCreation as dateCreation, p.id as partenaireId, "
+            + "z.id as zoneId, c.client.id as clientId, c.statut as statut, c.motifRefus as motifRefus, c.livreeLe as livreeLe, "
+            + "c.promesseLivraison as promesseLivraison, c.latitude as latitude, c.longitude as longitude "
+            + "from Livraison c join c.partenaire p join p.zone z where c.dateCreation >= :depuis order by c.dateCreation asc, c.id asc")
+    List<ResumeCommande> resumesDepuis(Instant depuis);
+
     List<Livraison> findAllByModePaiement(com.fleetpulse.livraison.Model.enums.ModePaiement mode);
     Optional<Livraison> findByCleIdempotence(String cleIdempotence);
     long countByClientIdAndStatutIn(Long id, java.util.Collection<com.fleetpulse.livraison.Model.enums.StatutLivraison> statuts);
