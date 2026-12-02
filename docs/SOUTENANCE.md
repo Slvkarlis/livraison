@@ -28,10 +28,21 @@ avant** (§3), **le parcours de test fonctionnel complet** (§4), **les question
 Répartition conseillée : une personne présente (1–6, 8–12), une autre pilote la démonstration (7), une troisième
 tient les téléphones. Répéter **deux fois en entier** avec chronomètre.
 
-### Chiffres à avoir en tête (à vérifier après l’entraînement réel des notebooks)
+### Chiffres à avoir en tête (notebooks exécutés le 02/12/2026, scikit-learn 1.9.1, données simulées)
 
 | Modèle | Référence | Modèle | Comment le dire |
 |---|---|---|---|
+| ETA totale (erreur moyenne, 1 577 commandes de contrôle) | règle actuelle 7,40 min | **3,59 min** ; trajet 6,69 → 2,41 min | « deux fois moins d’erreur, surtout sur le trajet » |
+| Promesse client | marge fixe +15 % | marge calibrée de 3,7 min en moyenne, tenue **78,9 %** des fois (objectif 80 %) | « une promesse qu’on tient 8 fois sur 10, mesurée » |
+| Demande (erreur par zone et par jour, 14 jours de contrôle) | moyenne habituelle 20,3 % | **18,1 %** | — |
+| Demande, backtest 8 semaines | 21,5 % (jours fériés ou de pluie : 23,5 %) | **20,5 %** (jours fériés ou de pluie : **21,4 %**) | « le gain est là où ça compte : les jours atypiques » |
+| Fourchette de demande | — | couvre 89,4 % des créneaux (prudente : visé 80 %) | « on préfère un renfort de trop qu’une commande en retard » |
+| Prospection (208 prospects à l’issue connue) | règle AUC 0,61 · hasard 0,50 | **AUC 0,726** ; précision top-10 égale à la règle (0,6) | « il classe mieux l’ensemble ; sur les 10 premiers, pas encore mieux que la règle » |
+
+À dire aussi : les 454 commerces à démarcher viennent d’OpenStreetMap (licence ODbL) ; toutes ces mesures sont faites sur
+l’**historique simulé**, ce qui prouve la chaîne et la méthode, pas la performance en production.
+
+---|---|---|---|
 | ETA (minutes d’erreur) | règle actuelle ≈ 7,4 | ≈ 3,6 ; promesse tenue ≈ 80 % | « deux fois moins d’erreur, et une promesse calibrée » |
 | Demande (erreur par zone et par jour) | moyenne habituelle ≈ 21 % | ≈ 20 %, ≈ 18 % les jours fériés/de pluie | « le gain est là où ça compte : les jours atypiques » |
 | Prospection (AUC) | règle ≈ 0,61–0,63 | ≈ 0,69–0,73 | « il classe mieux les commerces à démarcher en premier » |
