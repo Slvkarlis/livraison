@@ -12,7 +12,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +45,15 @@ public class PrevisionService {
     static final int HISTORIQUE_IA_JOURS = 91;
     /** Fourchette de repli (sans IA) : +/- 1,28 ecart-type d'un comptage de Poisson, soit ~80 %. */
     static final double Z_80 = 1.2816;
+
+    /**
+     * Previsions recentes par jour. L'ecran Previsions demande en meme temps les previsions et les alertes : le meme
+     * calcul (un appel au service d'IA de ~1,5 s) etait fait deux fois en parallele et depassait le delai du client web.
+     * Les appels simultanes attendent le meme calcul. Duree de vie : celle du cache BI (0 en test : pas de cache).
+     */
+    @Value("${app.cache.bi.ttl-secondes:60}") private long cacheSecondes;
+    private record EnCache(Instant le, CompletableFuture<List<Prevision>> previsions) { }
+    private final Map<LocalDate, EnCache> cache = new ConcurrentHashMap<>();
 
     /** Ligne du jeu de demande : une zone, une date, une heure. */
     public record LigneDemande(Long zoneId, String date, int heure, int jourSemaine, boolean ferie, int partenairesOuverts, int commandes,
@@ -84,6 +96,25 @@ public class PrevisionService {
      */
     @Transactional(readOnly = true)
     public List<Prevision> prevoir(LocalDate jour) {
+        if (cacheSecondes <= 0) return calculer(jour);
+        Instant maintenant = Instant.now();
+        CompletableFuture<List<Prevision>> nouveau = new CompletableFuture<>();
+        EnCache entree = cache.compute(jour, (k, v) -> v != null && v.le().plusSeconds(cacheSecondes).isAfter(maintenant)
+                && !v.previsions().isCompletedExceptionally() ? v : new EnCache(maintenant, nouveau));
+        if (entree.previsions() == nouveau) {
+            try {
+                nouveau.complete(calculer(jour));
+            } catch (RuntimeException e) {
+                nouveau.completeExceptionally(e);
+                cache.remove(jour, entree);
+                throw e;
+            }
+        }
+        cache.entrySet().removeIf(x -> x.getValue().le().plusSeconds(cacheSecondes).isBefore(maintenant));
+        return entree.previsions().join();
+    }
+
+    private List<Prevision> calculer(LocalDate jour) {
         List<Zone> toutes = zones.findAllByOrderByIdAsc();
         boolean ferie = JoursFeries.estFerie(jour);
         double pluie = meteo.pluieMm(jour);
