@@ -21,9 +21,10 @@ const etiquette = {
 test('L’étiquette contient le QR, le code de collecte, le client et la commande', () => {
   const html = etiquetteHtml(etiquette, '<svg id="qr"></svg>');
   assert.match(html, /<svg id="qr"><\/svg>/);
-  assert.match(html, /K7Q2MX/);
-  assert.match(html, /Amina · 2 articles/);
-  assert.match(html, /Commande FP-E333B76A-B90/);
+  assert.match(html, /K7Q 2MX/); // code de collecte imprimé en deux blocs de 3 pour la lisibilité
+  assert.match(html, /class="client">Amina</);
+  assert.match(html, /class="articles">2 articles</);
+  assert.match(html, /class="ref">FP-E333B76A-B90</);
   assert.match(html, /Chez Amira/);
 });
 test('Le texte libre est échappé avant impression', () => {
