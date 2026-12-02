@@ -452,6 +452,7 @@ def simuler(fin, nb_jours, par_jour, graine):
     while n < 6 and sum((cash_karim[j] for j in travailles[-n:]), argent(0)) < SEUIL_CASH * 1.1:
         n += 1
     jours_karim = travailles[-n:]
+    dernier_lundi = max(j for j in jours if j.isoweekday() == 1)
     for jour in jours:
         for k in coursiers:
             if k["repos"] == jour.isoweekday():
@@ -461,7 +462,8 @@ def simuler(fin, nb_jours, par_jour, graine):
             if jour == fin and k is not karim and cash_dernier_jour[k["id"]] < 450 and r.random() < 0.75:
                 continue                                    # photo prise en fin de journee : certains n'ont pas encore depose
             evenements.append((utc(jour, 23, r.randint(30, 55), r.randint(0, 59)), "depot", k))
-        if jour.isoweekday() == 1 and jour > jours[0] + timedelta(days=6):
+        # La derniere semaine terminee reste a cloturer : le closing se valide pendant la demonstration
+        if jour.isoweekday() == 1 and jour > jours[0] + timedelta(days=6) and jour != dernier_lundi:
             evenements.append((utc(jour, 10, r.randint(0, 25)), "closing", jour - timedelta(days=7)))
     evenements.sort(key=lambda e: e[0])
     for quand, type_, objet in evenements:

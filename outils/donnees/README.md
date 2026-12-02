@@ -9,7 +9,7 @@
 - **120 jours, environ 70 commandes par jour** (≈ 8 500 commandes) : pics de midi et du soir, week-end plus chargé.
 - **Jours fériés tunisiens** (13 août, Mouled, 15 octobre) : +30 à 45 % de commandes. **Épisodes de pluie** (septembre à décembre) : jusqu'à +45 % de commandes le soir et des trajets jusqu'à 35 % plus lents.
 - Toute la chaîne de la plateforme : refus et annulations, lots de 2 ou 3 collectes, échecs de livraison et décisions, encaissement, **dépôts de cash**, **closings hebdomadaires**, notes, prospects.
-- **Situation au dernier jour** : Karim Bouaziz n'a pas déposé son cash depuis 3 jours (au-dessus du seuil d'alerte de 500 DT) ; quelques coursiers n'ont pas encore fait leur dépôt du jour ; la semaine en cours n'est pas clôturée.
+- **Situation au dernier jour** : Karim Bouaziz n'a pas déposé son cash depuis 3 jours (au-dessus du seuil d'alerte de 500 DT) ; quelques coursiers n'ont pas encore fait leur dépôt du jour ; la semaine en cours n'est pas clôturée, ni la dernière semaine terminée (closing à valider pendant la démonstration).
 
 `resume.json` donne les chiffres exacts (commandes, ventes, commissions, jours de pluie…).
 
