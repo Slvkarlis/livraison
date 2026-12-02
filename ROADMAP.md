@@ -6,7 +6,20 @@
 
 ---
 
-## 0. Current state (session 2026-11-27)
+## 0. Current state (session 2026-12-02)
+
+**Session 2026-12-02 — soutenance (branche `soutenance-finale`, 7 commits) :**
+- [x] Étape 0 : secret JWT hors du dépôt, jeton d'accès de 15 min, limite des tentatives de connexion ([docs/SECURITE.md](docs/SECURITE.md)).
+- [x] Étape 1 : IA intégrée — modèles des notebooks (`ia/notebooks/`), marge de promesse calibrée, fourchettes de demande, pluie Open-Meteo, jours fériés, import OSM.
+- [x] Étape 2 : BI Finance aux graphiques validés + endpoint des séries ; journal météo.
+- [x] Étape 3 : Redis facultatif (GEO, cache BI, limiteur) et `docker-compose.yml` ([docs/REDIS.md](docs/REDIS.md), [docs/DOCKER.md](docs/DOCKER.md)).
+- [x] Étape 4 : coursier — GPS en arrière-plan, file hors ligne ([docs/MOBILE_LIVREUR.md](docs/MOBILE_LIVREUR.md)).
+- [x] Étape 5 : passe de design (formats français, semaines ← →, ⓘ, ventes partenaire).
+- [x] Étape 6 : documentation et [docs/SOUTENANCE.md](docs/SOUTENANCE.md) (plan, démo, liste de contrôle).
+- [ ] **À lancer par l'équipe** : `mvn test`, `npm install` + typecheck/lint mobile, `npm run build` web, `npm test -w @fleetpulse/shared`, entraînement des notebooks, seed sur base neuve, répétition de la démo.
+- Reporté : Flyway, intégration continue, recherche du catalogue en SQL.
+
+## Previous state (session 2026-11-27)
 
 **Session 2026-11-27 — Sprint 9, livraison de quartier (branche `sprint-9-quartier`) :**
 - [x] Évolution du panier : livraison privée par défaut ; consentement explicite de chaque client pour QUARTIER, mode lié au devis et à l'idempotence, lots privés individuels.

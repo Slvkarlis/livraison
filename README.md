@@ -1,5 +1,18 @@
 # FleetPulse — Livraison
 
+> **Soutenance** : plan de présentation, scénario de démonstration et liste de contrôle complète dans
+> [docs/SOUTENANCE.md](docs/SOUTENANCE.md). Démarrage rapide : `docker compose up -d` (MySQL, Redis, IA) puis
+> `demarrer-tout.bat`.
+
+| Sujet | Document |
+|---|---|
+| Docker (MySQL, Redis, service d'IA) | [docs/DOCKER.md](docs/DOCKER.md) |
+| Redis : où, comment, pourquoi | [docs/REDIS.md](docs/REDIS.md) |
+| Sécurité (secrets, jetons, limiteur) | [docs/SECURITE.md](docs/SECURITE.md) |
+| IA : service, contrats, notebooks | [ia/README.md](ia/README.md), [ia/CONTRATS.md](ia/CONTRATS.md), [ia/notebooks/](ia/notebooks/README.md) |
+| Données simulées (120 jours) | [outils/donnees/README.md](outils/donnees/README.md) |
+| Application coursier : GPS en arrière-plan, hors ligne | [docs/MOBILE_LIVREUR.md](docs/MOBILE_LIVREUR.md) |
+
 Le [rapport Sprint 9 — Livraison de quartier](docs/SPRINT9.md) décrit les groupes,
 les remises, les nouveaux écrans, la démo et les résultats des simulations.
 
@@ -22,17 +35,19 @@ Prérequis : **Java 25** dans `JAVA_HOME` et **MySQL 8+** (MySQL 5.7 n'est pas s
 utilisent `SELECT … FOR UPDATE OF`). Le rapport [Sprint 1](docs/SPRINT1.md) décrit les écrans,
 les contrats API, les vérifications et les limites.
 
-MySQL 8 avec Docker (port `3307` pour ne pas gêner un MySQL local sur `3306`) :
+MySQL 8, Redis et le service d'IA avec Docker Compose (MySQL sur le port `3307` pour ne pas gêner un MySQL local
+sur `3306`, mot de passe root `fleetpulse`) — le backend, lui, reste hors Docker :
 
 ```bash
-docker run -d --name livraison-mysql -p 3307:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=livraison -v livraison-mysql-data:/var/lib/mysql --restart unless-stopped mysql:8.4
+docker compose up -d          # voir docs/DOCKER.md
 ```
 
 Puis, dans PowerShell (démo : données Sprint 2, codes OTP dans les logs, apercu web autorisé) :
 
 ```powershell
 $env:SPRING_DATASOURCE_URL="jdbc:mysql://localhost:3307/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
-$env:SPRING_DATASOURCE_USERNAME="root"; $env:SPRING_DATASOURCE_PASSWORD="root"
+$env:SPRING_DATASOURCE_USERNAME="root"; $env:SPRING_DATASOURCE_PASSWORD="fleetpulse"
+$env:APP_REDIS_ACTIF="true"; $env:APP_IA_URL="http://localhost:8090"   # facultatifs : sans eux, repli memoire/MySQL et regles Java
 $env:APP_JWT_SECRET="<au moins 32 caracteres aleatoires>"   # obligatoire, voir docs/SECURITE.md
 $env:SPRING_PROFILES_ACTIVE="demo"; $env:APP_DEMO_ENABLED="true"; $env:SPRINT2_DONNEES_DEMO="true"
 $env:CORS_ORIGINES="http://localhost:8081,http://localhost:8082"

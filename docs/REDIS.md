@@ -86,8 +86,8 @@ tendances journalières (règle écrite en bas de la page BI Finance). Les tests
 - **Disjoncteur** : après un échec, Redis n’est plus sollicité pendant 30 s. Sans cela, chaque requête attendrait
   le délai de connexion (500 ms) avant de basculer.
 - **Délais courts** : `spring.data.redis.timeout=500ms`, `connect-timeout=500ms`.
-- **Santé** : `management.health.redis.enabled=false` — un Redis absent ne rend pas `/actuator/health` « DOWN »,
-  puisque l’application a un repli. L’état réel est donné par `GET /api/admin/infra` :
+- **Santé** : `management.health.redis.enabled=false` — un Redis absent ne rend pas l’état de santé Spring « DOWN »,
+  puisque l’application a un repli. L’état réel est donné par `GET /api/admin/infra` (responsable connecté) :
   `ACTIF`, `REPLI` (ne répond pas, avec la cause) ou `DESACTIVE`.
 - **MySQL reste la source de vérité** : la position est écrite dans MySQL **avant** Redis ; perdre Redis ne perd rien.
 

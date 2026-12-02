@@ -7,6 +7,24 @@ How each sprint is planned, run and documented: [`SPRINT_PLAN.md`](SPRINT_PLAN.m
 
 Legend: ✅ done · 🟡 partial (see note) · ⬜ not started · ➖ descoped · 🧪 verified by automated tests · 📱 not yet verified on a device
 
+## Branche `soutenance-finale` (2026-12-02) — dernière ligne droite
+
+Six étapes, un commit chacune (détail : `git log soutenance-finale`). Le code Java a été écrit sans accès à Maven
+Central : **`mvn test` reste à lancer** (voir la liste de contrôle de [SOUTENANCE.md](SOUTENANCE.md)).
+
+| Étape | Contenu | Tests |
+|---|---|---|
+| 0 · Sécurité | Secret JWT hors du dépôt (`APP_JWT_SECRET`), jeton d'accès 15 min, limite de tentatives de connexion (429) | `LimiteurConnexionTest` |
+| 1 · IA intégrée | Modèles joblib des notebooks, marge de promesse calibrée, prévision avec fourchette à 80 %, pluie (Open-Meteo), jours fériés, `partenairesOuverts` (fin de la fuite `partenairesActifs`), import OSM dans Prospection | Python 28 (3 ignorés sans FastAPI) ; `MeteoServiceTest`, `JoursFeriesTest`, `PrevisionCalculsTest`, `ServiceIaTest`… |
+| 2 · BI Finance | `GET /api/admin/finance/bi/graphes` + page aux graphiques validés (SVG maison) ; journal `meteo_jour` | `Sprint6BiTest`, captures `web-responsable/screenshots/bi-finance-v2/` |
+| 3 · Redis + Docker | Positions GEO, cache BI 60 s, limiteur partagé, repli systématique ; `docker-compose.yml` (MySQL, Redis, IA) | `RedisFleetPulseTest`, `CacheBiEtPositionsTest` ; doc [REDIS.md](REDIS.md) |
+| 4 · Mobile coursier | GPS en arrière-plan (build de développement), file hors ligne des scans/remises sans double envoi | `node --test` 6 cas, `EspaceLivreurServiceTest` |
+| 5 · Design | Formats français, sélecteur de semaine ← →, ⓘ, titres collés aux tableaux, graphique des ventes partenaire | `Sprint6BiTest` (série ventes) |
+| 6 · Documentation | Ce fichier, README, ROADMAP, [SOUTENANCE.md](SOUTENANCE.md) | — |
+
+**Données** : toutes les données de démonstration et les métriques des modèles viennent d'un **historique simulé de
+120 jours** (`outils/donnees/`), jamais présenté comme un pilote réel.
+
 ## Decisions
 
 | Date | Decision | Impact |
@@ -17,6 +35,10 @@ Legend: ✅ done · 🟡 partial (see note) · ⬜ not started · ➖ descoped �
 | 2026-11-03 | **The 2-minute order expiry is not needed.** | US-2B3 is descoped. Acceptance criterion 1 is reduced to "client can place a COD order". |
 | 2026-11-03 | **Security findings are handled last**, after the functional sprints. | Tracked in `ASSESSMENT.md` §4.1. Not part of the next sprint. |
 | 2026-11-04 | **Product options (US-202) are not implemented for now.** | US-202 is accepted as products + prices + availability. |
+| 2026-12-02 | **Redis facultatif, avec repli.** | MySQL reste la source de vérité ; Redis sert aux positions GEO, au cache BI et au limiteur ([REDIS.md](REDIS.md)). |
+| 2026-12-02 | **Pas de backend dans Docker.** | Docker Compose ne lance que MySQL, Redis et le service d'IA ; le backend se lance avec `demarrer-tout.bat`. |
+| 2026-12-02 | **Données de démonstration simulées.** | 120 jours générés (`outils/donnees/`), présentés comme tels à la soutenance. |
+| 2026-12-02 | **Reportés après la soutenance :** Flyway, intégration continue, recherche du catalogue en SQL. | `ddl-auto=update` conservé. |
 
 ## Overview
 
@@ -50,7 +72,7 @@ _2026-11-03 baseline on `corrections`: 53/53 backend, 32/32 Node; client app ope
 | ID | User story | Pts | Status | Notes / evidence |
 |---|---|---|---|---|
 | US-101 | Client signup with phone + OTP | 5 | ✅ 🧪 📱 | `AuthService`, `InscriptionOtp` (shared). No real SMS provider: codes only in the server log (demo mode). |
-| US-102 | Secure login/logout, access + refresh token | 3 | ✅ 🧪 | Refresh rotation + reuse detection, logout revokes. **Gap:** no login rate limiting / lockout. Access token lasts 24 h. |
+| US-102 | Secure login/logout, access + refresh token | 3 | ✅ 🧪 | Refresh rotation + reuse detection, logout revokes. Login rate limiting (5 per account, 30 per IP / 15 min, Redis or memory) and 15-minute access token since 2026-12-02 (`docs/SECURITE.md`). |
 | US-103 | Roles CLIENT / PARTENAIRE / LIVREUR / ADMIN + sub-roles OPERATIONS / FINANCE | 8 | ✅ 🧪 | `UtilisateurDetailsService` authorities, route guards on web and mobile. |
 | US-104 | Merchant submits their application | 5 | ✅ 🧪 | Partner application in the **client** app. Text fields only, no document upload. |
 | US-105 | Responsable validates / refuses (reason) / asks for more on partner files | 5 | ✅ 🧪 | Web `/dossiers`. |
