@@ -44,3 +44,7 @@ docs/SPRINT3_PLAN.md
 # Journaux de plantage JVM (extension Java de VS Code)
 hs_err_pid*.log
 replay_pid*.log
+
+### Secrets locaux (APP_JWT_SECRET...) : jamais dans le depot ###
+.secrets/
+.env

@@ -33,6 +33,7 @@ Puis, dans PowerShell (démo : données Sprint 2, codes OTP dans les logs, aperc
 ```powershell
 $env:SPRING_DATASOURCE_URL="jdbc:mysql://localhost:3307/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
 $env:SPRING_DATASOURCE_USERNAME="root"; $env:SPRING_DATASOURCE_PASSWORD="root"
+$env:APP_JWT_SECRET="<au moins 32 caracteres aleatoires>"   # obligatoire, voir docs/SECURITE.md
 $env:SPRING_PROFILES_ACTIVE="demo"; $env:APP_DEMO_ENABLED="true"; $env:SPRINT2_DONNEES_DEMO="true"
 $env:CORS_ORIGINES="http://localhost:8081,http://localhost:8082"
 cd backend
@@ -47,7 +48,7 @@ sans couverture est refusée. Le paiement se fait **uniquement à la livraison (
 
 Le [rapport Sprint 3](docs/SPRINT3.md) couvre le suivi GPS du livreur, la carte et l’heure d’arrivée côté client,
 les notifications, la remise par QR dynamique ou code SMS avec confirmation du montant encaissé, et les interventions
-du responsable. Variables utiles : `APP_REMISE_SECRET` (clé des QR de remise, par défaut le secret JWT),
+du responsable. Variables utiles : `APP_JWT_SECRET` (obligatoire, jamais dans le dépôt), `APP_REMISE_SECRET` (clé des QR de remise, par défaut le secret JWT),
 `APP_PUSH_EXPO_ACTIF` / `APP_PUSH_EXPO_JETON` (push Expo, désactivé par défaut : notifications visibles dans l’application).
 
 ### Tester les API avec Swagger

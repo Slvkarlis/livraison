@@ -9,7 +9,9 @@ REM  Usage :  demarrer-tout.bat          arrete puis relance tout
 REM           demarrer-tout.bat stop     arrete tout
 REM
 REM  Variables surchargeables avant l'appel (set NOM=valeur) :
-REM    DB_URL, DB_USER, DB_PASSWORD, JAVA25_HOME, BACKEND_XMX
+REM    DB_URL, DB_USER, DB_PASSWORD, JAVA25_HOME, BACKEND_XMX, APP_JWT_SECRET,
+REM    SPRINT2_DONNEES_DEMO (mettre false avec la base simulee, outils/donnees)
+REM  Secret JWT : genere une seule fois dans .secrets\jwt.txt (ignore par git).
 REM ============================================================================
 
 set "ROOT=%~dp0"
@@ -109,7 +111,8 @@ set "SPRING_DATASOURCE_USERNAME=%DB_USER%"
 set "SPRING_DATASOURCE_PASSWORD=%DB_PASSWORD%"
 set "SPRING_PROFILES_ACTIVE=demo"
 set "APP_DEMO_ENABLED=true"
-set "SPRINT2_DONNEES_DEMO=true"
+if not defined SPRINT2_DONNEES_DEMO set "SPRINT2_DONNEES_DEMO=true"
+call :secret_jwt || exit /b 1
 set "CORS_ORIGINES=http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://localhost:8082,http://localhost:8084"
 cd /d "%ROOT%\backend"
 set "MVN=mvn"
@@ -176,4 +179,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "   if ($parent -and $parent.Name -in 'java.exe','node.exe') { & taskkill.exe /f /t /pid $parent.ProcessId 2>$null | Out-Null } } }"
 REM laisse aux ports le temps de se liberer
 timeout /t 2 /nobreak >nul
+exit /b 0
+
+REM ============================================================================
+REM  Secret JWT : variable APP_JWT_SECRET, sinon .secrets\jwt.txt (cree au premier lancement)
+:secret_jwt
+if defined APP_JWT_SECRET exit /b 0
+if not exist "%ROOT%\.secrets" mkdir "%ROOT%\.secrets"
+if not exist "%ROOT%\.secrets\jwt.txt" powershell -NoProfile -Command "$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b) | Set-Content -NoNewline -Encoding ascii '%ROOT%\.secrets\jwt.txt'"
+set /p APP_JWT_SECRET=<"%ROOT%\.secrets\jwt.txt"
+if not defined APP_JWT_SECRET (
+    echo [X] Secret JWT introuvable : definissez APP_JWT_SECRET ^(32 caracteres minimum^).
+    exit /b 1
+)
 exit /b 0

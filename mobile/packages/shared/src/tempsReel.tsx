@@ -58,8 +58,12 @@ export function TempsReelProvider({ actif, children }: { actif: boolean; childre
       // React Native : recommandation stompjs (trames binaires, NUL final parfois absent en reception)
       forceBinaryWSFrames: natif,
       appendMissingNULLonIncoming: natif,
-      // Jeton relu a chaque (re)connexion : il a pu etre renouvele par l'API entre-temps
-      beforeConnect: (c) => { c.connectHeaders = { Authorization: `Bearer ${http.getJetons()?.token ?? ''}` }; },
+      // Jeton relu a chaque (re)connexion. Le jeton d'acces dure 15 min : un appel leger a /api/me le renouvelle
+      // d'abord s'il a expire (le client HTTP utilise alors le jeton de rafraichissement).
+      beforeConnect: async (c) => {
+        try { await http.request('GET', '/api/me'); } catch { /* hors ligne ou session close : la connexion echouera puis reessaiera */ }
+        c.connectHeaders = { Authorization: `Bearer ${http.getJetons()?.token ?? ''}` };
+      },
       onConnect: () => {
         setConnecte(true);
         client.subscribe(FILE_COMMANDES, (message) => {

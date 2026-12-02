@@ -39,8 +39,8 @@ public class AuthController {
 
     // US-01 / US-102 : email ou telephone + mot de passe
     @PostMapping("/login")
-    public LoginResponse login(@RequestBody LoginRequest request) {
-        return authService.login(request);
+    public LoginResponse login(@RequestBody LoginRequest request, jakarta.servlet.http.HttpServletRequest http) {
+        return authService.login(request, http.getRemoteAddr());
     }
 
     // US-102

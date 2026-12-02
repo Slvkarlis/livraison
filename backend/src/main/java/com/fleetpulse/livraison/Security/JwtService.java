@@ -26,6 +26,9 @@ public class JwtService {
 
     @PostConstruct
     void init() {
+        if (secret == null || secret.isBlank() || secret.getBytes(StandardCharsets.UTF_8).length < 32)
+            throw new IllegalStateException("APP_JWT_SECRET manquant ou trop court (32 caractères minimum). "
+                    + "Définissez la variable d'environnement avant de démarrer (voir docs/SECURITE.md).");
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 

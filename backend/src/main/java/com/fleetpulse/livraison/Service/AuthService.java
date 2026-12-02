@@ -62,14 +62,29 @@ public class AuthService {
     private AuditService auditService;
     @Autowired
     private NotificationSender notificationSender;
+    @Autowired
+    private com.fleetpulse.livraison.Security.LimiteurConnexion limiteur;
     @Value("${app.jwt.expiration-ms}")
     private long expirationMs;
 
     // US-102 : connexion par email ou telephone
     public LoginResponse login(LoginRequest request) {
+        return login(request, null);
+    }
+
+    /** Connexion avec limite des tentatives par identifiant et par adresse IP (docs/SECURITE.md). */
+    public LoginResponse login(LoginRequest request, String ip) {
         if (request == null || request.email() == null) throw new BadCredentialsException("Identifiants manquants");
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email().trim(), request.motDePasse()));
+        String identifiant = request.email().trim();
+        limiteur.verifier(identifiant, ip);
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(identifiant, request.motDePasse()));
+        } catch (BadCredentialsException e) {
+            limiteur.echec(identifiant, ip);
+            throw e;
+        }
+        limiteur.succes(identifiant);
         return ouvrirSession(authentication.getName());
     }
 
