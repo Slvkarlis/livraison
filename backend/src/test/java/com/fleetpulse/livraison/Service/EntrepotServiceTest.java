@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class EntrepotServiceTest {
     @Mock EvenementEntrepotRepository evenements; @Mock LivraisonRepository commandes;
     @Mock PositionLivreurRepository positions; @Mock ZoneRepository zones;
+    @Mock MeteoService meteo;
     @InjectMocks EntrepotService service;
     final Instant accepte = Instant.parse("2026-11-17T11:00:00Z");
 
@@ -72,6 +73,7 @@ class EntrepotServiceTest {
         assertEquals(3.0, e.attenteCollecteMin());
         assertEquals(12.0, e.trajetReelMin());
         assertEquals(1, e.tailleLot());
+        assertEquals(0.0, e.pluieMm(), "pluie inconnue : 0");
         assertTrue(e.distanceKm() > 1 && e.distanceKm() < 2);
         c.setPartenaire(null);
         assertTrue(service.jeuEta(null).isEmpty(), "sans commerce, la commande n'est pas exploitable");
