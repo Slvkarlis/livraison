@@ -14,10 +14,12 @@ import org.junit.jupiter.api.Test;
 class ServiceIaTest {
     HttpServer serveur;
     final AtomicReference<String> recu = new AtomicReference<>();
+    final AtomicReference<String> montee = new AtomicReference<>();
 
     String demarrer(int statut, String reponse) throws Exception {
         serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         serveur.createContext("/", echange -> {
+            montee.set(echange.getRequestHeaders().getFirst("Upgrade"));
             recu.set(echange.getRequestURI().getPath() + " " + new String(echange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] corps = reponse.getBytes(StandardCharsets.UTF_8);
             echange.sendResponseHeaders(statut, corps.length);
@@ -45,6 +47,7 @@ class ServiceIaTest {
         assertEquals("gbr", p.modele());
         assertTrue(recu.get().startsWith("/v1/eta "));
         assertTrue(recu.get().contains("\"preparationAnnonceeMin\":10"));
+        assertNull(montee.get(), "pas de montee HTTP/2 (h2c) : uvicorn la refuse et perd le corps du POST");
     }
 
     @Test void reponseIncoherenteOuErreurDonnentLeModeDegrade() throws Exception {

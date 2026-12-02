@@ -32,7 +32,9 @@ public class ServiceIa {
     public ServiceIa(@Value("${app.ia.url:}") String url, @Value("${app.ia.delai-ms:800}") long delaiMs) {
         this.url = url == null ? "" : url.trim().replaceAll("/+$", "");
         this.delai = Duration.ofMillis(Math.max(100, delaiMs));
-        this.http = HttpClient.newBuilder().connectTimeout(delai).build();
+        // HTTP/1.1 : en http:// clair, le client Java tente sinon une montee en HTTP/2 (en-tete Upgrade: h2c) que
+        // uvicorn refuse ; le corps du POST est alors perdu et le service repond 422 (regles appliquees a tort).
+        this.http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(delai).build();
     }
 
     public boolean actif() { return !url.isEmpty(); }
