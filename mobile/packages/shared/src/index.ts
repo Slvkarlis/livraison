@@ -25,3 +25,4 @@ export * from './mouvement';
 export * from './ville3d';
 export * from './glisser';
 export * from './itineraireRoutier';
+export * from './fileHorsLigne';

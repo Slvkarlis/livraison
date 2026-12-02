@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { C, F } from '../../theme';
+import { envoyerOuGarder, useActionsEnAttente } from '../horsLigne';
 import { BoutonAction, CarteBlanche } from '../uiLivreur';
 import { ScannerQr } from './ScannerQr';
 
@@ -41,6 +42,7 @@ export function PanneauRemise({
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const enAttente = useActionsEnAttente(mission.id).some((a) => a.type === 'remise');
 
   const encaisse = sansEspeces ? 0 : modeAutreMontant ? lireMontant(montantSaisi) : attendu;
   const ecart = encaisse == null ? 0 : ecartEncaissement(encaisse, attendu);
@@ -53,12 +55,33 @@ export function PanneauRemise({
     setEnvoi(true);
     setErreur(null);
     try {
-      onLivree(await api.validerRemise(mission.id, encaisse, ecart === 0 ? null : motif.trim(), preuve));
+      const motifEcart = ecart === 0 ? null : motif.trim();
+      // Sans réseau : la remise est gardée et rejouée (sans double encaissement : le serveur ignore un rejeu)
+      const resultat = await envoyerOuGarder('remise', mission.id, { montantEncaisse: encaisse, motifEcart, preuve },
+        () => api.validerRemise(mission.id, encaisse, motifEcart, preuve));
+      if (resultat !== 'en-attente') onLivree(resultat);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : 'Remise impossible.');
     } finally {
       setEnvoi(false);
     }
+  }
+
+  if (enAttente) {
+    return (
+      <CarteBlanche style={styles.carte}>
+        <View style={styles.attente} accessibilityRole="alert">
+          <Ionicons name="cloud-offline-outline" size={20} color={C.ambreFonce} />
+          <View style={styles.flex}>
+            <Text style={styles.attenteTitre}>Remise enregistrée sans réseau</Text>
+            <Text style={styles.attenteTexte}>
+              Elle sera envoyée automatiquement dès le retour de la connexion. Un QR client expire en 2 minutes : sans réseau,
+              préférez le code à 6 chiffres du client. En cas de refus, un message s’affichera.
+            </Text>
+          </View>
+        </View>
+      </CarteBlanche>
+    );
   }
 
   return (
@@ -226,6 +249,9 @@ export function PanneauRemise({
 }
 
 const styles = StyleSheet.create({
+  attente: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 14, backgroundColor: C.ambreClair },
+  attenteTitre: { fontFamily: F.fort, fontWeight: '800', fontSize: 15, color: C.encre },
+  attenteTexte: { fontSize: 13.5, color: C.encre, lineHeight: 19, marginTop: 2 },
   carte: {
     gap: 14,
   },

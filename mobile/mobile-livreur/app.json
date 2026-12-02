@@ -27,7 +27,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "FleetPulse Livreur vérifie que vous êtes dans l'une de vos zones avant de vous déclarer disponible."
+          "locationWhenInUsePermission": "FleetPulse Livreur vérifie que vous êtes dans l'une de vos zones avant de vous déclarer disponible.",
+          "locationAlwaysAndWhenInUsePermission": "Pendant une livraison, FleetPulse Livreur transmet votre position au client, même téléphone en poche. Le suivi s'arrête à la fin de vos missions.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       [

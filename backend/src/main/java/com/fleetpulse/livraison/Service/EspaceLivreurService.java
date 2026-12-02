@@ -81,12 +81,15 @@ public class EspaceLivreurService {
 
     /**
      * US-2B9 : le coursier confirme la prise en charge en scannant le QR du colis (ou en saisissant son code).
-     * Rejouer la meme collecte (reseau instable) renvoie la mission sans rien changer.
+     * Rejouer la meme collecte (reseau instable, file hors ligne de l'application) renvoie la mission sans rien changer,
+     * y compris si elle a avance depuis (en route, a proximite, livree) : le rejeu ne doit pas apparaitre comme une erreur.
      */
     public MissionVue confirmerCollecte(String email, Long id, CollecteRequest r) {
         Livreur livreur = livreur(email);
         Livraison commande = mission(livreur, id, true);
-        if (commande.getStatut() == StatutLivraison.RECUPEREE) return MissionVue.from(commande);
+        if (commande.getStatut() == StatutLivraison.RECUPEREE || (commande.getRecupereeLe() != null
+                && (AffectationMissionService.EN_ROUTE_VERS_CLIENT.contains(commande.getStatut()) || commande.getStatut() == StatutLivraison.LIVREE)))
+            return MissionVue.from(commande);
         if (commande.getStatut() != StatutLivraison.AFFECTEE)
             throw MarketplaceException.conflit("Cette commande n'attend plus de collecte.");
 

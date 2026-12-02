@@ -62,7 +62,11 @@ class EspaceLivreurServiceTest {
         assertNotNull(c.getRecupereeLe()); verify(codesRemise).creerEtEnvoyer(c);
         verify(workflow).transition(eq(c), eq(StatutLivraison.RECUPEREE), any(), anyString());
         c.setStatut(StatutLivraison.RECUPEREE); service.confirmerCollecte(email, 8L, new CollecteRequest("K7Q2MX"));
+        // File hors ligne : le rejeu arrive apres que la mission a avance, ce n'est pas une erreur
+        c.setStatut(StatutLivraison.A_PROXIMITE); assertEquals(8L, service.confirmerCollecte(email, 8L, new CollecteRequest("K7Q2MX")).id());
+        c.setStatut(StatutLivraison.LIVREE); assertEquals(8L, service.confirmerCollecte(email, 8L, new CollecteRequest("K7Q2MX")).id());
         verify(codesRemise, times(1)).creerEtEnvoyer(c);
+        verify(workflow, times(1)).transition(any(), any(), any(), anyString());
     }
     @Test void mauvaisCodeOuMauvaisEtatNeDeclenchentPasDeCollecte() {
         compte(); Livraison c = commande(StatutLivraison.AFFECTEE); when(commandes.verrouiller(8L)).thenReturn(Optional.of(c));

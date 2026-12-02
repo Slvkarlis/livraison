@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type React from 'react';
 import { View } from 'react-native';
+import { RejeuHorsLigne } from '../composants/horsLigne';
 import { SuiviPositionProvider } from '../composants/suivi/SuiviPosition';
 import { C, F, theme } from '../theme';
 
@@ -45,6 +46,8 @@ function Navigation() {
             <Stack.Screen name="mission/[id]" options={{ title: 'Mission', headerShown: false }} />
           </Stack.Protected>
         </Stack>
+        {/* Scans et remises faits sans reseau : rejoues au retour de la connexion */}
+        {actif ? <RejeuHorsLigne /> : null}
       </SuiviPositionAvecCompte>
     </TempsReelProvider>
   );

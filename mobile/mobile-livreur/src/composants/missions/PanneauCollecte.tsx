@@ -3,6 +3,7 @@ import { Champ, GlisserPourConfirmer, MessageErreur, Pressionnable, api, type Mi
 import { useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { C, F } from '../../theme';
+import { envoyerOuGarder, useActionsEnAttente } from '../horsLigne';
 import { BoutonAction, CarteBlanche } from '../uiLivreur';
 import { ScannerQr } from './ScannerQr';
 
@@ -21,13 +22,16 @@ export function PanneauCollecte({
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const enAttente = useActionsEnAttente(missionId).some((a) => a.type === 'collecte');
 
   async function confirmer(contenu: string) {
     setScannerOuvert(false);
     setEnvoi(true);
     setErreur(null);
     try {
-      onCollectee(await api.confirmerCollecte(missionId, contenu));
+      // Sans réseau : le scan est gardé sur le téléphone et envoyé au retour de la connexion (horsLigne.tsx)
+      const resultat = await envoyerOuGarder('collecte', missionId, { code: contenu }, () => api.confirmerCollecte(missionId, contenu));
+      if (resultat !== 'en-attente') onCollectee(resultat);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : 'Collecte impossible.');
     } finally {
@@ -50,6 +54,13 @@ export function PanneauCollecte({
       </View>
 
       <MessageErreur message={erreur} />
+
+      {enAttente ? (
+        <View style={styles.attente} accessibilityRole="alert">
+          <Ionicons name="cloud-offline-outline" size={18} color={C.ambreFonce} />
+          <Text style={styles.attenteTexte}>Scan enregistré sans réseau : il sera envoyé automatiquement. Vous pouvez partir vers le client.</Text>
+        </View>
+      ) : null}
 
       <BoutonAction
         titre="Scanner le QR du colis"
@@ -112,6 +123,8 @@ export function PanneauCollecte({
 }
 
 const styles = StyleSheet.create({
+  attente: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderRadius: 14, backgroundColor: C.ambreClair },
+  attenteTexte: { flex: 1, fontSize: 13.5, color: C.encre, lineHeight: 19 },
   carte: {
     gap: 14,
   },

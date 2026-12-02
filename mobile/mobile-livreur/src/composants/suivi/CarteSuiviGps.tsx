@@ -22,7 +22,7 @@ function livraisonASimuler(missions: Mission[]): Mission | undefined {
 // US-301 : bandeau compact d'etat GPS pendant les livraisons (sans encombrer l'ecran de boutons)
 export function CarteSuiviGps() {
   const { demonstration } = useConfiguration();
-  const { actif, missions, dernierEnvoi, erreur, simulation, simuler, arreterSimulation } = useSuiviPosition();
+  const { actif, missions, dernierEnvoi, erreur, simulation, arrierePlan, simuler, arreterSimulation } = useSuiviPosition();
   if (!actif) return null;
   const aSimuler = demonstration ? livraisonASimuler(missions) : undefined;
 
@@ -35,9 +35,8 @@ export function CarteSuiviGps() {
         <Text style={[styles.titre, erreur ? { color: C.erreur } : null]} numberOfLines={1}>
           {erreur
             ? `GPS interrompu · ${erreur}`
-            : dernierEnvoi
-              ? `GPS actif · transmis à ${heureCourte(dernierEnvoi)}`
-              : 'GPS actif · suivi client en direct'}
+            : `${dernierEnvoi ? `GPS actif · transmis à ${heureCourte(dernierEnvoi)}` : 'GPS actif · suivi client en direct'}${
+                demonstration ? '' : arrierePlan ? ' · continue en arrière-plan' : ' · gardez l’application ouverte'}`}
         </Text>
       </View>
       {aSimuler && !simulation ? (

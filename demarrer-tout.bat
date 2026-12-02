@@ -82,7 +82,7 @@ if not exist "%ROOT%\web-responsable\node_modules" (
     echo Installation des dependances web-responsable...
     pushd "%ROOT%\web-responsable" && call npm install && popd
 )
-if not exist "%ROOT%\mobile\node_modules" (
+if not exist "%ROOT%\mobile\node_modules\expo-task-manager" (
     echo Installation des dependances mobile...
     pushd "%ROOT%\mobile" && call npm install && popd
 )
