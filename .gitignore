@@ -52,3 +52,4 @@ replay_pid*.log
 ### Archives de résultats fournies (hors dépôt) ###
 *.zip
 FleetPulse_resultats/
+sauvegarde_demo.sql
