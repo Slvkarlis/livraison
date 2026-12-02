@@ -23,12 +23,14 @@ public class SimulateurLots {
 
     public record Commande(Long id, Long zoneId, Point commerce, Point client) { }
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "ScenarioLots")
     public record Scenario(Point depart, double vitesseKmh, List<Commande> commandes, Map<Long, Set<Long>> voisines) { }
 
     public record Bilan(int tournees, double km, double minutes) { }
 
     public record Combinaison(double rayonKm, int fenetreMin, Bilan lots, double economieKmPct, double economieMinPct) { }
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "ResultatLots")
     public record Resultat(Bilan unitaire, List<Combinaison> combinaisons, Combinaison recommandee) { }
 
     public Resultat simuler(Scenario s) {

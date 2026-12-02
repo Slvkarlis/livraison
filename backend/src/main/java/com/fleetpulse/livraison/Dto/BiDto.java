@@ -14,6 +14,7 @@ public final class BiDto {
             BigDecimal reversementsEffectues, BigDecimal remunerationsEffectuees, long articlesVendus) { }
     public record Attentes(BigDecimal reversements, BigDecimal remunerations) { }
     public record StatutVue(StatutLivraison statut, long commandes) { }
+    @io.swagger.v3.oas.annotations.media.Schema(name = "ZoneBi")
     public record ZoneVue(Long id, String nom, double latitude, double longitude, long commandes, long livrees,
             long commandesActives, long coursiersDisponibles, Double couverturePourcent) { }
     public record OperationsVue(PeriodeBi periode, Instant observeLe, List<StatutVue> statuts, List<ZoneVue> zones,

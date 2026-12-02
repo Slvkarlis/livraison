@@ -8,8 +8,10 @@ import java.util.*;
 /** Simulation déterministe à demandes constantes ; seules les heures des adhérents sont avancées par invitation. */
 public final class SimulationQuartier {
     private SimulationQuartier() { }
+    @io.swagger.v3.oas.annotations.media.Schema(name = "CommandeSimulationQuartier")
     public record Demande(Long id, Long commerceId, Long zoneId, Point commerce, Point client, int creationSecondes,
                           int preparationSecondes, int promesseSecondes, BigDecimal frais) { }
+    @io.swagger.v3.oas.annotations.media.Schema(name = "ScenarioQuartier")
     public record Scenario(Point depart, double vitesseKmh, List<Demande> commandes, double tauxAdhesion,
                            int fenetreSecondes, double rayonMetres) { }
     public record Indicateurs(String mode, int commandes, int tournees, double kmTotaux, BigDecimal coutParCommande,

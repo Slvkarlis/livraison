@@ -14,6 +14,7 @@ public final class ReclamationDto {
     public record OuvertureRequest(Long commandeId, TypeReclamation type, String description, BigDecimal montantDemande) { }
 
     /** montantRembourse 0 = rejet (statut REJETEE, imputation absente). */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "DecisionReclamationRequest")
     public record DecisionRequest(BigDecimal montantRembourse, ImputationLitige imputation, String commentaire) { }
 
     public record ReclamationVue(Long id, Long commandeId, String codeSuivi, TypeReclamation type, String description,

@@ -33,6 +33,7 @@ public final class Itineraire {
     }
 
     /** aBord : pour chaque commande, temps entre sa collecte et sa livraison. */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "ResultatItineraire")
     public record Resultat(List<Etape> etapes, double distanceKm, Duration duree, Map<Long, Duration> aBord) {
         /** Itineraire compact stocke sur le lot : « C:12;C:13;L:12;L:13 ». */
         public String code() { return String.join(";", etapes.stream().map(Etape::code).toList()); }

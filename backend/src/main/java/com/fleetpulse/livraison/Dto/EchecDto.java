@@ -12,6 +12,7 @@ public final class EchecDto {
     public record EchecRequest(MotifEchec motif, String commentaire) { }
 
     /** US-312 : decision du responsable ; commentaire facultatif (300 caracteres max). */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "DecisionEchecRequest")
     public record DecisionRequest(DecisionEchec decision, String commentaire) { }
 
     /** Vue responsable d'un echec : pas de coordonnees ni de telephone client. */
