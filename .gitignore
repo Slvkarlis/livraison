@@ -48,3 +48,7 @@ replay_pid*.log
 ### Secrets locaux (APP_JWT_SECRET...) : jamais dans le depot ###
 .secrets/
 .env
+
+### Archives de résultats fournies (hors dépôt) ###
+*.zip
+FleetPulse_resultats/
