@@ -178,7 +178,7 @@ for /d %%D in ("%ROOT%\.tmp\jdk25\jdk-25*") do (
 )
 if defined JAVA25_HOME exit /b 0
 if defined JAVA_HOME (
-    "%JAVA_HOME%\bin\java.exe" -version 2>&1 | findstr /c:"version \"25" >nul && (set "JAVA25_HOME=%JAVA_HOME%" & exit /b 0)
+    "%JAVA_HOME%\bin\java.exe" -version 2>&1 | findstr /r /c:"version .25" >nul && (set "JAVA25_HOME=%JAVA_HOME%" & exit /b 0)
 )
 echo [X] Java 25 introuvable. Definir JAVA25_HOME vers un JDK 25 puis relancer.
 exit /b 1
