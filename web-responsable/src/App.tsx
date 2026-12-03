@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import Zones from './pages/Zones';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './composants/Layout';
 import Commandes from './pages/Commandes';
 import Connexion from './pages/Connexion';
@@ -23,6 +23,7 @@ import BiOperations from './pages/BiOperations';
 import BiPartenaires from './pages/BiPartenaires';
 import BiCoursiers from './pages/BiCoursiers';
 import MotDePasseOublie from './pages/MotDePasseOublie';
+import Vitrine from './pages/Vitrine';
 import { useSession } from './session';
 import { destination, peutAudit, peutFinance, peutOperations } from './sprint1';
 import { api } from './api';
@@ -36,14 +37,16 @@ export default function App() {
   const { profil, chargement } = useSession();
   const [demo, setDemo] = useState(false);
   const [erreurConfig, setErreurConfig] = useState(false);
+  const { pathname } = useLocation();
   useEffect(() => { api.demo().then(c => setDemo(c.demonstration)).catch(() => setErreurConfig(true)); }, []);
   if (chargement) return <div className="plein-ecran" role="status" aria-label="Chargement de votre session"><span className="spinner" /></div>;
   const refuse = <div className="etat"><h1>Accès refusé</h1><p>Votre rôle ne permet pas d’accéder à cette page.</p><Link to={profil ? destination(profil) : '/connexion'}>Revenir à mon espace</Link></div>;
   return <>
-    {erreurConfig && <div className="bandeau bandeau-flottant" role="alert">Configuration du serveur indisponible. <button onClick={() => { api.demo().then(c => { setDemo(c.demonstration); setErreurConfig(false); }).catch(() => {}); }}>Réessayer</button></div>}
+    {erreurConfig && pathname !== '/' && <div className="bandeau bandeau-flottant" role="alert">Configuration du serveur indisponible. <button onClick={() => { api.demo().then(c => { setDemo(c.demonstration); setErreurConfig(false); }).catch(() => {}); }}>Réessayer</button></div>}
     {!profil ? <>
-      {demo && <div className="bandeau bandeau-connexion" role="status">Mode démonstration — codes disponibles dans les logs backend.</div>}
+      {demo && pathname !== '/' && <div className="bandeau bandeau-connexion" role="status">Mode démonstration — codes disponibles dans les logs backend.</div>}
       <Routes>
+        <Route path="/" element={<Vitrine />} />
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="/acces-refuse" element={refuse} />

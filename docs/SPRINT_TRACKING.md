@@ -299,3 +299,4 @@ Branch `sprint-5`. 🧪* = unit and HTTP tests written, to be run. Report: [`SPR
 | 2026-11-17 | Sprint 4 done on branch `sprint-4` (7 US, 45 pts), report in `SPRINT4.md`; AI service in `ia/`. Test run pending (no Maven access when written). US-208 adjacency closed. |
 | 2026-11-17 | Sprint 5 done on branch `sprint-5` (7 US, 40 pts), report in `SPRINT5.md`. Test run pending. |
 | 2026-12-02 | `soutenance-finale` : tout compilé et testé (backend 463 tests), base simulée rechargée, parcours de soutenance rejoué, anomalies corrigées (voir la section du haut). |
+| 2026-12-03 | Page d'accueil publique `/` avant connexion (`web-responsable/src/pages/Vitrine.tsx`) : service, commerçants, livreurs et recrutement, applications, à propos, contact (mailto) ; chiffres présentés comme simulés. `demarrer-tout.bat` : détection de Java 25 par `JAVA_HOME` corrigée. |

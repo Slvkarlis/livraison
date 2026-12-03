@@ -61,6 +61,7 @@ export default function Connexion() {
             {envoi ? 'Connexion…' : <>Se connecter <span className="fleche" aria-hidden="true">→</span></>}
           </button>
           <p><Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
+          <p className="discret"><Link to="/">← Découvrir FleetPulse</Link></p>
         </form>
       </div>
     </div>
