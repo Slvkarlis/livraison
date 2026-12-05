@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service @RequiredArgsConstructor @Transactional
 public class ProspectionService {
     static final int LOT_MAX = 200;
+    /** Rayon des concurrents proches (ia/CONTRATS.md, notebook de prospection). */
+    static final double RAYON_CONCURRENCE_KM = 0.5;
     static final List<String> SOURCES_ACCEPTEES = List.of("REGISTRE_COMMERCE", "PARTENAIRE_RECOMMANDE", "SAISIE_TERRAIN", "IMPORT_AUTORISE");
 
     private final ProspectRepository prospects;
@@ -137,9 +139,11 @@ public class ProspectionService {
             sommeKm += Distances.km(p.getLatitude(), p.getLongitude(), c.getLatitude(), c.getLongitude());
             n++;
         }
+        // ia/CONTRATS.md : commerces de meme categorie a moins de 500 m (et non toute la zone : avec les commerces
+        // reels d'OpenStreetMap, un restaurant du centre en aurait plus de cent et son score tomberait a zero)
         int concurrents = (int) existants.stream()
-                .filter(x -> !x.getId().equals(p.getId()) && x.getZone() != null && x.getZone().getId().equals(p.getZone().getId())
-                        && x.getCategorie().equals(p.getCategorie())).count();
+                .filter(x -> x != p && x.getCategorie().equals(p.getCategorie())
+                        && Distances.km(p.getLatitude(), p.getLongitude(), x.getLatitude(), x.getLongitude()) < RAYON_CONCURRENCE_KM).count();
         double couverture = Math.min(100, 100.0 * clients.size() / Math.max(1, clients.size() + 20));
         p.contexte(clients.size(), Math.round(couverture * 10) / 10.0, concurrents, n == 0 ? 0 : Math.round(sommeKm / n * 100) / 100.0);
     }
