@@ -3,6 +3,7 @@ import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api, type ProspectVue } from '../api';
 import { Info } from '../composants/Info';
 import { Alerte, EnTete, EtatTableau, useDonnees } from '../composants/ui';
+import { CommerceProspect, PaginationProspects, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
 
 const SOURCES = [
   { valeur: 'REGISTRE_COMMERCE', libelle: 'Registre du commerce' },
@@ -23,6 +24,7 @@ function lignesDepuisTexte(texte: string) {
 }
 
 const LOT_MAX = 200;
+const PAR_PAGE = 15;
 type LigneFichier = { nom: string; categorie: string; adresse: string | null; latitude: number | null; longitude: number | null };
 
 /**
@@ -51,6 +53,7 @@ export default function Prospection() {
   const [echec, setEchec] = useState<string | null>(null);
   const [succes, setSucces] = useState('');
   const [avertissements, setAvertissements] = useState<string[]>([]);
+  const [page, setPage] = useState(0);
 
   async function importer() {
     setEnvoi(true); setEchec(null); setSucces(''); setAvertissements([]);
@@ -103,6 +106,9 @@ export default function Prospection() {
     catch (e) { setEchec((e as Error).message); }
   }
 
+  const tous = [...(donnees ?? [])].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const pageVue = Math.min(page, Math.max(0, Math.ceil(tous.length / PAR_PAGE) - 1));
+
   return (
     <>
       <EnTete titre="Prospection" sousTitre="Importez des commerces depuis une source déclarée, puis classez-les par potentiel.">
@@ -142,16 +148,28 @@ export default function Prospection() {
       <div className="carte">
         <h2>Prospects classés par score</h2>
         <EtatTableau chargement={chargement} erreur={erreur} vide={!donnees?.length} messageVide="Aucun prospect importé." onReessayer={() => void recharger()} />
-        {!!donnees?.length && <table>
-          <thead><tr><th>Nom</th><th>Catégorie</th><th>Zone</th><th>Score <Info texte="Probabilité d’inscription estimée, de 0 à 100. Recalculez après un import." /></th><th>Statut</th></tr></thead>
-          <tbody>{[...donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).map(p => <tr key={p.id}>
-            <td>{p.nom}</td><td>{p.categorie}</td><td>{p.zone ?? '—'}</td>
-            <td>{p.score == null ? '—' : Math.round(p.score) + ' / 100'}</td>
-            <td><select aria-label={`Statut de ${p.nom}`} value={p.statut} onChange={e => void changer(p, e.target.value)}>
-              {STATUTS.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
-            </select></td>
-          </tr>)}</tbody>
-        </table>}
+        {!!donnees?.length && <div className="tableau">
+          <table className="pv-table">
+            <thead><tr><th>Rang</th><th>Commerce</th><th>Zone</th><th>Score <Info texte="Probabilité d’inscription estimée, de 0 à 100. Recalculez après un import." /></th><th>Statut</th></tr></thead>
+            <tbody>{tous.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((p, i) => {
+              const ton = statutProspect(p.statut).ton;
+              return (
+                <tr key={p.id}>
+                  <td><RangProspect rang={pageVue * PAR_PAGE + i + 1} /></td>
+                  <td><CommerceProspect nom={p.nom} cat={p.categorie} /></td>
+                  <td>{p.zone ?? <span className="discret">—</span>}</td>
+                  <td><ScoreProspect score={p.score} /></td>
+                  <td>
+                    <select className={'pv-statut ton-' + ton} aria-label={`Statut de ${p.nom}`} value={p.statut} onChange={e => void changer(p, e.target.value)}>
+                      {STATUTS.map(s => <option key={s} value={s}>{statutProspect(s).libelle}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>}
+        {!!donnees?.length && <PaginationProspects page={pageVue} total={tous.length} parPage={PAR_PAGE} onPage={setPage} />}
       </div>
     </>
   );

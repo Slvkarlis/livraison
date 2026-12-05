@@ -1,6 +1,7 @@
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api, type AlerteCouverture, type PrevisionCreneau } from '../api';
 import { EnTete, EtatTableau, useDonnees } from '../composants/ui';
+import { CommerceProspect, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
 
 const HEURES = Array.from({ length: 13 }, (_, i) => 10 + i);
 const nombre = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
@@ -69,42 +70,63 @@ export default function Previsions() {
         <h2>Créneaux sous-couverts</h2>
         <EtatTableau chargement={alertes.chargement} erreur={alertes.erreur} vide={!alertes.donnees?.length} messageVide="Aucun créneau en tension aujourd’hui." onReessayer={() => void alertes.recharger()} />
         {!!alertes.donnees?.length && (
-          <table>
-            <thead><tr><th>Zone</th><th>Heure</th><th>Commandes prévues</th><th>Au plus (80 %)</th><th>Coursiers disponibles</th><th>Renfort conseillé</th></tr></thead>
-            <tbody>
-              {alertes.donnees.map(a => (
-                <tr key={a.zoneId + '-' + a.heure}>
-                  <td>{a.zone}</td>
-                  <td>{a.heure} h</td>
-                  <td>{nombre(a.commandesPrevues)}</td>
-                  <td>{nombre(a.commandesMax)}</td>
-                  <td>{a.coursiersDisponibles}</td>
-                  <td><strong>+{a.renfortRecommande}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="tableau">
+            <table className="pv-table">
+              <thead><tr><th>Créneau</th><th>Demande face à la capacité</th><th>Coursiers disponibles</th><th>Renfort conseillé</th></tr></thead>
+              <tbody>
+                {[...alertes.donnees].sort((a, b) => b.renfortRecommande - a.renfortRecommande || a.heure - b.heure).map(a => {
+                  const echelle = Math.max(1, a.commandesMax, a.capaciteCommandes);
+                  const pct = (v: number) => (100 * v / echelle).toFixed(1) + '%';
+                  return (
+                    <tr key={a.zoneId + '-' + a.heure}>
+                      <td><div className="pv-creneau"><span className="pv-heure">{a.heure} h</span><b>{a.zone}</b></div></td>
+                      <td>
+                        <div className="pv-jauge" title={`${nombre(a.commandesPrevues)} commandes prévues, jusqu’à ${nombre(a.commandesMax)} (8 chances sur 10) ; capacité ${nombre(a.capaciteCommandes)}`}>
+                          <span className="pv-jauge-max" style={{ width: pct(a.commandesMax) }} />
+                          <span className="pv-jauge-prev" style={{ width: pct(a.commandesPrevues) }} />
+                          <i className="pv-jauge-cap" style={{ left: pct(a.capaciteCommandes) }} />
+                        </div>
+                        <small className="pv-legende"><b>{nombre(a.commandesPrevues)}</b> prévues · jusqu’à {nombre(a.commandesMax)} · capacité {nombre(a.capaciteCommandes)}</small>
+                      </td>
+                      <td><span className={'pv-coursiers' + (a.coursiersDisponibles === 0 ? ' aucun' : '')}>{a.coursiersDisponibles}</span></td>
+                      <td><span className="badge ton-danger">+{a.renfortRecommande} coursier{a.renfortRecommande > 1 ? 's' : ''}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
+        <div className="pv-note">
+          <span><i className="pv-cle prev" />commandes prévues</span>
+          <span><i className="pv-cle max" />haut de la fourchette (8 chances sur 10)</span>
+          <span><i className="pv-cle cap" />capacité des coursiers disponibles</span>
+        </div>
         <p className="discret">Le renfort couvre le haut de la fourchette : un coursier traite environ 3 commandes par heure.</p>
       </div>
       <div className="carte">
         <h2>Prospects classés par score</h2>
         <EtatTableau chargement={prospects.chargement} erreur={prospects.erreur} vide={!prospects.donnees?.length} messageVide="Aucun prospect importé." onReessayer={() => void prospects.recharger()} />
         {!!prospects.donnees?.length && (
-          <table>
-            <thead><tr><th>Nom</th><th>Catégorie</th><th>Zone</th><th>Score</th><th>Statut</th></tr></thead>
-            <tbody>
-              {[...prospects.donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 10).map(p => (
-                <tr key={p.id}>
-                  <td>{p.nom}</td>
-                  <td>{p.categorie}</td>
-                  <td>{p.zone ?? '—'}</td>
-                  <td>{p.score == null ? '—' : Math.round(p.score) + ' / 100'}</td>
-                  <td><span className="etat">{p.statut.replace('_', ' ')}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="tableau">
+            <table className="pv-table">
+              <thead><tr><th>Rang</th><th>Commerce</th><th>Zone</th><th>Score</th><th>Statut</th></tr></thead>
+              <tbody>
+                {[...prospects.donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 10).map((p, i) => {
+                  const statut = statutProspect(p.statut);
+                  return (
+                    <tr key={p.id}>
+                      <td><RangProspect rang={i + 1} /></td>
+                      <td><CommerceProspect nom={p.nom} cat={p.categorie} /></td>
+                      <td>{p.zone ?? <span className="discret">—</span>}</td>
+                      <td><ScoreProspect score={p.score} /></td>
+                      <td><span className={'badge ton-' + statut.ton}>{statut.libelle}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </>

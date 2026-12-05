@@ -1864,3 +1864,71 @@ h2.section:has(+ .carte) { margin-bottom: 0; padding: 14px 18px 10px; background
   font-size: 13px; color: var(--texte); box-shadow: var(--ombre-douce); }
 h2.section:has(+ .carte)::after { display: none; }
 h2.section + .carte { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid var(--bordure); }
+
+/* Prévisions : créneaux sous-couverts et prospects classés (jauge demande/capacité, rang, score) */
+.pv-table td { padding-top: 15px; padding-bottom: 15px; }
+.pv-creneau { display: flex; align-items: center; gap: 12px; }
+.pv-creneau b { font-weight: 700; }
+.pv-heure { display: inline-grid; place-items: center; min-width: 52px; height: 30px; padding: 0 10px; border-radius: var(--rayon-pilule); background: var(--nuit); color: var(--sur-nuit); font: 700 12.5px var(--mono); }
+.pv-jauge { position: relative; height: 10px; min-width: 200px; border-radius: 6px; background: var(--fond); }
+.pv-jauge > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; transform-origin: left; animation: barre-pousse 1.1s var(--ease) backwards; }
+.pv-jauge-max { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 28%, transparent); background: repeating-linear-gradient(135deg, var(--danger-doux) 0 5px, color-mix(in srgb, var(--danger) 22%, transparent) 5px 8px); }
+.pv-jauge-prev { background: linear-gradient(90deg, var(--accent-clair), var(--accent)); box-shadow: 0 1px 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pv-jauge-cap { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--danger); }
+.pv-legende { display: block; margin-top: 7px; font-size: 12px; color: var(--discret); }
+.pv-legende b { color: var(--texte); font-family: var(--mono); }
+.pv-coursiers { display: inline-flex; align-items: center; gap: 8px; font: 700 15px var(--mono); }
+.pv-coursiers::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--succes); box-shadow: 0 0 0 4px var(--succes-doux); }
+.pv-coursiers.aucun { color: var(--danger); }
+.pv-coursiers.aucun::before { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-doux); }
+.pv-note { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 14px 8px 4px; font-size: 12.5px; color: var(--discret); }
+.pv-note > span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pv-cle { display: inline-block; width: 18px; height: 8px; border-radius: 4px; }
+.pv-cle.prev { background: var(--accent); }
+.pv-cle.max { background: repeating-linear-gradient(135deg, var(--danger-doux) 0 3px, color-mix(in srgb, var(--danger) 30%, transparent) 3px 5px); }
+.pv-cle.cap { width: 3px; height: 14px; background: var(--danger); }
+.pv-rang { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fond); color: var(--discret); font: 700 13px var(--mono); }
+.pv-rang.podium { background: linear-gradient(145deg, var(--accent-clair), var(--accent)); color: var(--nuit); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 40%, transparent); }
+.pv-commerce { display: flex; align-items: center; gap: 12px; }
+.pv-commerce > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.pv-commerce small { font-size: 12px; color: var(--discret); }
+.pv-initiale { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--nuit); color: var(--accent); font-weight: 800; font-size: 15px; }
+.pv-score { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.pv-score b { font: 700 14px var(--mono); min-width: 26px; text-align: right; }
+.pv-score-piste { flex: 1; height: 8px; border-radius: 5px; background: var(--fond); overflow: hidden; }
+.pv-score-piste span { display: block; height: 100%; border-radius: 5px; transform-origin: left; animation: barre-pousse 1.1s var(--ease) backwards; }
+.pv-palier-fort .pv-score-piste span { background: linear-gradient(90deg, color-mix(in srgb, var(--succes) 65%, white), var(--succes)); } .pv-palier-fort b { color: var(--succes); }
+.pv-palier-moyen .pv-score-piste span { background: linear-gradient(90deg, var(--accent-clair), var(--accent)); } .pv-palier-moyen b { color: var(--accent-fonce); }
+.pv-palier-neutre .pv-score-piste span { background: var(--discret); }
+
+/* Prospection : statut modifiable présenté comme une pastille */
+select.pv-statut { width: auto; height: 32px; padding: 0 34px 0 14px; border-radius: var(--rayon-pilule); box-shadow: none; font-size: 12.5px; font-weight: 700; cursor: pointer; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 17px) 13px, calc(100% - 12px) 13px; background-size: 5px 5px; background-repeat: no-repeat; }
+select.pv-statut option { color: var(--texte); background: var(--surface); }
+select.pv-statut.ton-accent { color: var(--accent-fonce); background-color: var(--accent-doux); }
+select.pv-statut.ton-succes { color: var(--succes); background-color: var(--succes-doux); }
+select.pv-statut.ton-danger { color: var(--danger); background-color: var(--danger-doux); }
+select.pv-statut.ton-neutre { color: var(--discret); background-color: var(--fond); }
+select.pv-statut:hover { filter: brightness(.97); }
+
+/* Tableaux de prospects et de créneaux : lignes détachées (pas de trait courbé aux coins), marges de carte, pagination */
+.carte:has(> .tableau > .pv-table) { padding: 22px 22px 18px; }
+.carte:has(> .tableau > .pv-table) > h2 { margin: 0 4px 6px; }
+.carte:has(> .tableau > .pv-table) > .discret { margin-left: 4px; margin-right: 4px; }
+.pv-table { border-spacing: 0 6px; }
+.pv-table th { border-bottom: 0; padding-bottom: 4px; }
+.pv-table tbody td { border-bottom: 0; background: color-mix(in srgb, var(--fond) 45%, var(--surface)); }
+.pv-table tbody tr:hover td { background: var(--accent-doux); }
+.pv-table tbody tr td:first-child { border-radius: 16px 0 0 16px; }
+.pv-table tbody tr td:last-child { border-radius: 0 16px 16px 0; }
+.pv-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 4px 2px; padding-top: 14px; border-top: 1px solid var(--bordure); }
+.pv-pagination-info { font-size: 13px; color: var(--discret); }
+.pv-pagination-info b { color: var(--texte); }
+.pv-pagination-pages { display: flex; align-items: center; gap: 6px; }
+.pv-page { min-width: 36px; height: 36px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--fond); color: var(--texte); font: 700 13px var(--mono); cursor: pointer; transition: background .2s, transform .2s var(--ease); }
+.pv-page:hover:not(:disabled):not(.active) { background: var(--accent-doux); transform: translateY(-1px); }
+.pv-page.active { background: var(--nuit); color: var(--accent); box-shadow: 0 4px 12px color-mix(in srgb, var(--nuit) 25%, transparent); cursor: default; }
+.pv-page.fleche { font-size: 18px; font-family: inherit; }
+.pv-page:disabled { opacity: .35; cursor: default; }
+.pv-page-ellipse { min-width: 20px; text-align: center; color: var(--discret); }
