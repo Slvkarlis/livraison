@@ -35,8 +35,18 @@ public class ClientOverpass {
         CATEGORIES.put("PHARMACIE", Map.of("amenity", List.of("pharmacy")));
     }
 
-    /** Un commerce trouve. nom vide si l'objet OSM n'a pas de nom. */
-    public record CommerceOsm(String osmId, String nom, String categorie, String adresse, double latitude, double longitude) { }
+    /**
+     * Un commerce trouve. nom vide si l'objet OSM n'a pas de nom. telephone, siteWeb et horaires : coordonnees
+     * publiques du commerce saisies dans OpenStreetMap (null si absentes) ; siteWeb ne garde que http(s).
+     */
+    public record CommerceOsm(String osmId, String nom, String categorie, String adresse, double latitude, double longitude,
+                              String telephone, String siteWeb, String horaires) {
+        public CommerceOsm(String osmId, String nom, String categorie, String adresse, double latitude, double longitude) {
+            this(osmId, nom, categorie, adresse, latitude, longitude, null, null, null);
+        }
+    }
+
+    private static final java.util.regex.Pattern DOMAINE = java.util.regex.Pattern.compile("^[A-Za-z0-9][A-Za-z0-9.-]*[.][A-Za-z]{2,}(/[^\\s]*)?$");
 
     private final List<String> serveurs;
     private final Duration delai;
@@ -83,9 +93,24 @@ public class ClientOverpass {
             String adresse = String.join(", ", nonVides(rue, texte(tags, "addr:city")));
             commerces.add(new CommerceOsm(e.path("type").asString() + "/" + e.path("id").asString(), nom.length() > 120 ? nom.substring(0, 120) : nom,
                     categorie(tags), adresse.isEmpty() ? null : adresse.substring(0, Math.min(200, adresse.length())),
-                    point.path("lat").asDouble(), point.path("lon").asDouble()));
+                    point.path("lat").asDouble(), point.path("lon").asDouble(),
+                    borne(premier(texte(tags, "phone"), texte(tags, "contact:phone")).split(";")[0].strip(), 40),
+                    siteWeb(premier(texte(tags, "website"), texte(tags, "contact:website"))),
+                    borne(texte(tags, "opening_hours"), 200)));
         }
         return commerces;
+    }
+
+    private static String borne(String v, int max) {
+        return v.isBlank() ? null : v.length() > max ? v.substring(0, max) : v;
+    }
+
+    /** Lien affichable tel quel : http(s) seulement (pas de « javascript: ») ; « exemple.tn » devient https://exemple.tn. */
+    static String siteWeb(String v) {
+        String s = v.split(";")[0].strip();
+        String bas = s.toLowerCase(Locale.ROOT);
+        if (bas.startsWith("https://") || bas.startsWith("http://")) return s.length() > 200 || s.contains(" ") ? null : s;
+        return DOMAINE.matcher(s).matches() && s.length() <= 192 ? "https://" + s : null;
     }
 
     /**

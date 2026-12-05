@@ -176,6 +176,7 @@ public class DecouverteProspectsService {
                         List<CommerceOsm> trouves = overpass.commerces(zone.getMinLatitude(), zone.getMinLongitude(), zone.getMaxLatitude(), zone.getMaxLongitude());
                         Tri tri = trier(trouves, zone, osmConnus, connus, commerces);
                         int ajoutes = prospection.ajouterDecouverts(tri.nouveaux(), zone, id);
+                        prospection.rafraichirCoordonnees(trouves);   // deja connus : telephone, site, horaires a jour
                         d.zoneTerminee(tri.dansZone(), ajoutes, tri.doublons(), tri.dejaPartenaires(), tri.sansNom());
                     } catch (RuntimeException e) {
                         log.warn("Découverte, zone {} : {}", zone.getNom(), e.getMessage());

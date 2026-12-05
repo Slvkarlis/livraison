@@ -237,7 +237,7 @@ Ce que contient la base simulée au départ de la démo (voulu) :
 | 22 | Responsable · web | BI Finance : périodes, Jour/Semaine, Tableau, survol. | Totaux cohérents entre onglets ; pluie et férié visibles. |
 | 23 | Responsable | BI Opérations / Partenaires / Coursiers : période 30 jours. | Chiffres non nuls ; dates en JJ/MM/AAAA ; ⓘ lisibles. |
 | 24 | Responsable | Prévisions. | Grille, source « Modèle d’IA » ; alertes avec renfort. |
-| 25 | Responsable | Prospection : carte « Dernière découverte », *Lancer maintenant*, filtre *Nouveaux* ; import JSON (noté sans clic) ; changement de statut (refus avec motif). | Progression zone par zone ; nouveaux commerces en violet ; prospects classés, statut tracé. |
+| 25 | Responsable | Prospection : carte « Dernière découverte », *Lancer maintenant*, filtre *Nouveaux* ; fiche d'un commerce (clic sur une ligne) ; import JSON (noté sans clic) ; changement de statut (refus avec motif). | Progression zone par zone ; nouveaux commerces en violet ; prospects classés, statut tracé. |
 | 26 | Responsable | `POST /api/admin/ia/reentrainer/demande` (Swagger). | Métriques renvoyées, ou 422 si historique insuffisant (modèle conservé). Ensuite, recopier le modèle du zip (§3.5). |
 | 27 | Partenaire · app | Mes ventes : 7 jours, toucher une barre. | Montant et nombre de commandes du jour ; une seule requête réseau. |
 | **Robustesse** | | | |

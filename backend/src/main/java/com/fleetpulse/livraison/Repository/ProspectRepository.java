@@ -9,4 +9,5 @@ public interface ProspectRepository extends JpaRepository<Prospect, Long> {
     List<Prospect> findAllByOrderByScoreDescIdAsc();
     List<Prospect> findAllByStatutOrderByScoreDescIdAsc(StatutProspect statut);
     List<Prospect> findAllByStatutInOrderByStatutLeDesc(List<StatutProspect> statuts);
+    List<Prospect> findAllByOsmIdIn(java.util.Collection<String> osmIds);
 }

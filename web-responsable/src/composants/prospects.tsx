@@ -11,7 +11,7 @@ export const STATUTS_PROSPECT: Record<string, { libelle: string; ton: string }> 
 
 export const statutProspect = (statut: string) => STATUTS_PROSPECT[statut] ?? { libelle: statut.replace('_', ' '), ton: 'neutre' };
 
-const categorie = (c: string) => c === 'EPICERIE' ? 'Épicerie' : c.charAt(0) + c.slice(1).toLowerCase().replace('_', ' ');
+export const categorie = (c: string) => c === 'EPICERIE' ? 'Épicerie' : c.charAt(0) + c.slice(1).toLowerCase().replace('_', ' ');
 
 export function RangProspect({ rang }: { rang: number }) {
   return <span className={'pv-rang' + (rang <= 3 ? ' podium' : '')}>{rang}</span>;
@@ -21,12 +21,13 @@ export function RangProspect({ rang }: { rang: number }) {
 export const estNouveau = (p: { decouverteId: number | null; creeLe: string | null }, maintenant = Date.now()) =>
   p.decouverteId != null && p.creeLe != null && maintenant - Date.parse(p.creeLe) < 7 * 86_400_000;
 
-export function CommerceProspect({ nom, cat, nouveau = false }: { nom: string; cat: string; nouveau?: boolean }) {
+/** onOuvrir : le nom devient un bouton qui ouvre la fiche du commerce. */
+export function CommerceProspect({ nom, cat, nouveau = false, onOuvrir }: { nom: string; cat: string; nouveau?: boolean; onOuvrir?: () => void }) {
   return (
     <div className={'pv-commerce' + (nouveau ? ' nouveau' : '')}>
       <span className="pv-initiale">{nom.trim().charAt(0).toUpperCase()}</span>
       <span>
-        <b>{nom}{nouveau && <span className="ia-nouveau" title="Trouvé par la découverte automatique (IA) cette semaine"><IconeIa taille={14} />Nouveau</span>}</b>
+        <b>{onOuvrir ? <button type="button" className="pv-ouvrir" onClick={e => { e.stopPropagation(); onOuvrir(); }} aria-label={`Ouvrir la fiche de ${nom}`}>{nom}</button> : nom}{nouveau && <span className="ia-nouveau" title="Trouvé par la découverte automatique (IA) cette semaine"><IconeIa taille={14} />Nouveau</span>}</b>
         <small>{categorie(cat)}</small>
       </span>
     </div>

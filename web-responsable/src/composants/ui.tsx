@@ -89,7 +89,7 @@ export function EtatTableau({ chargement, erreur, vide, messageVide, onReessayer
   return null;
 }
 
-export function Modale({ titre, onFermer, children }: { titre: string; onFermer: () => void; children: ReactNode }) {
+export function Modale({ titre, onFermer, children, classe }: { titre: string; onFermer: () => void; children: ReactNode; classe?: string }) {
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = boite.current;
@@ -121,7 +121,7 @@ export function Modale({ titre, onFermer, children }: { titre: string; onFermer:
 
   return (
     <div className="voile" onMouseDown={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
-      <div ref={boite} tabIndex={-1} className="modale" role="dialog" aria-modal="true" aria-label={titre}>
+      <div ref={boite} tabIndex={-1} className={'modale' + (classe ? ' ' + classe : '')} role="dialog" aria-modal="true" aria-label={titre}>
         <div className="modale-tete">
           <h2>{titre}</h2>
           <button className="bouton-icone" onClick={onFermer} aria-label="Fermer">

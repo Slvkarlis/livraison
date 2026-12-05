@@ -42,6 +42,24 @@ class DecouverteProspectsTriTest {
         assertEquals("PHARMACIE", l.get(2).categorie());
     }
 
+    @Test void coordonneesPubliquesDuCommerce() {
+        String corps = """
+                {"elements":[
+                 {"type":"node","id":1,"lat":36.05,"lon":10.05,"tags":{"name":"A","shop":"bakery","phone":"+216 71 000 000;+216 98 000 000","website":"boulangerie-a.tn","opening_hours":"Mo-Sa 06:00-20:00"}},
+                 {"type":"node","id":2,"lat":36.05,"lon":10.05,"tags":{"name":"B","amenity":"cafe","contact:phone":"71 111 111","contact:website":"https://cafe-b.tn/menu"}},
+                 {"type":"node","id":3,"lat":36.05,"lon":10.05,"tags":{"name":"C","amenity":"cafe","website":"javascript:alert(1)"}}
+                ]}""";
+        List<CommerceOsm> l = new ClientOverpass("http://127.0.0.1:1", 1000, 0).lire(corps);
+        assertEquals("+216 71 000 000", l.get(0).telephone(), "premier numéro seulement");
+        assertEquals("https://boulangerie-a.tn", l.get(0).siteWeb(), "domaine nu complété en https");
+        assertEquals("Mo-Sa 06:00-20:00", l.get(0).horaires());
+        assertEquals("71 111 111", l.get(1).telephone());
+        assertEquals("https://cafe-b.tn/menu", l.get(1).siteWeb());
+        assertNull(l.get(1).horaires());
+        assertNull(l.get(2).siteWeb(), "seuls les liens http(s) sont gardés");
+        assertNull(l.get(2).telephone());
+    }
+
     @Test void requeteCouvreLesCategoriesDuNotebook() {
         String q = ClientOverpass.requete(36.0, 10.0, 36.1, 10.1);
         assertTrue(q.startsWith("[out:json][timeout:60][bbox:36.000000,10.000000,36.100000,10.100000];"));

@@ -75,12 +75,27 @@ public class ProspectionService {
         List<Prospect> nouveaux = commerces.stream().map(c -> {
             Prospect p = new Prospect(c.nom(), c.categorie(), c.adresse(), c.latitude(), c.longitude(), SOURCE_DECOUVERTE, zone);
             p.decouvert(c.osmId(), decouverteId);
+            p.coordonnees(c.telephone(), c.siteWeb(), c.horaires());
             return p;
         }).toList();
         existants.addAll(nouveaux);
         for (Prospect p : nouveaux) contexte(p, recentes, existants);
         prospects.saveAll(nouveaux);
         return nouveaux.size();
+    }
+
+    /** Met a jour telephone, site et horaires des prospects deja connus (meme objet OpenStreetMap) ; renvoie le nombre modifie. */
+    public int rafraichirCoordonnees(List<ClientOverpass.CommerceOsm> commerces) {
+        Map<String, ClientOverpass.CommerceOsm> parOsm = new HashMap<>();
+        for (var c : commerces) if (c.osmId() != null) parOsm.put(c.osmId(), c);
+        if (parOsm.isEmpty()) return 0;
+        List<Prospect> modifies = new ArrayList<>();
+        for (Prospect p : prospects.findAllByOsmIdIn(parOsm.keySet())) {
+            var c = parOsm.get(p.getOsmId());
+            if (p.coordonnees(c.telephone(), c.siteWeb(), c.horaires())) modifies.add(p);
+        }
+        prospects.saveAll(modifies);
+        return modifies.size();
     }
 
     /** Modele qui a donne le dernier score (ia:<modele> ou regle), pour le compte rendu de la decouverte. */

@@ -23,13 +23,19 @@ public final class ProspectDto {
 
     public record ProspectVue(Long id, String nom, String categorie, String adresse, Double latitude, Double longitude,
                               String zone, String source, StatutProspect statut, Double score, String scoreModele,
-                              Instant statutLe, String commentaire, Long decouverteId, Instant creeLe) {
+                              Instant statutLe, String commentaire, Long decouverteId, Instant creeLe,
+                              String osmId, String telephone, String siteWeb, String horaires, Contexte contexte) {
         public static ProspectVue from(Prospect p) {
             return new ProspectVue(p.getId(), p.getNom(), p.getCategorie(), p.getAdresse(), p.getLatitude(), p.getLongitude(),
                     p.getZone() == null ? null : p.getZone().getNom(), p.getSource(), p.getStatut(), p.getScore(),
-                    p.getScoreModele(), p.getStatutLe(), p.getCommentaire(), p.getDecouverteId(), p.getCreeLe());
+                    p.getScoreModele(), p.getStatutLe(), p.getCommentaire(), p.getDecouverteId(), p.getCreeLe(),
+                    p.getOsmId(), p.getTelephone(), p.getSiteWeb(), p.getHoraires(),
+                    new Contexte(p.getClientsZone(), p.getCouvertureZonePct(), p.getConcurrentsProches(), p.getDistanceClientsKm()));
         }
     }
+
+    /** Les 4 entrees du score, figees a l'ajout (fiche du prospect : « pourquoi ce score »). */
+    public record Contexte(int clientsZone, double couvertureZonePct, int concurrentsProches, double distanceClientsKm) { }
 
     /** Une execution de la decouverte automatique (ecran Prospection, carte « Derniere decouverte »). */
     public record DecouverteVue(Long id, String statut, String declencheur, Instant debut, Instant fin, int zonesTotal,

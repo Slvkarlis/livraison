@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api, type EtatDecouverte, type ProspectVue } from '../api';
 import { CarteDecouverte, IconeIa } from '../composants/DecouverteIa';
+import { FicheProspect } from '../composants/FicheProspect';
 import { Info } from '../composants/Info';
 import { Alerte, EnTete, EtatTableau, useDonnees } from '../composants/ui';
 import { CommerceProspect, estNouveau, PaginationProspects, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
@@ -52,6 +53,7 @@ export default function Prospection() {
   const [source, setSource] = useState('SAISIE_TERRAIN');
   const [texte, setTexte] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const [ficheId, setFicheId] = useState<number | null>(null);
   const [echec, setEchec] = useState<string | null>(null);
   const [succes, setSucces] = useState('');
   const [avertissements, setAvertissements] = useState<string[]>([]);
@@ -148,6 +150,7 @@ export default function Prospection() {
   const nbAContacter = tous.filter(p => p.statut === 'A_CONTACTER').length;
   const classes = filtre === 'NOUVEAUX' ? tous.filter(p => estNouveau(p)) : filtre === 'A_CONTACTER' ? tous.filter(p => p.statut === 'A_CONTACTER') : tous;
   const choisirFiltre = (f: Filtre) => { setFiltre(f); setPage(0); };
+  const fiche = ficheId == null ? null : tous.find(p => p.id === ficheId) ?? null;
   const pageVue = Math.min(page, Math.max(0, Math.ceil(classes.length / PAR_PAGE) - 1));
 
   return (
@@ -204,13 +207,13 @@ export default function Prospection() {
             <tbody>{classes.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((p, i) => {
               const ton = statutProspect(p.statut).ton;
               return (
-                <tr key={p.id} className={estNouveau(p) ? 'pv-ligne-nouvelle' : undefined}>
+                <tr key={p.id} className={'pv-cliquable' + (estNouveau(p) ? ' pv-ligne-nouvelle' : '')} onClick={() => setFicheId(p.id)}>
                   <td><RangProspect rang={pageVue * PAR_PAGE + i + 1} /></td>
-                  <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} /></td>
+                  <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} onOuvrir={() => setFicheId(p.id)} /></td>
                   <td>{p.zone ?? <span className="discret">—</span>}</td>
                   <td><ScoreProspect score={p.score} /></td>
                   <td>
-                    <select className={'pv-statut ton-' + ton} aria-label={`Statut de ${p.nom}`} value={p.statut} onChange={e => void changer(p, e.target.value)}>
+                    <select className={'pv-statut ton-' + ton} aria-label={`Statut de ${p.nom}`} value={p.statut} onClick={e => e.stopPropagation()} onChange={e => void changer(p, e.target.value)}>
                       {STATUTS.map(s => <option key={s} value={s}>{statutProspect(s).libelle}</option>)}
                     </select>
                   </td>
@@ -220,7 +223,9 @@ export default function Prospection() {
           </table>
         </div>}
         {!!donnees?.length && <PaginationProspects page={pageVue} total={classes.length} parPage={PAR_PAGE} onPage={setPage} />}
+        {!!donnees?.length && <p className="discret">Cliquez sur un commerce pour ouvrir sa fiche : contact, raisons du score et concurrents proches.</p>}
       </div>
+      {fiche && <FicheProspect prospect={fiche} tous={tous} onFermer={() => setFicheId(null)} onStatut={(p, st) => void changer(p, st)} />}
     </>
   );
 }

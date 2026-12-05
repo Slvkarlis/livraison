@@ -3,6 +3,7 @@ package com.fleetpulse.livraison.Model;
 import com.fleetpulse.livraison.Model.enums.StatutProspect;
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Objects;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -34,6 +35,9 @@ public class Prospect {
     private Instant creeLe = Instant.now();
     @Column(length = 40) private String osmId;                   // node/123, way/456 : objet OpenStreetMap d'origine
     private Long decouverteId;                                   // execution de la decouverte automatique qui l'a trouve
+    @Column(length = 40) private String telephone;               // coordonnees publiques du commerce (OpenStreetMap)
+    @Column(length = 200) private String siteWeb;
+    @Column(length = 200) private String horaires;               // format opening_hours d'OpenStreetMap
 
     public Prospect(String nom, String categorie, String adresse, double latitude, double longitude, String source, Zone zone) {
         this.nom = nom;
@@ -49,6 +53,15 @@ public class Prospect {
     public void decouvert(String osmId, Long decouverteId) {
         this.osmId = osmId;
         this.decouverteId = decouverteId;
+    }
+
+    /** Telephone, site et horaires publics du commerce ; vrai si quelque chose a change. */
+    public boolean coordonnees(String telephone, String siteWeb, String horaires) {
+        boolean change = !Objects.equals(this.telephone, telephone) || !Objects.equals(this.siteWeb, siteWeb) || !Objects.equals(this.horaires, horaires);
+        this.telephone = telephone;
+        this.siteWeb = siteWeb;
+        this.horaires = horaires;
+        return change;
     }
 
     public void contexte(int clientsZone, double couvertureZonePct, int concurrentsProches, double distanceClientsKm) {

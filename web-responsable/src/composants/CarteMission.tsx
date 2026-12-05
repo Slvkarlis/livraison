@@ -64,8 +64,8 @@ export default function CarteMission({ coursiers = AUCUN, selection, onSelection
   const [message, setMessage] = useState('Chargement du fond de carte…');
   const [raster, setRaster] = useState(false), [vue3d, setVue3d] = useState(true), [suivi, setSuivi] = useState(true);
   const [mouvementReduit, setMouvementReduit] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const donnees = useRef({ coursiers, selection, arcs, suivi, mouvementReduit, onSelection, zonage, itineraires, cercles });
-  donnees.current = { coursiers, selection, arcs, suivi, mouvementReduit, onSelection, zonage, itineraires, cercles };
+  const donnees = useRef({ coursiers, selection, arcs, suivi, mouvementReduit, onSelection, zonage, itineraires, cercles, cadrage });
+  donnees.current = { coursiers, selection, arcs, suivi, mouvementReduit, onSelection, zonage, itineraires, cercles, cadrage };
   const reperesSommets = useRef<maplibregl.Marker[]>([]), reperesMilieux = useRef<maplibregl.Marker[]>([]), dernierGeste = useRef(0);
   const reperes = useRef(new Map<number, { marqueur: maplibregl.Marker; destination?: maplibregl.Marker; commerce?: maplibregl.Marker; depart: PointCarte; cible: PointCarte; debut: number; trace: PointCarte[]; date: string }>());
   useEffect(() => {
@@ -351,7 +351,8 @@ export default function CarteMission({ coursiers = AUCUN, selection, onSelection
     // Premier affichage des donnees : cadrage sur toutes les bulles / tous les cercles.
     const points = [...bulles.map(b => b.position), ...cercles.flatMap(c => polygoneCercle(c.centre, c.rayonMetres).filter((_, i) => i % 16 === 0))];
     const cle = [...bulles.map(b => b.id), ...cercles.map(c => c.id)].join(',');
-    if (points.length && !coursiers.length && cle !== cadreDonnees.current) {
+    // Un cadrage explicite (prop cadrage) prime : pas de cadrage automatique par-dessus.
+    if (points.length && !coursiers.length && !donnees.current.cadrage && cle !== cadreDonnees.current) {
       cadreDonnees.current = cle;
       const bornes = new maplibregl.LngLatBounds(); points.forEach(p => bornes.extend(p));
       const camera = map.cameraForBounds(bornes, { padding: 60, maxZoom: 15.5 });

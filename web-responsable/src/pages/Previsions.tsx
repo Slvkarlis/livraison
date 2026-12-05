@@ -1,6 +1,8 @@
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api, type AlerteCouverture, type PrevisionCreneau } from '../api';
 import { EnTete, EtatTableau, useDonnees } from '../composants/ui';
+import { useCallback, useState } from 'react';
+import { FicheProspect } from '../composants/FicheProspect';
 import { CommerceProspect, estNouveau, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
 
 const HEURES = Array.from({ length: 13 }, (_, i) => 10 + i);
@@ -44,6 +46,9 @@ export default function Previsions() {
   const alertes = useDonnees(api.alertesCouverture);
   const previsions = useDonnees(api.previsions);
   const prospects = useDonnees(api.prospects);
+  const [ficheId, setFicheId] = useState<number | null>(null);
+  const fermer = useCallback(() => setFicheId(null), []);
+  const fiche = ficheId == null ? null : prospects.donnees?.find(p => p.id === ficheId) ?? null;
   const aContacter = (prospects.donnees ?? []).filter(p => p.statut === 'A_CONTACTER').length;
   const p0 = previsions.donnees?.[0];
   const totalJour = (previsions.donnees ?? []).reduce((n, p) => n + p.commandesPrevues, 0);
@@ -115,9 +120,9 @@ export default function Previsions() {
                 {[...prospects.donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 10).map((p, i) => {
                   const statut = statutProspect(p.statut);
                   return (
-                    <tr key={p.id} className={estNouveau(p) ? 'pv-ligne-nouvelle' : undefined}>
+                    <tr key={p.id} className={'pv-cliquable' + (estNouveau(p) ? ' pv-ligne-nouvelle' : '')} onClick={() => setFicheId(p.id)}>
                       <td><RangProspect rang={i + 1} /></td>
-                      <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} /></td>
+                      <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} onOuvrir={() => setFicheId(p.id)} /></td>
                       <td>{p.zone ?? <span className="discret">—</span>}</td>
                       <td><ScoreProspect score={p.score} /></td>
                       <td><span className={'badge ton-' + statut.ton}>{statut.libelle}</span></td>
@@ -128,7 +133,9 @@ export default function Previsions() {
             </table>
           </div>
         )}
+        {!!prospects.donnees?.length && <p className="discret">Cliquez sur un commerce pour ouvrir sa fiche.</p>}
       </div>
+      {fiche && <FicheProspect prospect={fiche} tous={prospects.donnees ?? []} onFermer={fermer} />}
     </>
   );
 }
