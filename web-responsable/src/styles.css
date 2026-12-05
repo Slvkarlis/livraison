@@ -2066,3 +2066,15 @@ select.pv-statut:hover { filter: brightness(.97); }
 .fp-changer select { width: auto; }
 .fp-licence { margin: 12px 0 0; font-size: 12px; text-align: right; }
 @media (max-width: 760px) { .fp-grille { grid-template-columns: 1fr; } }
+/* ---- Prospection : import manuel replié (ancienne méthode) ---- */
+.carte.import-ancien { padding-top: 0; padding-bottom: 0; background: color-mix(in srgb, var(--fond) 45%, var(--surface)); box-shadow: inset 0 0 0 1px var(--bordure); }
+.import-ancien > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 18px 34px 18px 0; cursor: pointer; position: relative; }
+.import-ancien > summary::-webkit-details-marker { display: none; }
+.import-ancien > summary::after { content: ''; position: absolute; right: 6px; top: 50%; width: 9px; height: 9px; border-right: 2px solid var(--discret); border-bottom: 2px solid var(--discret); transform: translateY(-70%) rotate(45deg); transition: transform .2s var(--ease); }
+.import-ancien[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
+.import-ancien > summary > span { display: inline-flex; align-items: center; gap: 10px; color: var(--discret); }
+.import-ancien > summary b { color: var(--texte); }
+.import-ancien > summary small { flex-basis: 100%; }
+.import-ancien > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.import-ancien-corps { padding: 4px 0 22px; border-top: 1px solid var(--bordure); }
+.import-ancien-corps .champ-fichier { margin-top: 16px; }

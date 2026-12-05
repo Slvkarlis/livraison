@@ -168,29 +168,6 @@ export default function Prospection() {
         <StatTuile legende="Score moyen" info="Probabilité estimée qu’un commerce s’inscrive, de 0 à 100 : modèle d’IA (régression logistique) entraîné sur les prospects déjà contactés, sinon règle lisible." valeur={donnees.some(p => p.score != null) ? `${Math.round(donnees.reduce((n, p) => n + (p.score ?? 0), 0) / Math.max(1, donnees.filter(p => p.score != null).length))} / 100` : '—'} note="potentiel estimé par le modèle" ton="accent" delta="Potentiel" />
       </div>}
       <div className="carte">
-        <h2>Importer des prospects</h2>
-        <div className="champ-fichier">
-          <label className="bouton secondaire" aria-disabled={envoi}>
-            Importer un fichier JSON (notebook OpenStreetMap)
-            <input type="file" accept=".json,application/json" multiple hidden disabled={envoi}
-              onChange={e => { const f = e.target.files; void importerFichiers(f).then(() => { e.target.value = ''; }); }} />
-          </label>
-          <span className="discret">Fichiers import_prospects_N.json : la source déclarée dans le fichier est reprise (sinon celle choisie ci-dessous).</span>
-        </div>
-        <form className="formulaire" onSubmit={e => { e.preventDefault(); void importer(); }}>
-          <label className="champ">Source
-            <select value={source} disabled={envoi} onChange={e => setSource(e.target.value)}>
-              {SOURCES.map(s => <option key={s.valeur} value={s.valeur}>{s.libelle}</option>)}
-            </select>
-          </label>
-          <label className="champ">Une ligne par commerce : nom;catégorie;adresse;latitude;longitude
-            <textarea rows={5} value={texte} disabled={envoi} placeholder={'Epicerie Lina;epicerie;Rue de Marseille;36.80;10.18'} onChange={e => setTexte(e.target.value)} />
-          </label>
-          {avertissements.length > 0 && <ul className="discret">{avertissements.map((a, i) => <li key={i}>{a}</li>)}</ul>}
-          <div className="pied-modale"><button className="bouton" disabled={envoi}>{envoi ? 'Import…' : 'Importer'}</button></div>
-        </form>
-      </div>
-      <div className="carte">
         <div className="pv-tete-liste">
           <h2>Prospects classés par score</h2>
           {!!donnees?.length && <div className="pv-filtres" role="group" aria-label="Filtrer les prospects">
@@ -200,10 +177,10 @@ export default function Prospection() {
             <button type="button" className={'puce' + (filtre === 'A_CONTACTER' ? ' active' : '')} onClick={() => choisirFiltre('A_CONTACTER')}>À contacter <span>{nbAContacter}</span></button>
           </div>}
         </div>
-        <EtatTableau chargement={chargement && !donnees} erreur={erreur} vide={!donnees?.length} messageVide="Aucun prospect pour l’instant : lancez une découverte ou importez un fichier." onReessayer={() => void recharger()} />
+        <EtatTableau chargement={chargement && !donnees} erreur={erreur} vide={!donnees?.length} messageVide="Aucun prospect pour l’instant : lancez une découverte." onReessayer={() => void recharger()} />
         {!!donnees?.length && <div className="tableau">
           <table className="pv-table">
-            <thead><tr><th>Rang</th><th>Commerce</th><th>Zone</th><th>Score <Info texte="Probabilité d’inscription estimée, de 0 à 100. Recalculez après un import." /></th><th>Statut</th></tr></thead>
+            <thead><tr><th>Rang</th><th>Commerce</th><th>Zone</th><th>Score <Info texte="Probabilité d’inscription estimée, de 0 à 100. Recalculée automatiquement après chaque découverte, chaque import et chaque nuit." /></th><th>Statut</th></tr></thead>
             <tbody>{classes.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((p, i) => {
               const ton = statutProspect(p.statut).ton;
               return (
@@ -225,6 +202,34 @@ export default function Prospection() {
         {!!donnees?.length && <PaginationProspects page={pageVue} total={classes.length} parPage={PAR_PAGE} onPage={setPage} />}
         {!!donnees?.length && <p className="discret">Cliquez sur un commerce pour ouvrir sa fiche : contact, raisons du score et concurrents proches.</p>}
       </div>
+      <details className="carte import-ancien">
+        <summary>
+          <span><b>Import manuel</b> <span className="badge ton-neutre">Ancienne méthode</span></span>
+          <small className="discret">Remplacé par la découverte automatique ; reste disponible pour un fichier du notebook ou une liste relevée sur le terrain.</small>
+        </summary>
+        <div className="import-ancien-corps">
+          <div className="champ-fichier">
+            <label className="bouton secondaire" aria-disabled={envoi}>
+              Importer un fichier JSON (notebook OpenStreetMap)
+              <input type="file" accept=".json,application/json" multiple hidden disabled={envoi}
+                onChange={e => { const f = e.target.files; void importerFichiers(f).then(() => { e.target.value = ''; }); }} />
+            </label>
+            <span className="discret">Fichiers import_prospects_N.json : la source déclarée dans le fichier est reprise (sinon celle choisie ci-dessous).</span>
+          </div>
+          <form className="formulaire" onSubmit={e => { e.preventDefault(); void importer(); }}>
+            <label className="champ">Source
+              <select value={source} disabled={envoi} onChange={e => setSource(e.target.value)}>
+                {SOURCES.map(s => <option key={s.valeur} value={s.valeur}>{s.libelle}</option>)}
+              </select>
+            </label>
+            <label className="champ">Une ligne par commerce : nom;catégorie;adresse;latitude;longitude
+              <textarea rows={5} value={texte} disabled={envoi} placeholder={'Epicerie Lina;epicerie;Rue de Marseille;36.80;10.18'} onChange={e => setTexte(e.target.value)} />
+            </label>
+            {avertissements.length > 0 && <ul className="discret">{avertissements.map((a, i) => <li key={i}>{a}</li>)}</ul>}
+            <div className="pied-modale"><button className="bouton" disabled={envoi}>{envoi ? 'Import…' : 'Importer'}</button></div>
+          </form>
+        </div>
+      </details>
       {fiche && <FicheProspect prospect={fiche} tous={tous} onFermer={() => setFicheId(null)} onStatut={(p, st) => void changer(p, st)} />}
     </>
   );
