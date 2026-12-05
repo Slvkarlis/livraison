@@ -6,6 +6,9 @@ import { api, Pressionnable, useNotificationsTempsReel, type GroupeQuartierProch
 
 const VIOLET = '#5B2BC2';
 
+/** Un clic sur l'invitation vaut choix du quartier : la page commerce s'ouvre avec « Livraison de quartier » déjà cochée. */
+const rejoindre = (commerceId: number) => router.push({ pathname: '/commerce/[id]', params: { id: String(commerceId), quartier: '1' } });
+
 /**
  * Groupes de quartier ouverts pres de l'adresse. L'adresse choisie prime ; sinon la premiere adresse enregistree.
  * `compact` : une ligne par groupe (accueil), sinon la carte explicative (page commerce).
@@ -38,7 +41,7 @@ export function BandeauQuartier({ adresseId, commerceId, compact, onGroupes }: {
       const secondes = Math.max(0, Math.ceil((Date.parse(g.expiration) - maintenant) / 1000));
       const reduction = g.reduction === 1 ? 'Livraison offerte' : `Livraison −${Math.round(g.reduction * 100)} %`;
       const reste = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
-      if (compact) return <Pressionnable key={g.id} accessibilityRole="button" onPress={() => router.push(`/commerce/${g.commerceId}`)}
+      if (compact) return <Pressionnable key={g.id} accessibilityRole="button" onPress={() => rejoindre(g.commerceId)}
         accessibilityLabel={`Livraison de quartier ouverte chez ${g.commerce}, ${reduction}, ${reste} restantes`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#EFE9FF', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12, minHeight: 56 }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' }}>
@@ -50,12 +53,12 @@ export function BandeauQuartier({ adresseId, commerceId, compact, onGroupes }: {
         </View>
         <Ionicons name="chevron-forward" size={18} color={VIOLET} />
       </Pressionnable>;
-      return <Pressionnable key={g.id} accessibilityRole="button" onPress={() => router.push(`/commerce/${g.commerceId}`)}
+      return <Pressionnable key={g.id} accessibilityRole="button" onPress={() => rejoindre(g.commerceId)}
         style={{ backgroundColor: '#EFE9FF', borderRadius: 20, padding: 16, gap: 5 }}>
         <Text style={{ color: '#2E1470', fontFamily: 'Nunito_900Black', fontSize: 17 }}>Livraison de quartier</Text>
         <Text style={{ color: '#3B1F86' }}>{g.commerce} · {g.nbMembres} voisin{g.nbMembres > 1 ? 's' : ''}</Text>
         <Text style={{ color: VIOLET, fontWeight: '700' }}>{reduction} · {reste} restantes</Text>
-        <Text style={{ color: '#3B1F86', lineHeight: 19 }}>Pour participer, commandez chez ce commerce et choisissez « Livraison de quartier » dans votre panier.</Text>
+        <Text style={{ color: '#3B1F86', lineHeight: 19 }}>Livraison de quartier déjà choisie : ajoutez vos articles puis commandez pour rejoindre le groupe.</Text>
       </Pressionnable>;
     })}
   </View>;

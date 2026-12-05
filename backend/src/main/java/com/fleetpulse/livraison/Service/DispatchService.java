@@ -281,13 +281,14 @@ public class DispatchService {
                 .filter(c -> c.getLot() == null || c.getLot().getStatut() == StatutLot.ANNULE)
                 .filter(DispatchService::localisee).toList();
         if (libres.isEmpty()) return proposees;
-        // Livraison privée ou libérée du quartier : un lot individuel, sans fenêtre de regroupement.
+        // Libérée du quartier (prix garanti) : un lot individuel, sans fenêtre de regroupement.
+        // Une livraison privée, elle, passe par le regroupement : le coursier peut enchaîner des commerces proches.
         for (Livraison c : libres.stream().filter(DispatchService::individuelle).toList()) {
             var r = Itineraire.optimiser(null, List.of(new Course(c.getId(), commerce(c), client(c))), EstimationLivraisonService.vitesse(c.getPartenaire()), null).orElseThrow();
             var candidat = choisir(List.of(c), commerce(c), Set.of(), maintenant);
             if (candidat.isPresent()) {
                 LotCree cree = creerLot(new LotPropose(List.of(new CommandeEnAttente(c.getId(), EntrepotService.zoneId(c), commerce(c), client(c), c.getPreteLe())), r),
-                        c.getModeLivraison() == ModeLivraison.PRIVEE ? "PRIVEE" : "QUARTIER_SEULE", maintenant);
+                        "QUARTIER_SEULE", maintenant);
                 if (cree != null) { offrir(cree.lot(), cree.commandes(), candidat.get(), maintenant); proposees++; }
             }
         }
@@ -299,7 +300,7 @@ public class DispatchService {
         libres.forEach(c -> parId.put(c.getId(), c));
         for (LotPropose propose : regroupement.lots()) {
             // Fenetre de regroupement : un lot de commandes toutes juste pretes attend un eventuel voisin au prochain cycle
-            boolean attendre = propose.commandes().size() < RegroupementLots.TAILLE_MAX
+            boolean attendre = parametres.fenetreRegroupementSecondes() > 0 && propose.commandes().size() < RegroupementLots.TAILLE_MAX
                     && propose.commandes().stream().allMatch(c -> c.prete() != null && c.prete().isAfter(seuil));
             if (attendre) continue;
             // Le lot n'est cree qu'avec un coursier : sans candidat, ses commandes restent libres et pourront
@@ -307,7 +308,9 @@ public class DispatchService {
             List<Livraison> contenu = propose.ids().stream().map(parId::get).filter(Objects::nonNull).toList();
             Optional<ChoixLivreur.Candidat> candidat = choisir(contenu, premiereCollecte(propose.itineraire(), contenu), Set.of(), maintenant);
             if (candidat.isEmpty()) continue;
-            LotCree cree = creerLot(propose, regroupement.source(), maintenant);
+            // Une commande privée restée seule garde la source PRIVEE ; un lot de plusieurs commandes porte le moteur (IA ou REGLES)
+            String source = contenu.size() == 1 && contenu.getFirst().getModeLivraison() == ModeLivraison.PRIVEE ? "PRIVEE" : regroupement.source();
+            LotCree cree = creerLot(propose, source, maintenant);
             if (cree != null) {
                 offrir(cree.lot(), cree.commandes(), candidat.get(), maintenant);
                 proposees++;
@@ -595,7 +598,7 @@ public class DispatchService {
                 && c.getLatitude() != null && c.getLongitude() != null;
     }
     static boolean paiementValide(Livraison c) { return c.getModePaiement() != ModePaiement.CARTE || c.getStatutPaiement() == StatutPaiement.PAYE; }
-    static boolean individuelle(Livraison c) { return c.getModeLivraison() == ModeLivraison.PRIVEE || c.isQuartierSeule(); }
+    static boolean individuelle(Livraison c) { return c.isQuartierSeule(); }
 
     static Point commerce(Livraison c) { return new Point(c.getPartenaire().getLatitude(), c.getPartenaire().getLongitude()); }
 

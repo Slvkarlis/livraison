@@ -6,6 +6,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { ecouterTouches, enregistrerPush } from './pushNatif';
+import { ouvrirInvitationQuartier } from './invitationQuartier';
+
+const TITRE_QUARTIER = 'Livraison de quartier';
 
 function ouvrirCommande(commandeId: number) {
   router.push(`/commande/${commandeId}`);
@@ -30,14 +33,15 @@ export function NotificationsClient({ actif }: { actif: boolean }) {
       jeton = j;
     }).catch(() => {});
     const retirer = surDeconnexion(async () => { if (jeton) await api.retirerAppareil(jeton); });
-    const touches = ecouterTouches(ouvrirCommande, () => router.push('/nouvelle-commande'));
+    const touches = ecouterTouches(ouvrirCommande, (groupeId) => void ouvrirInvitationQuartier({ groupeId }));
     return () => { annule = true; retirer(); touches(); };
   }, [actif]);
 
   useNotificationsTempsReel((n) => setBandeau(n));
   useEffect(() => {
     if (!bandeau) return;
-    const minuterie = setTimeout(() => setBandeau(null), DUREE_BANDEAU_MS);
+    // Invitation de quartier : affichée plus longtemps, le temps de la lire et de la toucher
+    const minuterie = setTimeout(() => setBandeau(null), bandeau.titre === TITRE_QUARTIER ? DUREE_BANDEAU_MS * 2.5 : DUREE_BANDEAU_MS);
     return () => clearTimeout(minuterie);
   }, [bandeau]);
 
@@ -49,7 +53,7 @@ export function NotificationsClient({ actif }: { actif: boolean }) {
         accessibilityRole="alert"
         accessibilityLabel={`${bandeau.titre}. ${bandeau.message}`}
         style={styles.bandeau}
-        onPress={() => { setBandeau(null); if (commandeId) ouvrirCommande(commandeId); else if (bandeau.titre === 'Livraison de quartier') router.push('/nouvelle-commande'); }}
+        onPress={() => { setBandeau(null); if (commandeId) ouvrirCommande(commandeId); else if (bandeau.titre === TITRE_QUARTIER) void ouvrirInvitationQuartier({ message: bandeau.message }); }}
       >
         <Ionicons name="notifications" size={22} color={theme.accent} />
         <View style={styles.textes}>

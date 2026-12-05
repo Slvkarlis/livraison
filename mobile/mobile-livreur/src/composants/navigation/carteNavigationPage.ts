@@ -14,6 +14,24 @@ export interface EtatNavigation {
   complet: Coord[];
   cible: Coord;
   typeCible: 'commerce' | 'client';
+  /**
+   * Tournee groupee (lot) : tous les arrets, dans l'ordre de passage. Chaque arret (commerce ou client) porte
+   * son numero dans l'ordre de passage ; l'arret vise est mis en avant, les livraisons faites sont cochees.
+   */
+  arrets?: ArretNavigation[];
+}
+
+export interface ArretNavigation {
+  position: Coord;
+  type: 'commerce' | 'client';
+  /** Rang de l'arret dans l'ordre de passage (1 a 6 pour un lot de 3 commandes). */
+  numero: number | null;
+  /** Libelle du repere quand plusieurs arrets sont fusionnes (« 1–3 »). */
+  etiquette?: string;
+  /** Rang parmi les arrets du meme type (collecte n°2, livraison n°1…). */
+  rangType?: number;
+  nom: string;
+  etat: 'fait' | 'actuel' | 'avenir';
 }
 
 export type MessageNavigation = { type: 'pret' } | { type: 'erreur' } | { type: 'libre' } | { type: 'suivi' };
@@ -40,6 +58,17 @@ export function pageNavigation(): string {
     border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
   .cible span { transform: rotate(45deg); font: 700 15px sans-serif; color: #fff; }
   .cible.commerce { background: #F2B233; }
+  .arret { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .arret .cible { width: 30px; height: 30px; }
+  .arret .cible span { font-size: 14px; }
+  .arret .cible span.long { font-size: 11px; letter-spacing: -.5px; }
+  .arret.avenir .cible { background: #7C4DDB; }
+  .arret.avenir .cible.commerce { background: #F2B233; }
+  .arret.fait .cible { background: #9AA0A6; }
+  .arret.actuel .cible { width: 38px; height: 38px; box-shadow: 0 0 0 6px rgba(234,67,53,.25), 0 2px 8px rgba(0,0,0,.35); }
+  .arret .nom { font: 700 11px sans-serif; color: #1F1F1F; background: #fff; border-radius: 8px; padding: 2px 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.25); white-space: nowrap; }
+  .arret.fait .nom { color: #80868B; text-decoration: line-through; }
 </style>
 <script src="${MAPLIBRE}/maplibre-gl.js"></script>
 </head><body><div id="carte"></div>
@@ -55,7 +84,7 @@ export function pageNavigation(): string {
     carte = new maplibregl.Map({ container: 'carte', style: '${STYLE}', center: [10.18, 36.805], zoom: 15, pitch: 0,
       attributionControl: { compact: true }, maxPitch: 65 });
   } catch (e) { poster({ type: 'erreur' }); return; }
-  var ZOOM_GPS = 17.2, zoomSuivi = ZOOM_GPS, etat = null, suivre = true, pret = false, livreur = null, cible = null, cap = 0, vueEnsemble = false;
+  var ZOOM_GPS = 17.2, zoomSuivi = ZOOM_GPS, etat = null, suivre = true, pret = false, livreur = null, cible = null, cap = 0, vueEnsemble = false, marqueursArrets = [];
   var vide = { type: 'FeatureCollection', features: [] };
   function ligne(c) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }; }
 
@@ -79,6 +108,7 @@ export function pageNavigation(): string {
     if (vueEnsemble || !etat.position) {
       var b = new maplibregl.LngLatBounds();
       (etat.complet.length ? etat.complet : [etat.cible]).forEach(function (p) { b.extend(p); });
+      (etat.arrets || []).forEach(function (a) { b.extend(a.position); });
       if (etat.position) b.extend(etat.position);
       b.extend(etat.cible);
       carte.fitBounds(b, { padding: 50, maxZoom: 17, pitch: 0, bearing: 0, duration: duree });
@@ -101,6 +131,19 @@ export function pageNavigation(): string {
         livreur = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(etat.position).addTo(carte); }
       livreur.setLngLat(etat.position).setRotation(capDevant(etat.restant));
     }
+    // Tournee groupee : un repere numerote par arret et la ligne pointillee de l'ordre de passage.
+    var arrets = etat.arrets || [];
+    marqueursArrets.forEach(function (m) { m.remove(); }); marqueursArrets = [];
+    carte.getSource('tournee').setData(arrets.length > 1 ? ligne(arrets.map(function (a) { return a.position; })) : vide);
+    arrets.forEach(function (a) {
+      var el = document.createElement('div'); el.className = 'arret ' + a.etat;
+      el.innerHTML = '<div class="cible ' + a.type + '"><span></span></div><div class="nom"></div>';
+      el.querySelector('span').textContent = a.etat === 'fait' ? '✓' : a.etiquette ? a.etiquette : a.numero == null ? (a.type === 'commerce' ? 'R' : '') : String(a.numero);
+      if (a.etiquette && a.etat !== 'fait') el.querySelector('span').className = 'long';
+      el.querySelector('.nom').textContent = a.nom;
+      marqueursArrets.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -2] }).setLngLat(a.position).addTo(carte));
+    });
+    if (arrets.length) { if (cible) { cible.remove(); cible = null; } return; }
     if (!cible) { var c = document.createElement('div'); c.innerHTML = '<div class="cible"><span></span></div>';
       cible = new maplibregl.Marker({ element: c, anchor: 'bottom', offset: [0, -4] }).setLngLat(etat.cible).addTo(carte); }
     var e = cible.getElement().firstChild;
@@ -111,6 +154,9 @@ export function pageNavigation(): string {
   carte.on('load', function () {
     carte.addSource('fait', { type: 'geojson', data: vide });
     carte.addSource('restant', { type: 'geojson', data: vide });
+    carte.addSource('tournee', { type: 'geojson', data: vide });
+    carte.addLayer({ id: 'tournee', type: 'line', source: 'tournee', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#7C4DDB', 'line-width': 3, 'line-opacity': .75, 'line-dasharray': [1.5, 1.5] } });
     carte.addLayer({ id: 'fait', type: 'line', source: 'fait', layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#9AA0A6', 'line-width': 7, 'line-opacity': .7 } });
     carte.addLayer({ id: 'restant-bord', type: 'line', source: 'restant', layout: { 'line-cap': 'round', 'line-join': 'round' },

@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  api,
   Bouton,
   Pressionnable,
   calculerItineraire,
@@ -9,12 +10,14 @@ import {
   useConfiguration,
   type Coord,
   type ItineraireRoutier,
+  type LotLivreur,
   type Mission,
+  type StatutLivraison,
 } from '@fleetpulse/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { C } from '../../theme';
-import type { EtatNavigation } from '../navigation/carteNavigationPage';
+import type { ArretNavigation, EtatNavigation } from '../navigation/carteNavigationPage';
 import { POSITIONS_DEMO } from '../position';
 import { useSuiviPosition } from '../suivi/SuiviPosition';
 
@@ -28,8 +31,71 @@ export function lienNavigation(cible: Coord): string {
  * colis a bord, itineraire vers le client. Si le livreur s'ecarte du trace, un nouveau trajet est calcule
  * depuis sa position. Le responsable voit le meme itineraire sur sa carte de suivi.
  */
+const APRES_COLLECTE: StatutLivraison[] = ['RECUPEREE', 'EN_COURS', 'A_PROXIMITE', 'ARRIVEE', 'LIVREE'];
+
+/**
+ * Arrets d'une tournee groupee dans l'ordre optimal calcule par le serveur (collectes et livraisons entremelees,
+ * plusieurs commerces possibles), numerotes 1..n. L'adresse d'un client n'est connue qu'apres la collecte de son colis.
+ */
+export function arretsTournee(lot: LotLivreur, mission: Mission, missions: Mission[]): ArretNavigation[] {
+  const enRoute = mission.statut === 'RECUPEREE' || mission.statut === 'A_PROXIMITE';
+  const statut = (id: number) => (id === mission.id ? mission.statut : missions.find((m) => m.id === id)?.statut);
+  const rangs = { COLLECTE: 0, LIVRAISON: 0 };
+  return lot.etapes
+    .map((e) => ({ e, rangType: ++rangs[e.type] }))
+    .filter(({ e }) => e.latitude != null && e.longitude != null)
+    .map(({ e, rangType }) => {
+      const s = statut(e.commandeId);
+      const collecte = e.type === 'COLLECTE';
+      // Collecte faite des que le colis est a bord ; livraison faite quand la commande a quitte les missions en cours
+      const fait = collecte ? s == null || APRES_COLLECTE.includes(s) : e.commandeId !== mission.id && (s == null || s === 'LIVREE');
+      const actuel = e.commandeId === mission.id && (collecte ? !enRoute : enRoute);
+      return {
+        position: [e.longitude!, e.latitude!] as Coord,
+        type: collecte ? ('commerce' as const) : ('client' as const),
+        numero: e.ordre,
+        rangType,
+        nom: e.libelle.split(' — ')[0],
+        etat: actuel ? ('actuel' as const) : fait ? ('fait' as const) : ('avenir' as const),
+      };
+    });
+}
+
+/**
+ * Pour la carte : les collectes consecutives au meme commerce (lot de quartier) forment un seul repere « 1–3 ».
+ * Le repere est vise si l'une d'elles l'est, fait quand toutes le sont.
+ */
+export function fusionnerArrets(arrets: ArretNavigation[]): ArretNavigation[] {
+  const res: ArretNavigation[] = [];
+  for (const a of arrets) {
+    const p = res[res.length - 1];
+    if (p && p.type === 'commerce' && a.type === 'commerce' && p.position[0] === a.position[0] && p.position[1] === a.position[1]) {
+      const debut = p.etiquette?.split('–')[0] ?? String(p.numero);
+      res[res.length - 1] = { ...p, etiquette: `${debut}–${a.numero}`,
+        etat: p.etat === 'actuel' || a.etat === 'actuel' ? 'actuel' : p.etat === 'fait' && a.etat === 'fait' ? 'fait' : 'avenir' };
+    } else res.push(a);
+  }
+  return res;
+}
+
+/** Tournee groupee (plusieurs commandes) contenant la mission, sinon null. */
+function useTournee(mission: Mission | null): LotLivreur | null {
+  const [lot, setLot] = useState<LotLivreur | null>(null);
+  const id = mission?.id, statut = mission?.statut;
+  useEffect(() => {
+    if (id == null) return;
+    let actif = true;
+    api.lotsEnCours()
+      .then((lots) => { if (actif) setLot(lots.find((l) => l.commandes.length > 1 && l.commandes.includes(id)) ?? null); })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [id, statut]);
+  return lot;
+}
+
 export function useGuidage(mission: Mission | null) {
-  const { position } = useSuiviPosition();
+  const { position, missions } = useSuiviPosition();
+  const lot = useTournee(mission);
   const enRoute = mission?.statut === 'RECUPEREE' || mission?.statut === 'A_PROXIMITE';
   const lng = enRoute ? mission?.longitudeLivraison : mission?.longitudeCommerce;
   const lat = enRoute ? mission?.latitudeLivraison : mission?.latitudeCommerce;
@@ -54,6 +120,16 @@ export function useGuidage(mission: Mission | null) {
       });
   }, [ici, cible, itineraire]);
 
+  const arrets = useMemo(() => (lot && mission ? arretsTournee(lot, mission, missions) : undefined), [lot, mission, missions]);
+  // Rang de l'arret vise dans la tournee (« Collecte 2/3 · arrêt 2/6 ») et point de depart logique du trajet simule :
+  // l'arret precedent dans l'ordre optimal calcule par le serveur.
+  const indice = arrets?.findIndex((a) => a.etat === 'actuel') ?? -1;
+  const actuel = indice >= 0 ? arrets![indice] : null;
+  const rang = actuel && lot
+    ? { numero: actuel.rangType, total: lot.commandes.length, etape: actuel.numero ?? indice + 1, etapes: lot.etapes.length, type: actuel.type }
+    : null;
+  const depart: Coord | null = indice > 0 ? arrets![indice - 1].position : null;
+
   const avancee = useMemo(
     () => (itineraire && ici && memesArrets(itineraire, cible ? [cible] : []) ? progression(itineraire, ici) : null),
     [itineraire, ici, cible],
@@ -67,12 +143,13 @@ export function useGuidage(mission: Mission | null) {
             typeCible: enRoute ? 'client' : 'commerce',
             restant: avancee?.restant ?? [],
             complet: avancee ? itineraire!.points : [],
+            arrets: arrets ? fusionnerArrets(arrets) : undefined,
           }
         : null,
-    [cible, ici, enRoute, avancee, itineraire],
+    [cible, ici, enRoute, avancee, itineraire, arrets],
   );
   const destination = enRoute ? `le client (${mission?.clientPrenom ?? ''})` : mission?.nomCommerce ?? 'le commerce';
-  return { cible, ici, itineraire, avancee, recalculs, enRoute, destination, carte };
+  return { cible, ici, itineraire, avancee, recalculs, enRoute, destination, carte, rang, depart };
 }
 
 export type Guidage = ReturnType<typeof useGuidage>;
@@ -121,7 +198,7 @@ function formaterMetres(m: number): string {
 export function GuidageItineraire({ mission, guidage }: { mission: Mission; guidage: Guidage }) {
   const { demonstration } = useConfiguration();
   const { position, simulation, simuler } = useSuiviPosition();
-  const { cible, ici, itineraire, avancee, recalculs, enRoute, destination } = guidage;
+  const { cible, ici, itineraire, avancee, recalculs, enRoute, destination, depart: departTournee } = guidage;
   if (!cible) return null;
 
   return (
@@ -172,8 +249,10 @@ export function GuidageItineraire({ mission, guidage }: { mission: Mission; guid
           titre={enRoute ? 'Simuler le trajet vers le client' : 'Simuler le trajet vers le commerce'}
           variante="secondaire"
           onPress={() => {
-            const depart =
-              enRoute && mission.latitudeCommerce != null && mission.longitudeCommerce != null
+            // En tournee, le trajet part du client precedent ; sinon du commerce (colis a bord) ou de la position.
+            const depart = departTournee
+              ? { latitude: departTournee[1], longitude: departTournee[0] }
+              : enRoute && mission.latitudeCommerce != null && mission.longitudeCommerce != null
                 ? { latitude: mission.latitudeCommerce, longitude: mission.longitudeCommerce }
                 : position ?? POSITIONS_DEMO[0].position;
             simuler(depart, { latitude: cible[1], longitude: cible[0] });
