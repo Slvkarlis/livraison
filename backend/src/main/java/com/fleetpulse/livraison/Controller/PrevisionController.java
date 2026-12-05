@@ -27,6 +27,7 @@ public class PrevisionController {
     private static final ZoneId FUSEAU = ZoneId.of("Africa/Tunis");
     private final PrevisionService previsions;
     private final ProspectionService prospection;
+    private final com.fleetpulse.livraison.Service.DecouverteProspectsService decouverte;
     private final ServiceIa ia;
     private final com.fleetpulse.livraison.Service.EntrepotService entrepot;
 
@@ -45,7 +46,20 @@ public class PrevisionController {
     @PostMapping("/api/admin/prospects/import")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Importer des commerces prospects", description = "Source autorisée obligatoire. Les lignes invalides sont renvoyées sans bloquer les autres.")
-    public ImportVue importer(@RequestBody ImportRequest r) { return prospection.importer(r); }
+    public ImportVue importer(@RequestBody ImportRequest r) {
+        ImportVue vue = prospection.importer(r);
+        // Le score suit l'import : plus besoin de cliquer sur « Recalculer les scores »
+        return vue.crees() == 0 ? vue : new ImportVue(vue.crees(), vue.erreurs(), prospection.scorer());
+    }
+
+    @GetMapping("/api/admin/prospects/decouverte")
+    @Operation(summary = "État de la découverte automatique", description = "Dernière exécution (OpenStreetMap puis score par l'IA), progression si elle tourne, prochaine exécution planifiée.")
+    public EtatDecouverte decouverte() { return decouverte.etat(); }
+
+    @PostMapping("/api/admin/prospects/decouverte")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Lancer la découverte maintenant", description = "Explore chaque zone sur OpenStreetMap, ajoute les nouveaux commerces et les note. Tourne en arrière-plan : suivre GET /api/admin/prospects/decouverte.")
+    public DecouverteVue lancerDecouverte() { return decouverte.lancer(com.fleetpulse.livraison.Model.DecouverteProspects.Declencheur.MANUEL); }
 
     @PostMapping("/api/admin/prospects/scoring")
     @Operation(summary = "Recalculer le score de potentiel", description = "Score 0 à 100 pour chaque prospect non clos. Modèle d'IA, ou règle lisible en repli.")

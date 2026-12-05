@@ -41,6 +41,11 @@ public class AuditService {
         enregistrer(action, cibleType, cibleId, details, "anonyme");
     }
 
+    /** Traitement d'arriere-plan (sans utilisateur connecte sur le fil) : l'auteur est donne explicitement. */
+    public void enregistrerPar(String acteur, ActionAudit action, String cibleType, Long cibleId, String details) {
+        enregistrer(action, cibleType, cibleId, details, acteur);
+    }
+
     private void enregistrer(ActionAudit action, String cibleType, Long cibleId, String details, String acteurParDefaut) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String acteur = authentication != null && authentication.isAuthenticated()

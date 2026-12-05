@@ -17,7 +17,10 @@ export type AlerteCouverture = { zoneId: number; zone: string; date: string; heu
 /** Prevision d'un creneau : valeur attendue et fourchette a 80 % (commandesMin..commandesMax). source = ia:<modele> ou moyenne-historique. */
 export type PrevisionCreneau = { zoneId: number; zone: string; date: string; heure: number; commandesPrevues: number; commandesMin: number; commandesMax: number; ferie: boolean; pluieMm: number; source: string };
 export type ResultatSimulation = { unitaire: { tournees: number; km: number; minutes: number }; combinaisons: { rayonKm: number; fenetreMin: number; lots: { tournees: number; km: number; minutes: number }; economieKmPct: number; economieMinPct: number }[]; recommandee: { rayonKm: number; fenetreMin: number; economieMinPct: number } | null };
-export type ProspectVue = { id: number; nom: string; categorie: string; adresse: string; zone: string | null; source: string; statut: string; score: number | null; scoreModele: string | null; statutLe: string; commentaire: string | null };
+export type ProspectVue = { id: number; nom: string; categorie: string; adresse: string; zone: string | null; source: string; statut: string; score: number | null; scoreModele: string | null; statutLe: string; commentaire: string | null; decouverteId: number | null; creeLe: string | null };
+/** Une exécution de la découverte automatique (OpenStreetMap puis score par l'IA). */
+export type DecouverteVue = { id: number; statut: 'EN_COURS' | 'TERMINEE' | 'PARTIELLE' | 'ECHEC'; declencheur: 'AUTOMATIQUE' | 'MANUEL'; debut: string; fin: string | null; zonesTotal: number; zonesAnalysees: number; zonesEnErreur: number; zoneCourante: string | null; commercesTrouves: number; nouveaux: number; doublons: number; dejaPartenaires: number; sansNom: number; scoresRecalcules: number; modeleScore: string | null; message: string | null };
+export type EtatDecouverte = { auto: boolean; enCours: boolean; prochaine: string | null; frequence: string | null; derniere: DecouverteVue | null; historique: DecouverteVue[]; nouveauxRecents: number };
 export const http = creerClientHttp(() => '', () => 'Serveur injoignable. Vérifiez le backend sur le port 8083.');
 const request = http.request;
 
@@ -35,7 +38,9 @@ export const api = {
   alertesCouverture: () => request<AlerteCouverture[]>('GET', '/api/admin/previsions/alertes'),
   previsions: () => request<PrevisionCreneau[]>('GET', '/api/admin/previsions'),
   prospects: () => request<ProspectVue[]>('GET', '/api/admin/prospects'),
-  importerProspects: (source: string, lignes: unknown[]) => request<{ crees: number; erreurs: string[] }>('POST', '/api/admin/prospects/import', { source, lignes }),
+  importerProspects: (source: string, lignes: unknown[]) => request<{ crees: number; erreurs: string[]; scores: number }>('POST', '/api/admin/prospects/import', { source, lignes }),
+  decouverte: () => request<EtatDecouverte>('GET', '/api/admin/prospects/decouverte'),
+  lancerDecouverte: () => request<DecouverteVue>('POST', '/api/admin/prospects/decouverte'),
   scorerProspects: () => request<number>('POST', '/api/admin/prospects/scoring'),
   simulerLots: (scenario: unknown) => request<ResultatSimulation>('POST', '/api/admin/simulateur/lots', scenario),
   statutProspect: (id: number, statut: string, commentaire: string) => request<ProspectVue>('PUT', '/api/admin/prospects/' + id + '/statut', { statut, commentaire }),

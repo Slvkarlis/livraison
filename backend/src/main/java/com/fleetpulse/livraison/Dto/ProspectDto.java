@@ -14,19 +14,37 @@ public final class ProspectDto {
 
     public record LigneImport(String nom, String categorie, String adresse, Double latitude, Double longitude) { }
 
-    public record ImportVue(int crees, List<String> erreurs) { }
+    /** scores : prospects notes juste apres l'import (le score n'attend plus un clic). */
+    public record ImportVue(int crees, List<String> erreurs, int scores) {
+        public ImportVue(int crees, List<String> erreurs) { this(crees, erreurs, 0); }
+    }
 
     public record ChangementStatut(StatutProspect statut, String commentaire) { }
 
     public record ProspectVue(Long id, String nom, String categorie, String adresse, Double latitude, Double longitude,
                               String zone, String source, StatutProspect statut, Double score, String scoreModele,
-                              Instant statutLe, String commentaire) {
+                              Instant statutLe, String commentaire, Long decouverteId, Instant creeLe) {
         public static ProspectVue from(Prospect p) {
             return new ProspectVue(p.getId(), p.getNom(), p.getCategorie(), p.getAdresse(), p.getLatitude(), p.getLongitude(),
                     p.getZone() == null ? null : p.getZone().getNom(), p.getSource(), p.getStatut(), p.getScore(),
-                    p.getScoreModele(), p.getStatutLe(), p.getCommentaire());
+                    p.getScoreModele(), p.getStatutLe(), p.getCommentaire(), p.getDecouverteId(), p.getCreeLe());
         }
     }
+
+    /** Une execution de la decouverte automatique (ecran Prospection, carte « Derniere decouverte »). */
+    public record DecouverteVue(Long id, String statut, String declencheur, Instant debut, Instant fin, int zonesTotal,
+                                int zonesAnalysees, int zonesEnErreur, String zoneCourante, int commercesTrouves, int nouveaux,
+                                int doublons, int dejaPartenaires, int sansNom, int scoresRecalcules, String modeleScore, String message) {
+        public static DecouverteVue from(com.fleetpulse.livraison.Model.DecouverteProspects d) {
+            return new DecouverteVue(d.getId(), d.getStatut().name(), d.getDeclencheur().name(), d.getDebut(), d.getFin(), d.getZonesTotal(),
+                    d.getZonesAnalysees(), d.getZonesEnErreur(), d.getZoneCourante(), d.getCommercesTrouves(), d.getNouveaux(),
+                    d.getDoublons(), d.getDejaPartenaires(), d.getSansNom(), d.getScoresRecalcules(), d.getModeleScore(), d.getMessage());
+        }
+    }
+
+    /** auto : planification active ; prochaine : prochaine execution planifiee (null si auto est coupe). */
+    public record EtatDecouverte(boolean auto, boolean enCours, Instant prochaine, String frequence, DecouverteVue derniere,
+                                 List<DecouverteVue> historique, int nouveauxRecents) { }
 
     /** Ligne du jeu d'entrainement du score (CONTRATS.md, section prospection). */
     public record LigneProspection(Long id, String categorie, double distanceClientsKm, int clientsZone, double couvertureZonePct,

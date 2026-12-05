@@ -15,8 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Prospection automatisee (Sprint 8).
- * US-801 : import de commerces depuis une source autorisee citee par le responsable (fichier ou saisie).
- *          Aucune collecte sur des sites tiers : la source doit etre declaree et licite.
+ * US-801 : import de commerces depuis une source autorisee citee par le responsable (fichier ou saisie), ou trouves
+ *          par la decouverte automatique (DecouverteProspectsService) dans OpenStreetMap, base ouverte sous licence ODbL
+ *          interrogee par son API publique. Aucune collecte sur des sites tiers.
  * US-802 : score de potentiel (service d'IA, ou regle lisible si le service est indisponible).
  * US-803 : liste triee par score, et suivi du statut jusqu'a l'inscription ou le refus.
  */
@@ -25,6 +26,8 @@ public class ProspectionService {
     static final int LOT_MAX = 200;
     /** Rayon des concurrents proches (ia/CONTRATS.md, notebook de prospection). */
     static final double RAYON_CONCURRENCE_KM = 0.5;
+    /** Source des commerces ajoutes par la decouverte automatique. */
+    public static final String SOURCE_DECOUVERTE = "OPENSTREETMAP";
     static final List<String> SOURCES_ACCEPTEES = List.of("REGISTRE_COMMERCE", "PARTENAIRE_RECOMMANDE", "SAISIE_TERRAIN", "IMPORT_AUTORISE");
 
     private final ProspectRepository prospects;
@@ -63,23 +66,50 @@ public class ProspectionService {
         return new ImportVue(crees, erreurs);
     }
 
-    /** Recalcule le score de tous les prospects non clos, par lots (un appel IA par lot). */
+    /** Ajoute les commerces trouves par la decouverte automatique (deja filtres et dedoublonnes). */
+    public int ajouterDecouverts(List<ClientOverpass.CommerceOsm> commerces, Zone zone, Long decouverteId) {
+        if (commerces.isEmpty()) return 0;
+        List<LivraisonRepository.ResumeCommande> recentes = commandes.resumesDepuis(Instant.now().minus(java.time.Duration.ofDays(60)));
+        List<Prospect> existants = new ArrayList<>(prospects.findAll());
+        // Tous ajoutes d'abord : deux commerces voisins trouves ensemble se comptent l'un l'autre comme concurrents
+        List<Prospect> nouveaux = commerces.stream().map(c -> {
+            Prospect p = new Prospect(c.nom(), c.categorie(), c.adresse(), c.latitude(), c.longitude(), SOURCE_DECOUVERTE, zone);
+            p.decouvert(c.osmId(), decouverteId);
+            return p;
+        }).toList();
+        existants.addAll(nouveaux);
+        for (Prospect p : nouveaux) contexte(p, recentes, existants);
+        prospects.saveAll(nouveaux);
+        return nouveaux.size();
+    }
+
+    /** Modele qui a donne le dernier score (ia:<modele> ou regle), pour le compte rendu de la decouverte. */
+    @Transactional(readOnly = true)
+    public String dernierModeleScore() {
+        return prospects.findAllByOrderByScoreDescIdAsc().stream().map(Prospect::getScoreModele).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /**
+     * Recalcule le score de tous les prospects non clos, par lots (un appel IA par lot, repris une fois en cas d'echec).
+     * Tout ou rien : si un lot reste sans reponse, toute la liste passe a la regle, pour que les scores restent comparables.
+     */
     public int scorer() {
         List<Prospect> aScorer = prospects.findAllByOrderByScoreDescIdAsc().stream()
                 .filter(p -> p.getStatut() != StatutProspect.INSCRIT && p.getStatut() != StatutProspect.REFUSE).toList();
-        for (int debut = 0; debut < aScorer.size(); debut += LOT_MAX) {
+        List<ServiceIa.ScoreIa> scores = new ArrayList<>();
+        for (int debut = 0; debut < aScorer.size() && scores != null; debut += LOT_MAX) {
             List<Prospect> lot = aScorer.subList(debut, Math.min(aScorer.size(), debut + LOT_MAX));
             List<ServiceIa.ProspectIa> entrees = lot.stream().map(p -> new ServiceIa.ProspectIa(p.getCategorie(),
                     p.getDistanceClientsKm(), p.getClientsZone(), p.getCouvertureZonePct(), p.getConcurrentsProches())).toList();
             Optional<ServiceIa.ReponseScores> reponse = ia.scorerProspects(entrees);
-            for (int i = 0; i < lot.size(); i++) {
-                if (reponse.isPresent()) {
-                    ServiceIa.ScoreIa s = reponse.get().scores().get(i);
-                    lot.get(i).noterScore(s.score(), "ia:" + s.modele());
-                } else {
-                    lot.get(i).noterScore(score(lot.get(i)), "regle");
-                }
-            }
+            if (reponse.isEmpty() && ia.actif()) reponse = ia.scorerProspects(entrees);
+            if (reponse.isPresent() && reponse.get().scores() != null && reponse.get().scores().size() == lot.size()) scores.addAll(reponse.get().scores());
+            else scores = null;
+        }
+        for (int i = 0; i < aScorer.size(); i++) {
+            Prospect p = aScorer.get(i);
+            if (scores != null) p.noterScore(scores.get(i).score(), "ia:" + scores.get(i).modele());
+            else p.noterScore(score(p), "regle");
         }
         return aScorer.size();
     }

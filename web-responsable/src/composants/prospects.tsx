@@ -1,3 +1,5 @@
+import { IconeIa } from './DecouverteIa';
+
 /** Présentation commune des prospects (Prévisions et Prospection) : rang, commerce, score en barre, statut en pastille. */
 export const STATUTS_PROSPECT: Record<string, { libelle: string; ton: string }> = {
   A_CONTACTER: { libelle: 'À contacter', ton: 'accent' },
@@ -15,12 +17,16 @@ export function RangProspect({ rang }: { rang: number }) {
   return <span className={'pv-rang' + (rang <= 3 ? ' podium' : '')}>{rang}</span>;
 }
 
-export function CommerceProspect({ nom, cat }: { nom: string; cat: string }) {
+/** Trouvé par la découverte automatique (IA + OpenStreetMap) il y a moins de 7 jours. */
+export const estNouveau = (p: { decouverteId: number | null; creeLe: string | null }, maintenant = Date.now()) =>
+  p.decouverteId != null && p.creeLe != null && maintenant - Date.parse(p.creeLe) < 7 * 86_400_000;
+
+export function CommerceProspect({ nom, cat, nouveau = false }: { nom: string; cat: string; nouveau?: boolean }) {
   return (
-    <div className="pv-commerce">
+    <div className={'pv-commerce' + (nouveau ? ' nouveau' : '')}>
       <span className="pv-initiale">{nom.trim().charAt(0).toUpperCase()}</span>
       <span>
-        <b>{nom}</b>
+        <b>{nom}{nouveau && <span className="ia-nouveau" title="Trouvé par la découverte automatique (IA) cette semaine"><IconeIa taille={14} />Nouveau</span>}</b>
         <small>{categorie(cat)}</small>
       </span>
     </div>

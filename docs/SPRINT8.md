@@ -15,7 +15,7 @@ Branche `sprint-8` (backend), intégrée à `work-restyled` avec les écrans web
 
 ## Décisions
 
-- **Sources d'import** : seules quatre sources déclarées sont acceptées. Aucune collecte sur des sites tiers.
+- **Sources d'import** : seules quatre sources déclarées sont acceptées pour l'import manuel. La découverte automatique (ci-dessous) lit OpenStreetMap, base ouverte sous licence ODbL, par son API publique : pas de collecte sur des sites tiers.
 - **Repli du score** : identique à la règle lisible `score_regle` du service IA, pour que le résultat ne change pas quand le service tombe.
 - **Réentraînement** : le modèle n'est jamais remplacé en cas d'échec. Le responsable voit l'erreur, rien d'autre.
 
@@ -30,3 +30,25 @@ Branche `sprint-8` (backend), intégrée à `work-restyled` avec les écrans web
 - Le service IA n'a pas été lancé pendant les tests : le réentraînement réussi n'est pas vérifié de bout en bout. Il faut le jeu d'entraînement issu de Colab (`ia/handoff/`) pour cela.
 - Les modèles n'ont pas été entraînés sur des données réelles : le score et les prévisions reposent sur des données simulées tant que le pilote n'a pas produit d'historique.
 - L'import par fichier n'est pas encore branché sur l'écran : la saisie se fait ligne par ligne.
+
+## Prospection automatique (ajout du 05/12/2026)
+
+La recherche des commerces et leur score n'attendent plus personne ; **le contact reste humain**.
+
+| Étape | Comment | Où |
+|---|---|---|
+| Découverte | Chaque lundi à 3 h (heure de Tunis), chaque zone est explorée sur OpenStreetMap (API Overpass, gratuite, sans clé) : boulangeries, restaurants et cafés, épiceries, pharmacies, comme le notebook de prospection. | `DecouverteProspectsService`, `ClientOverpass`, `PlanificateurProspection` |
+| Tri | Écartés : objets sans nom, hors du polygone de la zone, déjà connus (même objet OSM, ou même nom à moins de 60 m), commerces déjà partenaires (même nom à moins de 60 m, ou tout partenaire à moins de 20 m). | `DecouverteProspectsService.trier` |
+| Score | Dès la fin de la découverte, et après chaque import manuel ; puis chaque nuit à 3 h 30. Tout ou rien : si un lot reste sans réponse du service d'IA, toute la liste passe à la règle, pour que les scores restent comparables. | `ProspectionService.scorer` |
+| Rattrapage | Au démarrage, si la dernière découverte aboutie a plus de 7 jours (PC éteint le lundi à 3 h), une découverte part 2 minutes après. | `PlanificateurProspection.rattraper` |
+| Écran | Carte « Dernière découverte » (icône IA) : date, nombre de nouveaux commerces, analysés, doublons, partenaires, progression zone par zone, historique des 8 dernières, prochaine exécution, bouton *Lancer maintenant*. Les commerces trouvés depuis moins de 7 jours sont en violet, avec un filtre *Nouveaux*. | `web-responsable` : page Prospection |
+
+Routes : `GET /api/admin/prospects/decouverte` (état), `POST /api/admin/prospects/decouverte` (lancer, 202 ; 409 si une découverte tourne déjà). Table `decouverte_prospects` ; colonnes `prospect.osm_id`, `prospect.decouverte_id` ; source `OPENSTREETMAP` ; action d'audit `PROSPECTS_DECOUVERTS`.
+
+Réglages (`application.properties`, variables d'environnement) : `PROSPECTION_AUTO=false` coupe la planification (le bouton reste) ; `PROSPECTION_DECOUVERTE_CRON`, `PROSPECTION_SCORE_CRON`, `PROSPECTION_OVERPASS_URLS`, pauses entre zones (5 s), seconde tentative par serveur (20 s), reprise des zones en échec en fin d'exécution (60 s).
+
+**Concurrents proches corrigés** : le backend comptait tous les prospects de même catégorie de la zone ; il compte désormais ceux à moins de 500 m, comme `ia/CONTRATS.md` et le notebook. Sans cela, un restaurant réel du centre avait plus de cent « concurrents » et un score nul.
+
+**Limites** : les serveurs Overpass publics saturent souvent (HTTP 502/504, ou page d'erreur) ; une zone peut rester en échec jusqu'à l'exécution suivante. Les commerces sont réels, mais le modèle de score a été entraîné sur un historique **simulé** où un commerce a environ 2 concurrents à 500 m ; en ville, les commerces réels en ont souvent 10 à 20, d'où des scores bas : c'est l'argument pour réentraîner le modèle sur les vrais résultats de démarchage.
+
+Tests : `DecouverteProspectsTriTest` (lecture OSM, requête, tri), `DecouverteProspectsTest` (faux serveur Overpass local : ajout, score, seconde passe sans doublon, échec, import noté, droits), `ProspectionScoreTest` (score tout ou rien).

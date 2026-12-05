@@ -32,6 +32,8 @@ public class Prospect {
     private Instant statutLe = Instant.now();
     @Column(length = 300) private String commentaire;
     private Instant creeLe = Instant.now();
+    @Column(length = 40) private String osmId;                   // node/123, way/456 : objet OpenStreetMap d'origine
+    private Long decouverteId;                                   // execution de la decouverte automatique qui l'a trouve
 
     public Prospect(String nom, String categorie, String adresse, double latitude, double longitude, String source, Zone zone) {
         this.nom = nom;
@@ -41,6 +43,12 @@ public class Prospect {
         this.longitude = longitude;
         this.source = source;
         this.zone = zone;
+    }
+
+    /** Commerce trouve par la decouverte automatique (OpenStreetMap). */
+    public void decouvert(String osmId, Long decouverteId) {
+        this.osmId = osmId;
+        this.decouverteId = decouverteId;
     }
 
     public void contexte(int clientsZone, double couvertureZonePct, int concurrentsProches, double distanceClientsKm) {

@@ -1,7 +1,7 @@
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
 import { api, type AlerteCouverture, type PrevisionCreneau } from '../api';
 import { EnTete, EtatTableau, useDonnees } from '../composants/ui';
-import { CommerceProspect, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
+import { CommerceProspect, estNouveau, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
 
 const HEURES = Array.from({ length: 13 }, (_, i) => 10 + i);
 const nombre = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
@@ -115,9 +115,9 @@ export default function Previsions() {
                 {[...prospects.donnees].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 10).map((p, i) => {
                   const statut = statutProspect(p.statut);
                   return (
-                    <tr key={p.id}>
+                    <tr key={p.id} className={estNouveau(p) ? 'pv-ligne-nouvelle' : undefined}>
                       <td><RangProspect rang={i + 1} /></td>
-                      <td><CommerceProspect nom={p.nom} cat={p.categorie} /></td>
+                      <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} /></td>
                       <td>{p.zone ?? <span className="discret">—</span>}</td>
                       <td><ScoreProspect score={p.score} /></td>
                       <td><span className={'badge ton-' + statut.ton}>{statut.libelle}</span></td>

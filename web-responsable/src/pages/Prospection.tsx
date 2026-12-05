@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chiffre, StatHero, StatTuile } from '../composants/luxe';
-import { api, type ProspectVue } from '../api';
+import { api, type EtatDecouverte, type ProspectVue } from '../api';
+import { CarteDecouverte, IconeIa } from '../composants/DecouverteIa';
 import { Info } from '../composants/Info';
 import { Alerte, EnTete, EtatTableau, useDonnees } from '../composants/ui';
-import { CommerceProspect, PaginationProspects, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
+import { CommerceProspect, estNouveau, PaginationProspects, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
 
 const SOURCES = [
   { valeur: 'REGISTRE_COMMERCE', libelle: 'Registre du commerce' },
@@ -25,6 +26,7 @@ function lignesDepuisTexte(texte: string) {
 
 const LOT_MAX = 200;
 const PAR_PAGE = 15;
+type Filtre = 'TOUS' | 'NOUVEAUX' | 'A_CONTACTER';
 type LigneFichier = { nom: string; categorie: string; adresse: string | null; latitude: number | null; longitude: number | null };
 
 /**
@@ -54,6 +56,41 @@ export default function Prospection() {
   const [succes, setSucces] = useState('');
   const [avertissements, setAvertissements] = useState<string[]>([]);
   const [page, setPage] = useState(0);
+  const [filtre, setFiltre] = useState<Filtre>('TOUS');
+  const [etat, setEtat] = useState<EtatDecouverte | null>(null);
+  const [lancement, setLancement] = useState(false);
+  const etaitEnCours = useRef(false);
+
+  // Découverte automatique : suivi toutes les 2,5 s pendant une exploration, toutes les 30 s sinon (exécutions planifiées).
+  const suivre = useCallback(async () => {
+    try {
+      const e = await api.decouverte();
+      setEtat(e);
+      const enCours = e.enCours || e.derniere?.statut === 'EN_COURS';
+      if (etaitEnCours.current && !enCours && e.derniere) {
+        const n = e.derniere.nouveaux;
+        if (e.derniere.statut === 'ECHEC') setEchec(`Découverte en échec : ${e.derniere.message ?? 'OpenStreetMap injoignable'}.`);
+        else setSucces(`Découverte terminée : ${n} nouveau${n > 1 ? 'x' : ''} commerce${n > 1 ? 's' : ''}, ${e.derniere.scoresRecalcules} prospects notés.`);
+        if (n > 0) setFiltre('NOUVEAUX');
+        await recharger();
+      }
+      etaitEnCours.current = enCours;
+    } catch { /* l'écran reste utilisable sans la carte de découverte */ }
+  }, [recharger]);
+
+  const enCours = !!etat && (etat.enCours || etat.derniere?.statut === 'EN_COURS');
+  useEffect(() => {
+    const premier = setTimeout(() => void suivre(), 0);
+    const minuteur = setInterval(() => void suivre(), enCours ? 2500 : 30000);
+    return () => { clearTimeout(premier); clearInterval(minuteur); };
+  }, [suivre, enCours]);
+
+  async function lancerDecouverte() {
+    setLancement(true); setEchec(null); setSucces('');
+    try { await api.lancerDecouverte(); etaitEnCours.current = true; await suivre(); }
+    catch (e) { setEchec((e as Error).message); }
+    finally { setLancement(false); }
+  }
 
   async function importer() {
     setEnvoi(true); setEchec(null); setSucces(''); setAvertissements([]);
@@ -61,7 +98,7 @@ export default function Prospection() {
       const lignes = lignesDepuisTexte(texte);
       if (!lignes.length) throw new Error('Saisissez au moins une ligne.');
       const r = await api.importerProspects(source, lignes);
-      setSucces(`${r.crees} prospect${r.crees > 1 ? 's' : ''} importé${r.crees > 1 ? 's' : ''}.`);
+      setSucces(`${r.crees} prospect${r.crees > 1 ? 's' : ''} importé${r.crees > 1 ? 's' : ''}${r.scores ? ' et noté' + (r.crees > 1 ? 's' : '') + ' automatiquement' : ''}.`);
       setAvertissements(r.erreurs);
       if (r.crees > 0) setTexte('');
       await recharger();
@@ -107,15 +144,20 @@ export default function Prospection() {
   }
 
   const tous = [...(donnees ?? [])].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-  const pageVue = Math.min(page, Math.max(0, Math.ceil(tous.length / PAR_PAGE) - 1));
+  const nbNouveaux = tous.filter(p => estNouveau(p)).length;
+  const nbAContacter = tous.filter(p => p.statut === 'A_CONTACTER').length;
+  const classes = filtre === 'NOUVEAUX' ? tous.filter(p => estNouveau(p)) : filtre === 'A_CONTACTER' ? tous.filter(p => p.statut === 'A_CONTACTER') : tous;
+  const choisirFiltre = (f: Filtre) => { setFiltre(f); setPage(0); };
+  const pageVue = Math.min(page, Math.max(0, Math.ceil(classes.length / PAR_PAGE) - 1));
 
   return (
     <>
-      <EnTete titre="Prospection" sousTitre="Importez des commerces depuis une source déclarée, puis classez-les par potentiel.">
+      <EnTete titre="Prospection" sousTitre="L’IA découvre chaque semaine les commerces de vos zones et les classe par potentiel ; l’équipe décide qui contacter.">
         <button className="bouton secondaire" onClick={() => void scorer()}>Recalculer les scores</button>
       </EnTete>
       {echec && <Alerte message={echec} />}
       {succes && <p role="status" className="bandeau">{succes}</p>}
+      <CarteDecouverte etat={etat} lancement={lancement} onLancer={() => void lancerDecouverte()} />
       {donnees && <div className="bande-vedette">
         <StatHero legende="À contacter" valeur={<Chiffre valeur={donnees.filter(p => p.statut === 'A_CONTACTER').length} />} pastille="Pipeline"
           note={<><b>{donnees.length}</b> commerce{donnees.length > 1 ? 's' : ''} importé{donnees.length > 1 ? 's' : ''}</>} />
@@ -146,17 +188,25 @@ export default function Prospection() {
         </form>
       </div>
       <div className="carte">
-        <h2>Prospects classés par score</h2>
-        <EtatTableau chargement={chargement} erreur={erreur} vide={!donnees?.length} messageVide="Aucun prospect importé." onReessayer={() => void recharger()} />
+        <div className="pv-tete-liste">
+          <h2>Prospects classés par score</h2>
+          {!!donnees?.length && <div className="pv-filtres" role="group" aria-label="Filtrer les prospects">
+            <button type="button" className={'puce' + (filtre === 'TOUS' ? ' active' : '')} onClick={() => choisirFiltre('TOUS')}>Tous <span>{tous.length}</span></button>
+            <button type="button" className={'puce puce-ia' + (filtre === 'NOUVEAUX' ? ' active' : '')} onClick={() => choisirFiltre('NOUVEAUX')} disabled={!nbNouveaux}>
+              <IconeIa taille={16} />Nouveaux <span>{nbNouveaux}</span></button>
+            <button type="button" className={'puce' + (filtre === 'A_CONTACTER' ? ' active' : '')} onClick={() => choisirFiltre('A_CONTACTER')}>À contacter <span>{nbAContacter}</span></button>
+          </div>}
+        </div>
+        <EtatTableau chargement={chargement && !donnees} erreur={erreur} vide={!donnees?.length} messageVide="Aucun prospect pour l’instant : lancez une découverte ou importez un fichier." onReessayer={() => void recharger()} />
         {!!donnees?.length && <div className="tableau">
           <table className="pv-table">
             <thead><tr><th>Rang</th><th>Commerce</th><th>Zone</th><th>Score <Info texte="Probabilité d’inscription estimée, de 0 à 100. Recalculez après un import." /></th><th>Statut</th></tr></thead>
-            <tbody>{tous.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((p, i) => {
+            <tbody>{classes.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((p, i) => {
               const ton = statutProspect(p.statut).ton;
               return (
-                <tr key={p.id}>
+                <tr key={p.id} className={estNouveau(p) ? 'pv-ligne-nouvelle' : undefined}>
                   <td><RangProspect rang={pageVue * PAR_PAGE + i + 1} /></td>
-                  <td><CommerceProspect nom={p.nom} cat={p.categorie} /></td>
+                  <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} /></td>
                   <td>{p.zone ?? <span className="discret">—</span>}</td>
                   <td><ScoreProspect score={p.score} /></td>
                   <td>
@@ -169,7 +219,7 @@ export default function Prospection() {
             })}</tbody>
           </table>
         </div>}
-        {!!donnees?.length && <PaginationProspects page={pageVue} total={tous.length} parPage={PAR_PAGE} onPage={setPage} />}
+        {!!donnees?.length && <PaginationProspects page={pageVue} total={classes.length} parPage={PAR_PAGE} onPage={setPage} />}
       </div>
     </>
   );
