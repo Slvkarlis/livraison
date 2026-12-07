@@ -28,11 +28,11 @@ Toutes les clés commencent par `fp:` (une base Redis partagée reste lisible).
 
 | Clé | Type Redis | Contenu | Durée de vie | Code |
 |---|---|---|---|---|
-| `fp:livreurs:positions` | GEO (ensemble trié géohashé) | dernière position de chaque coursier (membre = id du coursier) | permanente, mise à jour à chaque position GPS retenue | `Service/PositionsTempsReel.java` |
+| `fp:livreurs:positions` | GEO (ensemble trié géohashé) | dernière position de chaque coursier (membre = id du coursier) | permanente, mise à jour à chaque position GPS retenue | `Service/InterfaceImpl/PositionsTempsReelImpl.java` |
 | `fp:livreurs:positions:date` | HASH | id du coursier → instant de la position (ms) ; les positions de plus de 10 min sont ignorées | permanente | idem |
 | `fp:connexion:id:<email>` | ZSET (ensemble trié) | un élément par échec de connexion, score = instant (ms) | expire après la fenêtre (15 min) | `Security/RedisCompteursEchecs.java` |
 | `fp:connexion:ip:<adresse>` | ZSET | échecs par adresse IP | expire après 15 min | idem |
-| `fp:bi:finance:graphes:<période>:<date>` | STRING (JSON) | réponse de `GET /api/admin/finance/bi/graphes` | **60 s** (`app.cache.bi.ttl-secondes`) | `Service/CacheBi.java`, `Service/BiGraphesFinanceService.java` |
+| `fp:bi:finance:graphes:<période>:<date>` | STRING (JSON) | réponse de `GET /api/admin/finance/bi/graphes` | **60 s** (`app.cache.bi.ttl-secondes`) | `Service/InterfaceImpl/CacheBiImpl.java`, `Service/InterfaceImpl/BiGraphesFinanceServiceImpl.java` |
 
 ### 2.1 Positions des coursiers (index géographique)
 

@@ -45,27 +45,27 @@ Les pourcentages suivants concernent les **lignes exécutables** de la classe, h
 
 | Classe | Lignes unitaires | Lignes suite complète |
 |---|---|---|
-| [AdminService](../backend/src/main/java/com/fleetpulse/livraison/Service/AdminService.java) | 99,0 % | 99,0 % |
-| [AdresseService](../backend/src/main/java/com/fleetpulse/livraison/Service/AdresseService.java) | 100,0 % | 100,0 % |
-| [AffectationMissionService](../backend/src/main/java/com/fleetpulse/livraison/Service/AffectationMissionService.java) | 100,0 % | 100,0 % |
-| [AffectationZoneService](../backend/src/main/java/com/fleetpulse/livraison/Service/AffectationZoneService.java) | 100,0 % | 100,0 % |
-| [AuditService](../backend/src/main/java/com/fleetpulse/livraison/Service/AuditService.java) | 74,1 % | 100,0 % |
-| [CatalogueService](../backend/src/main/java/com/fleetpulse/livraison/Service/CatalogueService.java) | 100,0 % | 100,0 % |
-| [CodeRemiseService](../backend/src/main/java/com/fleetpulse/livraison/Service/CodeRemiseService.java) | 94,0 % | 94,0 % |
-| [CommandePartenaireService](../backend/src/main/java/com/fleetpulse/livraison/Service/CommandePartenaireService.java) | 98,6 % | 100,0 % |
-| [CommandeService](../backend/src/main/java/com/fleetpulse/livraison/Service/CommandeService.java) | 92,2 % | 97,8 % |
-| [CommandeWorkflow](../backend/src/main/java/com/fleetpulse/livraison/Service/CommandeWorkflow.java) | 100,0 % | 100,0 % |
-| [CompteService](../backend/src/main/java/com/fleetpulse/livraison/Service/CompteService.java) | 90,4 % | 98,6 % |
-| [EspaceLivreurService](../backend/src/main/java/com/fleetpulse/livraison/Service/EspaceLivreurService.java) | 100,0 % | 100,0 % |
-| [GestionCommandeService](../backend/src/main/java/com/fleetpulse/livraison/Service/GestionCommandeService.java) | 100,0 % | 100,0 % |
-| [LivraisonService](../backend/src/main/java/com/fleetpulse/livraison/Service/LivraisonService.java) | 100,0 % | 100,0 % |
-| [NotificationService](../backend/src/main/java/com/fleetpulse/livraison/Service/NotificationService.java) | 100,0 % | 100,0 % |
-| [ProfilService](../backend/src/main/java/com/fleetpulse/livraison/Service/ProfilService.java) | 100,0 % | 100,0 % |
-| [RemiseClientService](../backend/src/main/java/com/fleetpulse/livraison/Service/RemiseClientService.java) | 100,0 % | 100,0 % |
-| [RemiseLivreurService](../backend/src/main/java/com/fleetpulse/livraison/Service/RemiseLivreurService.java) | 94,4 % | 100,0 % |
-| [SuiviCommandeService](../backend/src/main/java/com/fleetpulse/livraison/Service/SuiviCommandeService.java) | 100,0 % | 100,0 % |
-| [SuiviPositionService](../backend/src/main/java/com/fleetpulse/livraison/Service/SuiviPositionService.java) | 96,7 % | 100,0 % |
-| [ZoneService](../backend/src/main/java/com/fleetpulse/livraison/Service/ZoneService.java) | 92,8 % | 97,1 % |
+| [AdminService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/AdminServiceImpl.java) | 99,0 % | 99,0 % |
+| [AdresseService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/AdresseServiceImpl.java) | 100,0 % | 100,0 % |
+| [AffectationMissionService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/AffectationMissionServiceImpl.java) | 100,0 % | 100,0 % |
+| [AffectationZoneService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/AffectationZoneServiceImpl.java) | 100,0 % | 100,0 % |
+| [AuditService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/AuditServiceImpl.java) | 74,1 % | 100,0 % |
+| [CatalogueService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/CatalogueServiceImpl.java) | 100,0 % | 100,0 % |
+| [CodeRemiseService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/CodeRemiseServiceImpl.java) | 94,0 % | 94,0 % |
+| [CommandePartenaireService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/CommandePartenaireServiceImpl.java) | 98,6 % | 100,0 % |
+| [CommandeService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/CommandeServiceImpl.java) | 92,2 % | 97,8 % |
+| [CommandeWorkflow](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/CommandeWorkflowImpl.java) | 100,0 % | 100,0 % |
+| [CompteService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/CompteServiceImpl.java) | 90,4 % | 98,6 % |
+| [EspaceLivreurService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/EspaceLivreurServiceImpl.java) | 100,0 % | 100,0 % |
+| [GestionCommandeService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/GestionCommandeServiceImpl.java) | 100,0 % | 100,0 % |
+| [LivraisonService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/LivraisonServiceImpl.java) | 100,0 % | 100,0 % |
+| [NotificationService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/NotificationServiceImpl.java) | 100,0 % | 100,0 % |
+| [ProfilService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/ProfilServiceImpl.java) | 100,0 % | 100,0 % |
+| [RemiseClientService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/RemiseClientServiceImpl.java) | 100,0 % | 100,0 % |
+| [RemiseLivreurService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/RemiseLivreurServiceImpl.java) | 94,4 % | 100,0 % |
+| [SuiviCommandeService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/SuiviCommandeServiceImpl.java) | 100,0 % | 100,0 % |
+| [SuiviPositionService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/SuiviPositionServiceImpl.java) | 96,7 % | 100,0 % |
+| [ZoneService](../backend/src/main/java/com/fleetpulse/livraison/Service/InterfaceImpl/ZoneServiceImpl.java) | 92,8 % | 97,1 % |
 
 ## Contrôles fonctionnels et documentaires
 
