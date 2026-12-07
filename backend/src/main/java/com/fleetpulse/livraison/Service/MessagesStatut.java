@@ -12,7 +12,7 @@ import java.util.Optional;
  */
 public final class MessagesStatut {
     /** Heures affichees a l'heure de Tunisie, quel que soit le fuseau du serveur. */
-    static final ZoneId FUSEAU = ZoneId.of("Africa/Tunis");
+    public static final ZoneId FUSEAU = ZoneId.of("Africa/Tunis");
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm").withZone(FUSEAU);
 
     public record Message(String titre, String texte) { }

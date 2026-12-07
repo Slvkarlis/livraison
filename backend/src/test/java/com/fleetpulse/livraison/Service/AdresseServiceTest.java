@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Dto.MarketplaceDto.AdresseRequest;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CatalogueService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.AdresseServiceImpl;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AdresseServiceTest {
     @Mock ClientRepository clients; @Mock AdresseLivraisonRepository adresses; @Mock CatalogueService catalogue;
-    @InjectMocks AdresseService service;
+    @InjectMocks AdresseServiceImpl service;
     final String email = "client@test.tn";
     final AdresseRequest requete = new AdresseRequest(" Maison ", " Rue de Tunis ", 36.81, 10.19);
 

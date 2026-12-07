@@ -2,8 +2,9 @@ package com.fleetpulse.livraison.Service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import com.fleetpulse.livraison.Service.EstimationArrivee.Point;
-import com.fleetpulse.livraison.Service.SimulateurLots.Commande;
-import com.fleetpulse.livraison.Service.SimulateurLots.Scenario;
+import com.fleetpulse.livraison.Service.Interface.SimulateurLots.Commande;
+import com.fleetpulse.livraison.Service.Interface.SimulateurLots.Scenario;
+import com.fleetpulse.livraison.Service.InterfaceImpl.SimulateurLotsImpl;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 /** US-518 : le simulateur est pur ; ses bilans se verifient sans base ni serveur. */
 class SimulateurLotsTest {
-    private final SimulateurLots simulateur = new SimulateurLots();
+    private final SimulateurLotsImpl simulateur = new SimulateurLotsImpl();
 
     @Test void commandesProchesSontGroupeesEtLaRecommandationExiste() {
         Scenario s = new Scenario(new Point(36.80, 10.18), 20,

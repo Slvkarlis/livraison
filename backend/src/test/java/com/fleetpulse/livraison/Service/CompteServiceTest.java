@@ -19,7 +19,11 @@ import com.fleetpulse.livraison.Model.enums.ActionAudit;
 import com.fleetpulse.livraison.Model.enums.Role;
 import com.fleetpulse.livraison.Model.enums.StatutCompte;
 import com.fleetpulse.livraison.Repository.UtilisateurRepository;
-import com.fleetpulse.livraison.Service.CompteService.TransitionInvalideException;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.CompteService.TransitionInvalideException;
+import com.fleetpulse.livraison.Service.Interface.JetonRafraichissementService;
+import com.fleetpulse.livraison.Service.Interface.NotificationSender;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CompteServiceImpl;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +38,7 @@ class CompteServiceTest {
     private final UtilisateurRepository repository = mock(UtilisateurRepository.class);
     private final JetonRafraichissementService jetons = mock(JetonRafraichissementService.class);
     private final AuditService audit = mock(AuditService.class);
-    private final CompteService service = new CompteService();
+    private final CompteServiceImpl service = new CompteServiceImpl();
     private final Authentication operations = auteur("ops@test.tn", "ROLE_RESPONSABLE", "ROLE_OPERATIONS");
     private final Authentication admin = auteur("admin@test.tn", "ROLE_RESPONSABLE", "ROLE_ADMIN", "ROLE_OPERATIONS");
 

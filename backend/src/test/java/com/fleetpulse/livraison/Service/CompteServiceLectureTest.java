@@ -8,6 +8,11 @@ import com.fleetpulse.livraison.Dto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.UtilisateurRepository;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.CompteService;
+import com.fleetpulse.livraison.Service.Interface.JetonRafraichissementService;
+import com.fleetpulse.livraison.Service.Interface.NotificationSender;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CompteServiceImpl;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,7 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class CompteServiceLectureTest {
     @Mock UtilisateurRepository utilisateurRepository; @Mock PasswordEncoder passwordEncoder;
     @Mock JetonRafraichissementService jetonService; @Mock AuditService auditService;
-    @Mock NotificationSender notificationSender; @InjectMocks CompteService service;
+    @Mock NotificationSender notificationSender; @InjectMocks CompteServiceImpl service;
     @Test void listeFiltreeParRoleEtStatut() {
         Livreur l=livreur(); l.setStatut(StatutCompte.SUSPENDU);
         when(utilisateurRepository.findAllByOrderByNomAscPrenomAsc()).thenReturn(List.of(client(),l));

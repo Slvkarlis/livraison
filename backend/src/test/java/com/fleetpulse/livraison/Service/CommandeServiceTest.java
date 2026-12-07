@@ -8,6 +8,10 @@ import com.fleetpulse.livraison.Dto.MarketplaceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CatalogueService;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.ZoneService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CommandeServiceImpl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -22,7 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class CommandeServiceTest {
     @Mock ClientRepository clients; @Mock PartenaireRepository partenaires; @Mock ProduitRepository produits;
     @Mock LivraisonRepository commandes; @Mock CatalogueService catalogue; @Mock ZoneService zones;
-    @Mock CommandeWorkflow workflow; @Mock HistoriqueStatutRepository historique; @InjectMocks CommandeService service;
+    @Mock CommandeWorkflow workflow; @Mock HistoriqueStatutRepository historique; @InjectMocks CommandeServiceImpl service;
     final String email = "client@test.tn";
     @BeforeEach void configurer() {
         ReflectionTestUtils.setField(service, "minimum", BigDecimal.ONE); ReflectionTestUtils.setField(service, "maximum", new BigDecimal("1000"));

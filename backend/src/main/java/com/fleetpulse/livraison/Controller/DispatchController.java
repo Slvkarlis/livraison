@@ -1,7 +1,7 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.DispatchDto.*;
-import com.fleetpulse.livraison.Service.DispatchService;
+import com.fleetpulse.livraison.Service.Interface.DispatchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -21,11 +21,11 @@ import org.springframework.web.bind.annotation.*;
 public class DispatchController {
     @Autowired private DispatchService dispatch;
     @Autowired private com.fleetpulse.livraison.Repository.PartenaireRepository partenaires;
-    @Autowired private com.fleetpulse.livraison.Service.PositionsTempsReel positions;
+    @Autowired private com.fleetpulse.livraison.Service.Interface.PositionsTempsReel positions;
 
     @GetMapping("/coursiers-proches")
     @Operation(summary = "Coursiers proches d'un point", description = "Coursiers dont la dernière position (10 min au plus) est dans le rayon, du plus proche au plus loin. Index géographique Redis (GEOSEARCH) quand Redis est actif, sinon calcul sur MySQL ; le champ source l'indique. Voir docs/REDIS.md.")
-    public java.util.List<com.fleetpulse.livraison.Service.PositionsTempsReel.Proche> coursiersProches(
+    public java.util.List<com.fleetpulse.livraison.Service.Interface.PositionsTempsReel.Proche> coursiersProches(
             @org.springframework.web.bind.annotation.RequestParam double latitude, @org.springframework.web.bind.annotation.RequestParam double longitude,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "3") double rayonKm,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "10") int limite,

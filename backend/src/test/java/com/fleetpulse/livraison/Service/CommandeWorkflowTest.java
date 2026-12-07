@@ -10,6 +10,7 @@ import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.Role;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.HistoriqueStatutRepository;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CommandeWorkflowImpl;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,7 +19,7 @@ import org.springframework.context.ApplicationEventPublisher;
 class CommandeWorkflowTest {
     final HistoriqueStatutRepository historique = mock(HistoriqueStatutRepository.class);
     final ApplicationEventPublisher evenements = mock(ApplicationEventPublisher.class);
-    final CommandeWorkflow workflow = injecter(new CommandeWorkflow(), "historique", historique, "evenements", evenements);
+    final CommandeWorkflowImpl workflow = injecter(new CommandeWorkflowImpl(), "historique", historique, "evenements", evenements);
 
     @Test void noteConserveLeStatutEtPublieUnEvenementSansTransition() {
         Livraison l = commande(PRETE);
@@ -59,11 +60,11 @@ class CommandeWorkflowTest {
             workflow.transition(l, s, acteur(), null);
         assertEquals(RECUPEREE, l.getStatut());
         verify(historique, times(5)).save(any());
-        assertTrue(CommandeWorkflow.autorisee(ACCEPTEE, PRETE), "prête sans début de préparation explicite");
-        assertTrue(CommandeWorkflow.autorisee(ACCEPTEE, ANNULEE));
+        assertTrue(CommandeWorkflowImpl.autorisee(ACCEPTEE, PRETE), "prête sans début de préparation explicite");
+        assertTrue(CommandeWorkflowImpl.autorisee(ACCEPTEE, ANNULEE));
         // US-311 : le responsable peut annuler jusqu'a la remise (le client reste limite par CommandeService.ANNULABLES)
         for (StatutLivraison s : List.of(EN_PREPARATION, PRETE, AFFECTEE, RECUPEREE, A_PROXIMITE))
-            assertTrue(CommandeWorkflow.autorisee(s, ANNULEE), s.name());
+            assertTrue(CommandeWorkflowImpl.autorisee(s, ANNULEE), s.name());
     }
 
     @Test void transitionsInterditesRefuseesSansEffet() {

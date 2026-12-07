@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
-import com.fleetpulse.livraison.Service.NotificationSender;
+import com.fleetpulse.livraison.Service.Interface.NotificationSender;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.*;

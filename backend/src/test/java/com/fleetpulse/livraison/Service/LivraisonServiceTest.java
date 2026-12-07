@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.LivraisonRepository;
+import com.fleetpulse.livraison.Service.InterfaceImpl.LivraisonServiceImpl;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,9 +14,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class LivraisonServiceTest {
-    @Mock LivraisonRepository livraisonRepository; @InjectMocks LivraisonService service;
+    @Mock LivraisonRepository livraisonRepository; @InjectMocks LivraisonServiceImpl service;
     @Test void listeGlobaleVidePuisEnrichie() {
-        when(livraisonRepository.recentesOuEnCours(any(), eq(LivraisonService.TERMINEES))).thenReturn(List.of(), List.of(commande(StatutLivraison.PRETE)));
+        when(livraisonRepository.recentesOuEnCours(any(), eq(LivraisonServiceImpl.TERMINEES))).thenReturn(List.of(), List.of(commande(StatutLivraison.PRETE)));
         assertTrue(service.listAll().isEmpty()); assertEquals("Chez Amira", service.listAll().getFirst().nomPartenaire());
     }
     @Test void listeClientNeDemandeQueSesCommandes() {

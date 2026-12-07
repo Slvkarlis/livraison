@@ -2,11 +2,11 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.ProspectDto.*;
 import com.fleetpulse.livraison.Model.enums.StatutProspect;
+import com.fleetpulse.livraison.Service.Interface.PrevisionService;
+import com.fleetpulse.livraison.Service.Interface.ProspectionService;
+import com.fleetpulse.livraison.Service.Interface.ServiceIa;
 import com.fleetpulse.livraison.Service.MarketplaceException;
-import com.fleetpulse.livraison.Service.PrevisionService;
-import com.fleetpulse.livraison.Service.PrevisionService.*;
-import com.fleetpulse.livraison.Service.ProspectionService;
-import com.fleetpulse.livraison.Service.ServiceIa;
+import com.fleetpulse.livraison.Service.Interface.PrevisionService.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
@@ -27,10 +27,10 @@ public class PrevisionController {
     private static final ZoneId FUSEAU = ZoneId.of("Africa/Tunis");
     @Autowired private PrevisionService previsions;
     @Autowired private ProspectionService prospection;
-    @Autowired private com.fleetpulse.livraison.Service.DecouverteProspectsService decouverte;
-    @Autowired private com.fleetpulse.livraison.Service.InvitationService invitations;
+    @Autowired private com.fleetpulse.livraison.Service.Interface.DecouverteProspectsService decouverte;
+    @Autowired private com.fleetpulse.livraison.Service.Interface.InvitationService invitations;
     @Autowired private ServiceIa ia;
-    @Autowired private com.fleetpulse.livraison.Service.EntrepotService entrepot;
+    @Autowired private com.fleetpulse.livraison.Service.Interface.EntrepotService entrepot;
 
     @GetMapping("/api/admin/previsions")
     @Operation(summary = "Prévoir la demande d'un jour", description = "Commandes attendues par zone et par heure (10 h à 22 h). Source : service d'IA, ou moyenne historique si indisponible.")

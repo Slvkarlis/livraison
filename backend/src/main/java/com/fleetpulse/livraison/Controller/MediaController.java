@@ -1,7 +1,7 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Model.ImageMedia;
-import com.fleetpulse.livraison.Service.MediaService;
+import com.fleetpulse.livraison.Service.Interface.MediaService;
 import io.swagger.v3.oas.annotations.Hidden;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -8,6 +8,8 @@ import com.fleetpulse.livraison.Dto.MarketplaceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.StatutCompte;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.ZoneService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CatalogueServiceImpl;
 import java.math.BigDecimal;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,7 @@ import org.springframework.security.access.AccessDeniedException;
 class CatalogueServiceTest {
     @Mock PartenaireRepository partenaires; @Mock ProduitRepository produits;
     @Mock AdresseLivraisonRepository adresses; @Mock ZoneService zones;
-    @InjectMocks CatalogueService service;
+    @InjectMocks CatalogueServiceImpl service;
     final String email = "partenaire@test.tn";
     Partenaire titulaire() {
         Partenaire p = partenaire(); when(partenaires.verrouillerEmail(email)).thenReturn(Optional.of(p)); return p;

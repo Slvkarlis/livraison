@@ -8,6 +8,11 @@ import com.fleetpulse.livraison.Dto.GestionCommandeDto.*;
 import com.fleetpulse.livraison.Model.Livraison;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.CodeRemiseService;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.RemiseLivreurService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.GestionCommandeServiceImpl;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -19,7 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GestionCommandeServiceTest {
     @Mock LivraisonRepository commandes; @Mock HistoriqueStatutRepository historique; @Mock UtilisateurRepository utilisateurs;
     @Mock CommandeWorkflow workflow; @Mock CodeRemiseService codesRemise; @Mock RemiseLivreurService remise; @Mock AuditService audit;
-    @InjectMocks GestionCommandeService service;
+    @InjectMocks GestionCommandeServiceImpl service;
     Livraison contexte(StatutLivraison statut) {
         Livraison c = commande(statut); when(commandes.verrouiller(8L)).thenReturn(Optional.of(c));
         when(utilisateurs.findByEmail("admin@test.tn")).thenReturn(Optional.of(livreur())); return c;

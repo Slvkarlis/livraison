@@ -2,6 +2,9 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.QuartierDto.*;
 import com.fleetpulse.livraison.Service.*;
+import com.fleetpulse.livraison.Service.Interface.PaiementQuartierService;
+import com.fleetpulse.livraison.Service.Interface.QuartierService;
+import com.fleetpulse.livraison.Service.Interface.SimulateurLots;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;

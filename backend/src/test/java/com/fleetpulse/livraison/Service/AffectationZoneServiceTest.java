@@ -8,6 +8,8 @@ import com.fleetpulse.livraison.Dto.AffectationZoneDto.AffectationRequest;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.TypeAffectation;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.AffectationZoneServiceImpl;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -18,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AffectationZoneServiceTest {
     @Mock AffectationZoneRepository affectations; @Mock LivreurRepository livreurs;
-    @Mock ZoneRepository zones; @Mock AuditService audit; @InjectMocks AffectationZoneService service;
+    @Mock ZoneRepository zones; @Mock AuditService audit; @InjectMocks AffectationZoneServiceImpl service;
     void disponibles() {
         when(livreurs.findById(4L)).thenReturn(Optional.of(livreur()));
         when(zones.findById(2L)).thenReturn(Optional.of(zone()));

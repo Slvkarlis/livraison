@@ -9,6 +9,10 @@ import com.fleetpulse.livraison.Dto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AdminService;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.JetonRafraichissementService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.AdminServiceImpl;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -29,7 +33,7 @@ class AdminServiceTest {
     @Mock JetonRafraichissementService jetonService;
     @Mock AuditService auditService;
     @Mock AffectationZoneRepository affectationRepository;
-    @InjectMocks AdminService service;
+    @InjectMocks AdminServiceImpl service;
 
     final CreateVehiculeRequest creation = new CreateVehiculeRequest(" 123 tu 456 ", "Scooter", 30., 3.);
 

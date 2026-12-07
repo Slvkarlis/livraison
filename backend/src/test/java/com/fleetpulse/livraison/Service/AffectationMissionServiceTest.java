@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.InterfaceImpl.AffectationMissionServiceImpl;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AffectationMissionServiceTest {
     @Mock AffectationZoneRepository affectations; @Mock LivraisonRepository commandes;
-    @Mock CommandeWorkflow workflow; @InjectMocks AffectationMissionService service;
+    @Mock CommandeWorkflow workflow; @InjectMocks AffectationMissionServiceImpl service;
     AffectationZone candidat(long id, TypeAffectation type, boolean disponible) {
         var a = new AffectationZone(); Livreur l = livreur(); l.setId(id); l.setDisponible(disponible);
         a.setLivreur(l); a.setZone(zone()); a.setType(type); return a;

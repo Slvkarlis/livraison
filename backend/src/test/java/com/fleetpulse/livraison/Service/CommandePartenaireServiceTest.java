@@ -8,6 +8,10 @@ import com.fleetpulse.livraison.Dto.CommandePartenaireDto.*;
 import com.fleetpulse.livraison.Model.Livraison;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.DispatchService;
+import com.fleetpulse.livraison.Service.Interface.EstimationLivraisonService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CommandePartenaireServiceImpl;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class CommandePartenaireServiceTest {
     @Mock PartenaireRepository partenaires; @Mock LivraisonRepository commandes; @Mock HistoriqueStatutRepository historique;
     @Mock CommandeWorkflow workflow; @Mock DispatchService dispatch; @Mock EstimationLivraisonService estimation;
-    @InjectMocks CommandePartenaireService service;
+    @InjectMocks CommandePartenaireServiceImpl service;
     final String email = "partenaire@test.tn";
     Livraison contexte(StatutLivraison statut) {
         when(partenaires.findByEmail(email)).thenReturn(Optional.of(partenaire()));
@@ -28,8 +32,8 @@ class CommandePartenaireServiceTest {
         when(partenaires.findByEmail(email)).thenReturn(Optional.of(partenaire())); Livraison c = commande(StatutLivraison.PRETE);
         Livraison livree = commande(StatutLivraison.LIVREE); livree.setId(7L);
         livree.setDateCreation(c.getDateCreation().minusSeconds(3600));
-        when(commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, CommandePartenaireService.A_TRAITER)).thenReturn(List.of(c));
-        when(commandes.findTop50ByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, CommandePartenaireService.TERMINEES)).thenReturn(List.of(livree));
+        when(commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, CommandePartenaireServiceImpl.A_TRAITER)).thenReturn(List.of(c));
+        when(commandes.findTop50ByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, CommandePartenaireServiceImpl.TERMINEES)).thenReturn(List.of(livree));
         assertEquals(List.of(8L, 7L), service.lister(email, null).stream().map(CommandeResume::id).toList(),
                 "a traiter et terminees recentes, de la plus recente a la plus ancienne");
         when(commandes.findAllByPartenaireIdAndStatutInOrderByDateCreationDesc(3L, List.of(StatutLivraison.PRETE))).thenReturn(List.of(c));

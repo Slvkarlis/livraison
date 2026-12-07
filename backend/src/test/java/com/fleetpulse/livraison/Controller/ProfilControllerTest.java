@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.fleetpulse.livraison.Dto.ProfilResponse;
-import com.fleetpulse.livraison.Service.ProfilService;
+import com.fleetpulse.livraison.Service.Interface.ProfilService;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

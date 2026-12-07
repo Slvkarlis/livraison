@@ -2,6 +2,11 @@ package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
+import com.fleetpulse.livraison.Service.Interface.PasserelleCarteQuartier;
+import com.fleetpulse.livraison.Service.InterfaceImpl.DispatchServiceImpl;
+import com.fleetpulse.livraison.Service.InterfaceImpl.PaiementQuartierServiceImpl;
+import com.fleetpulse.livraison.Service.InterfaceImpl.RemiseLivreurServiceImpl;
+import com.fleetpulse.livraison.Service.InterfaceImpl.StripeCarteQuartier;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.*;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -9,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class PaiementQuartierServiceTest {
-    final PaiementQuartierService service = new PaiementQuartierService();
+    final PaiementQuartierServiceImpl service = new PaiementQuartierServiceImpl();
     final PasserelleCarteQuartier carte = mock(PasserelleCarteQuartier.class);
     final Livraison c = new Livraison(); final GroupeQuartier g = new GroupeQuartier();
     @BeforeEach void preparer() {
@@ -19,12 +24,12 @@ class PaiementQuartierServiceTest {
         when(carte.verifier("cs_test")).thenReturn(new PasserelleCarteQuartier.Autorisation("pi_test", "requires_capture", new BigDecimal("15.000"), "tnd"));
     }
     @Test void autorisationSeuleNeDeclencheAucunDebitNiDepart() {
-        service.actualiser(c); verify(carte, never()).capturer(any(), any(), any()); assertFalse(DispatchService.paiementValide(c));
+        service.actualiser(c); verify(carte, never()).capturer(any(), any(), any()); assertFalse(DispatchServiceImpl.paiementValide(c));
     }
     @Test void fermetureCaptureLePrixReduitPuisPermetLeDepart() {
         g.setStatut(StatutGroupeQuartier.FERME); service.actualiser(c);
         verify(carte).capturer("pi_test", new BigDecimal("13.500"), 1L); assertEquals(StatutPaiement.PAYE, c.getStatutPaiement());
-        assertTrue(DispatchService.paiementValide(c)); assertEquals(0, RemiseLivreurService.montantAttendu(c).signum());
+        assertTrue(DispatchServiceImpl.paiementValide(c)); assertEquals(0, RemiseLivreurServiceImpl.montantAttendu(c).signum());
         service.actualiser(c); verify(carte, times(1)).capturer(any(), any(), any());
     }
     @Test void montantOuDeviseDiscordantsRefuses() {

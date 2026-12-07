@@ -5,6 +5,7 @@ import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
 import com.fleetpulse.livraison.Service.*;
+import com.fleetpulse.livraison.Service.Interface.ComptabiliteService;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;

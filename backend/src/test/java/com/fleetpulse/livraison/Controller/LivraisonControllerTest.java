@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.fleetpulse.livraison.Dto.LivraisonResponse;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
-import com.fleetpulse.livraison.Service.LivraisonService;
+import com.fleetpulse.livraison.Service.Interface.LivraisonService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

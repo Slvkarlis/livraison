@@ -8,6 +8,11 @@ import com.fleetpulse.livraison.Dto.EspaceLivreurDto.PositionRequest;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.PositionsTempsReel;
+import com.fleetpulse.livraison.Service.Interface.SuiviCommandeService;
+import com.fleetpulse.livraison.Service.Interface.SuiviPositionService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.SuiviPositionServiceImpl;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -21,7 +26,7 @@ class SuiviPositionServiceTest {
     @Mock LivreurRepository livreurs; @Mock LivraisonRepository commandes; @Mock PositionLivreurRepository positions;
     @Mock SuiviCommandeService suiviCommandes; @Mock CommandeWorkflow workflow; @Mock ApplicationEventPublisher evenements;
     @Mock PositionsTempsReel tempsReel;
-    @InjectMocks SuiviPositionService service;
+    @InjectMocks SuiviPositionServiceImpl service;
     @Test void sansMissionMetAJourSansHistoriser() {
         Livreur l = livreur(); when(livreurs.findByEmail(l.getEmail())).thenReturn(Optional.of(l));
         var vue = service.enregistrer(l.getEmail(), new PositionRequest(36.8, 10.18, 10.));

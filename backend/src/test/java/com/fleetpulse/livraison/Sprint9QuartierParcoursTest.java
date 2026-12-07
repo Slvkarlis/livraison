@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import com.fleetpulse.livraison.Service.PasserelleCarteQuartier;
+import com.fleetpulse.livraison.Service.Interface.PasserelleCarteQuartier;
 import java.math.BigDecimal;
 import static org.mockito.Mockito.*;
 import tools.jackson.databind.JsonNode;

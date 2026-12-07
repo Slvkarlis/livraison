@@ -6,6 +6,9 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.Livraison;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.LivraisonRepository;
+import com.fleetpulse.livraison.Service.Interface.CodeRemiseService;
+import com.fleetpulse.livraison.Service.Interface.SecretRemise;
+import com.fleetpulse.livraison.Service.InterfaceImpl.RemiseClientServiceImpl;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -16,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class RemiseClientServiceTest {
     @Mock LivraisonRepository commandes; @Mock CodeRemiseService codesRemise; @Mock SecretRemise secret;
-    @InjectMocks RemiseClientService service;
+    @InjectMocks RemiseClientServiceImpl service;
     @Test void qrRenouveleNonceEtSignatureValide() {
         Livraison c = commande(StatutLivraison.RECUPEREE); when(commandes.verrouiller(8L)).thenReturn(Optional.of(c));
         when(secret.valeur()).thenReturn("secret-de-test-au-moins-trente-deux-caracteres");

@@ -1,6 +1,6 @@
 package com.fleetpulse.livraison.Config;
 
-import com.fleetpulse.livraison.Service.DispatchService;
+import com.fleetpulse.livraison.Service.Interface.DispatchService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

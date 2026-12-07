@@ -8,6 +8,9 @@ import com.fleetpulse.livraison.Dto.FinanceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.ComptabiliteService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ClosingServiceImpl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,7 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ClosingServiceTest {
     @Mock FinanceCommandeRepository finances; @Mock ClosingRepository closings; @Mock ReleveReversementRepository relevesPartenaires;
     @Mock ReleveCoursierRepository relevesCoursiers; @Mock ComptabiliteService comptabilite; @Mock AuditService audit;
-    @InjectMocks ClosingService service;
+    @InjectMocks ClosingServiceImpl service;
     final LocalDate semaineDerniere = LocalDate.now(MessagesStatut.FUSEAU).minusWeeks(1);
 
     FinanceCommande livree(long id, boolean deposee) {

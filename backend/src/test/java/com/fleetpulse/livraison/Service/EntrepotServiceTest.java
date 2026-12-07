@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.MeteoService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.EntrepotServiceImpl;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +23,7 @@ class EntrepotServiceTest {
     @Mock EvenementEntrepotRepository evenements; @Mock LivraisonRepository commandes;
     @Mock PositionLivreurRepository positions; @Mock ZoneRepository zones;
     @Mock MeteoService meteo;
-    @InjectMocks EntrepotService service;
+    @InjectMocks EntrepotServiceImpl service;
     final Instant accepte = Instant.parse("2026-11-17T11:00:00Z");
 
     Livraison commande() {
@@ -85,6 +87,6 @@ class EntrepotServiceTest {
         var liste = service.evenements(null, TypeEvenement.OFFRE, 99999);
         assertEquals("PROPOSEE", liste.getFirst().code());
         verify(evenements).findAllByTypeAndDateGreaterThanEqualOrderByDateAscIdAsc(eq(TypeEvenement.OFFRE), eq(Instant.EPOCH),
-                argThat(l -> l.max() == EntrepotService.LIMITE_MAX));
+                argThat(l -> l.max() == EntrepotServiceImpl.LIMITE_MAX));
     }
 }

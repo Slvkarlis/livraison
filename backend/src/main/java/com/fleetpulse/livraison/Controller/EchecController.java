@@ -1,7 +1,7 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.EchecDto.*;
-import com.fleetpulse.livraison.Service.EchecService;
+import com.fleetpulse.livraison.Service.Interface.EchecService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;

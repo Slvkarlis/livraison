@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.fleetpulse.livraison.Model.Client;
 import com.fleetpulse.livraison.Model.JetonRafraichissement;
 import com.fleetpulse.livraison.Repository.JetonRafraichissementRepository;
+import com.fleetpulse.livraison.Service.InterfaceImpl.JetonRafraichissementServiceImpl;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,7 +24,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class JetonRafraichissementServiceTest {
     private final JetonRafraichissementRepository repository = mock(JetonRafraichissementRepository.class);
-    private final JetonRafraichissementService service = new JetonRafraichissementService();
+    private final JetonRafraichissementServiceImpl service = new JetonRafraichissementServiceImpl();
     private final Map<String, JetonRafraichissement> parHash = new HashMap<>();
     private final Client client = new Client();
 

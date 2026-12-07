@@ -2,6 +2,8 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.BiDto.FinanceVue;
 import com.fleetpulse.livraison.Service.*;
+import com.fleetpulse.livraison.Service.Interface.BiFinanceService;
+import com.fleetpulse.livraison.Service.Interface.BiGraphesFinanceService;
 import java.time.LocalDate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;

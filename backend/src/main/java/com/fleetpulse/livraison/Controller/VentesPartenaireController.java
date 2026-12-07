@@ -2,6 +2,7 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.BiDto.VentesVue;
 import com.fleetpulse.livraison.Service.*;
+import com.fleetpulse.livraison.Service.Interface.VentesPartenaireService;
 import java.time.LocalDate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;

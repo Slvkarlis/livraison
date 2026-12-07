@@ -1,13 +1,13 @@
 package com.fleetpulse.livraison.Controller;
 
-import com.fleetpulse.livraison.Service.GuidageService;
-import com.fleetpulse.livraison.Service.GuidageService.Guidage;
-import com.fleetpulse.livraison.Service.PiloteService;
-import com.fleetpulse.livraison.Service.PiloteService.KpiPilote;
-import com.fleetpulse.livraison.Service.PiloteService.ZonePilote;
-import com.fleetpulse.livraison.Service.SimulateurLots;
-import com.fleetpulse.livraison.Service.SimulateurLots.Resultat;
-import com.fleetpulse.livraison.Service.SimulateurLots.Scenario;
+import com.fleetpulse.livraison.Service.Interface.GuidageService.Guidage;
+import com.fleetpulse.livraison.Service.Interface.GuidageService;
+import com.fleetpulse.livraison.Service.Interface.PiloteService.KpiPilote;
+import com.fleetpulse.livraison.Service.Interface.PiloteService.ZonePilote;
+import com.fleetpulse.livraison.Service.Interface.PiloteService;
+import com.fleetpulse.livraison.Service.Interface.SimulateurLots.Resultat;
+import com.fleetpulse.livraison.Service.Interface.SimulateurLots.Scenario;
+import com.fleetpulse.livraison.Service.Interface.SimulateurLots;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;

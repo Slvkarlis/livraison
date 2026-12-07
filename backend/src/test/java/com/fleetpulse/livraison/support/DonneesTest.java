@@ -2,8 +2,8 @@ package com.fleetpulse.livraison.support;
 
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
-import com.fleetpulse.livraison.Service.ZoneService;
 import com.fleetpulse.livraison.Dto.MarketplaceDto.Position;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ZoneServiceImpl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -21,7 +21,7 @@ public final class DonneesTest {
     public static Zone zone() {
         Zone z = new Zone(); z.setId(2L); z.setNom("Tunis"); z.setFraisLivraison(new BigDecimal("3.500"));
         z.setVitesseMoyenneKmh(20.);
-        z.definirPolygone(ZoneService.polygone(List.of(new Position(36., 10.), new Position(36., 11.),
+        z.definirPolygone(ZoneServiceImpl.polygone(List.of(new Position(36., 10.), new Position(36., 11.),
                 new Position(37., 11.), new Position(37., 10.))));
         return z;
     }

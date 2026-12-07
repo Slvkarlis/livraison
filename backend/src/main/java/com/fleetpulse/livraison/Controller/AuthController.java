@@ -11,7 +11,7 @@ import com.fleetpulse.livraison.Dto.LoginResponse;
 import com.fleetpulse.livraison.Dto.RefreshRequest;
 import com.fleetpulse.livraison.Dto.ReinitialisationRequest;
 import com.fleetpulse.livraison.Dto.SignupRequest;
-import com.fleetpulse.livraison.Service.AuthService;
+import com.fleetpulse.livraison.Service.Interface.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

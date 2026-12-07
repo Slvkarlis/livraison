@@ -1,7 +1,7 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.NotationDto.*;
-import com.fleetpulse.livraison.Service.NotationService;
+import com.fleetpulse.livraison.Service.Interface.NotationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;

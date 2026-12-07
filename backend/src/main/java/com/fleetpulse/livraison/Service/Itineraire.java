@@ -16,7 +16,7 @@ import java.util.*;
  */
 public final class Itineraire {
     /** Temps passe a chaque arret : collecte au commerce ou remise au client. */
-    static final Duration TEMPS_ARRET = Duration.ofMinutes(2);
+    public static final Duration TEMPS_ARRET = Duration.ofMinutes(2);
 
     private Itineraire() { }
 
@@ -89,7 +89,7 @@ public final class Itineraire {
         return Duration.ofSeconds(Math.round(km(de, vers) / vitesseKmh * 3600));
     }
 
-    static double km(Point de, Point vers) {
+    public static double km(Point de, Point vers) {
         return Distances.km(de.latitude(), de.longitude(), vers.latitude(), vers.longitude()) * EstimationArrivee.FACTEUR_DETOUR;
     }
 

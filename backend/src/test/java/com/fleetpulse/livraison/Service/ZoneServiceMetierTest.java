@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Dto.MarketplaceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ZoneServiceImpl;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.*;
@@ -18,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ZoneServiceMetierTest {
     @Mock ZoneRepository zones; @Mock PartenaireRepository partenaires; @Mock AffectationZoneRepository affectations;
-    @Mock AuditService audit; @Mock EntityManager entityManager; @InjectMocks ZoneService service;
+    @Mock AuditService audit; @Mock EntityManager entityManager; @InjectMocks ZoneServiceImpl service;
     ZoneRequest requete(String nom) {
         return new ZoneRequest(nom, List.of(new Position(36.,10.),new Position(36.,11.),new Position(37.,11.),new Position(37.,10.)), new BigDecimal("3.500"), 25.);
     }
@@ -35,9 +37,9 @@ class ZoneServiceMetierTest {
     @Test void voisinageSymetriqueParFrontiereEtPasParSommetIsole() {
         Zone a = zone();
         Zone b = new Zone(); b.setId(3L); b.setNom("Est"); b.setFraisLivraison(BigDecimal.ONE);
-        b.definirPolygone(ZoneService.polygone(List.of(new Position(36.,11.),new Position(36.,12.),new Position(37.,12.),new Position(37.,11.))));
+        b.definirPolygone(ZoneServiceImpl.polygone(List.of(new Position(36.,11.),new Position(36.,12.),new Position(37.,12.),new Position(37.,11.))));
         Zone coin = new Zone(); coin.setId(4L); coin.setNom("Coin"); coin.setFraisLivraison(BigDecimal.ONE);
-        coin.definirPolygone(ZoneService.polygone(List.of(new Position(37.,11.),new Position(37.,12.),new Position(38.,12.),new Position(38.,11.))));
+        coin.definirPolygone(ZoneServiceImpl.polygone(List.of(new Position(37.,11.),new Position(37.,12.),new Position(38.,12.),new Position(38.,11.))));
         when(zones.findAllByOrderByIdAsc()).thenReturn(List.of(a,b,coin));
         var vues=service.lister();
         assertEquals(List.of(3L),vues.get(0).voisines().stream().map(ZoneVoisine::id).toList());

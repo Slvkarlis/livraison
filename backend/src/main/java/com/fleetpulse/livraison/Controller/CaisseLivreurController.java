@@ -1,7 +1,7 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.FinanceDto.CaisseLivreurVue;
-import com.fleetpulse.livraison.Service.CaisseService;
+import com.fleetpulse.livraison.Service.Interface.CaisseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

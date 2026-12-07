@@ -19,9 +19,9 @@ import java.util.Set;
  * Les autres missions d'un meme coursier ne sont pas prises en compte : ce sera le role du dispatch par lots.
  */
 public final class EstimationArrivee {
-    static final double FACTEUR_DETOUR = 1.3;
+    public static final double FACTEUR_DETOUR = 1.3;
     /** Temps passe a la boutique (stationnement, scan du colis). */
-    static final Duration TEMPS_COLLECTE = Duration.ofMinutes(2);
+    public static final Duration TEMPS_COLLECTE = Duration.ofMinutes(2);
 
     private static final Set<StatutLivraison> AVANT_COLLECTE =
             EnumSet.of(StatutLivraison.ACCEPTEE, StatutLivraison.EN_PREPARATION, StatutLivraison.PRETE, StatutLivraison.AFFECTEE);

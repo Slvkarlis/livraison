@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 import com.fleetpulse.livraison.Dto.MarketplaceDto.MediaRequest;
 import com.fleetpulse.livraison.Model.ImageMedia;
 import com.fleetpulse.livraison.Repository.ImageMediaRepository;
+import com.fleetpulse.livraison.Service.Interface.CatalogueService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.MediaServiceImpl;
 import java.util.Base64;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class MediaServiceTest {
     @Mock ImageMediaRepository medias;
     @Mock CatalogueService catalogue;
-    @InjectMocks MediaService service;
+    @InjectMocks MediaServiceImpl service;
 
     @Test
     void televersementPngValideEtRejetFormatsInconnus() {
@@ -46,12 +48,12 @@ class MediaServiceTest {
         byte[] texteHtml = "<html>pas une image</html>".getBytes();
         assertThrows(IllegalArgumentException.class,
                 () -> service.enregistrer("partenaire@test.tn", new MediaRequest(Base64.getEncoder().encodeToString(texteHtml))));
-        assertThrows(IllegalArgumentException.class, () -> MediaService.normaliserUrlImage("javascript:alert(1)"));
-        assertEquals("", MediaService.normaliserUrlImage("   "));
-        assertNull(MediaService.normaliserUrlImage(null));
+        assertThrows(IllegalArgumentException.class, () -> MediaServiceImpl.normaliserUrlImage("javascript:alert(1)"));
+        assertEquals("", MediaServiceImpl.normaliserUrlImage("   "));
+        assertNull(MediaServiceImpl.normaliserUrlImage(null));
         assertEquals("/media/0123456789abcdef0123456789abcdef",
-                MediaService.normaliserUrlImage(" /media/0123456789abcdef0123456789abcdef "));
+                MediaServiceImpl.normaliserUrlImage(" /media/0123456789abcdef0123456789abcdef "));
         assertEquals("https://cdn.exemple.tn/logo.png",
-                MediaService.normaliserUrlImage("https://cdn.exemple.tn/logo.png"));
+                MediaServiceImpl.normaliserUrlImage("https://cdn.exemple.tn/logo.png"));
     }
 }

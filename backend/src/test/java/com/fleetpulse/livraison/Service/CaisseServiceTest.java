@@ -8,6 +8,9 @@ import com.fleetpulse.livraison.Dto.FinanceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.ComptabiliteService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CaisseServiceImpl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -21,7 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class CaisseServiceTest {
     @Mock FinanceCommandeRepository finances; @Mock DepotCashRepository depots; @Mock LivreurRepository livreurs;
     @Mock ReleveCoursierRepository releves; @Mock ComptabiliteService comptabilite; @Mock AuditService audit;
-    @InjectMocks CaisseService service;
+    @InjectMocks CaisseServiceImpl service;
     final String cle = "depot-0001-abcd";
 
     FinanceCommande encaissee(long id, String montant) {

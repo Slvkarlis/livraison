@@ -7,6 +7,9 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Config.RedisFleetPulse;
 import com.fleetpulse.livraison.Model.Livreur;
 import com.fleetpulse.livraison.Repository.LivreurRepository;
+import com.fleetpulse.livraison.Service.Interface.PositionsTempsReel;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CacheBiImpl;
+import com.fleetpulse.livraison.Service.InterfaceImpl.PositionsTempsReelImpl;
 import java.time.*;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -25,7 +28,7 @@ class CacheBiEtPositionsTest {
             @Override public Clock withZone(ZoneId z) { return this; }
             @Override public Instant instant() { return t[0]; }
         };
-        CacheBi cache = injecter(new CacheBi(), "redis", sansRedis, "secondes", 60L, "horloge", horloge);
+        CacheBiImpl cache = injecter(new CacheBiImpl(), "redis", sansRedis, "secondes", 60L, "horloge", horloge);
         AtomicInteger calculs = new AtomicInteger();
         assertEquals(1, cache.obtenir("k", Valeur.class, () -> new Valeur(calculs.incrementAndGet())).n());
         assertEquals(1, cache.obtenir("k", Valeur.class, () -> new Valeur(calculs.incrementAndGet())).n(), "servi par le cache");
@@ -35,7 +38,7 @@ class CacheBiEtPositionsTest {
     }
 
     @Test void dureeNulleDesactiveLeCache() {
-        CacheBi cache = injecter(new CacheBi(), "redis", sansRedis, "secondes", 0L, "horloge", Clock.systemUTC());
+        CacheBiImpl cache = injecter(new CacheBiImpl(), "redis", sansRedis, "secondes", 0L, "horloge", Clock.systemUTC());
         AtomicInteger calculs = new AtomicInteger();
         cache.obtenir("k", Valeur.class, () -> new Valeur(calculs.incrementAndGet()));
         cache.obtenir("k", Valeur.class, () -> new Valeur(calculs.incrementAndGet()));
@@ -56,7 +59,7 @@ class CacheBiEtPositionsTest {
                 coursier(3, 36.8100, 10.1815, maintenant, false),              // indisponible
                 coursier(4, 36.8070, 10.1815, maintenant.minusSeconds(3600), true),  // position perimee
                 coursier(5, 36.9500, 10.1815, maintenant, true)));             // ~16 km
-        PositionsTempsReel p = injecter(new PositionsTempsReel(), "redis", sansRedis, "livreurs", livreurs);
+        PositionsTempsReelImpl p = injecter(new PositionsTempsReelImpl(), "redis", sansRedis, "livreurs", livreurs);
         var proches = p.autour(36.8065, 10.1815, 3, 10, true);
         assertEquals(List.of(1L, 2L), proches.stream().map(PositionsTempsReel.Proche::livreurId).toList());
         assertEquals("mysql", proches.getFirst().source());

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.fleetpulse.livraison.Dto.FinanceDto.*;
 import com.fleetpulse.livraison.Service.*;
+import com.fleetpulse.livraison.Service.Interface.CaisseService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

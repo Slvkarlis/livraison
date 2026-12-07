@@ -8,6 +8,10 @@ import com.fleetpulse.livraison.Dto.EspaceLivreurDto.RemiseRequest;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CodeRemiseService;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.SecretRemise;
+import com.fleetpulse.livraison.Service.InterfaceImpl.RemiseLivreurServiceImpl;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -18,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class RemiseLivreurServiceTest {
     @Mock LivreurRepository livreurs; @Mock LivraisonRepository commandes; @Mock CommandeWorkflow workflow;
-    @Mock CodeRemiseService codesRemise; @Mock SecretRemise secret; @InjectMocks RemiseLivreurService service;
+    @Mock CodeRemiseService codesRemise; @Mock SecretRemise secret; @InjectMocks RemiseLivreurServiceImpl service;
     Livraison contexte(StatutLivraison statut) {
         when(livreurs.findByEmail("livreur@test.tn")).thenReturn(Optional.of(livreur()));
         Livraison c = commande(statut); when(commandes.verrouiller(8L)).thenReturn(Optional.of(c)); return c;

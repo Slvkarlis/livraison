@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.fleetpulse.livraison.Dto.*;
-import com.fleetpulse.livraison.Service.AdminService;
+import com.fleetpulse.livraison.Service.Interface.AdminService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;

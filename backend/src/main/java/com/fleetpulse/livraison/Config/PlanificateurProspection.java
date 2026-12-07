@@ -1,8 +1,8 @@
 package com.fleetpulse.livraison.Config;
 
 import com.fleetpulse.livraison.Model.DecouverteProspects.Declencheur;
-import com.fleetpulse.livraison.Service.DecouverteProspectsService;
-import com.fleetpulse.livraison.Service.ProspectionService;
+import com.fleetpulse.livraison.Service.Interface.DecouverteProspectsService;
+import com.fleetpulse.livraison.Service.Interface.ProspectionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

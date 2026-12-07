@@ -8,6 +8,8 @@ import com.fleetpulse.livraison.Dto.FinanceDto.BaremeRequest;
 import com.fleetpulse.livraison.Model.BaremeZone;
 import com.fleetpulse.livraison.Model.enums.ActionAudit;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.BaremeServiceImpl;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class BaremeServiceTest {
     @Mock BaremeZoneRepository baremes; @Mock ZoneRepository zones; @Mock AuditService audit;
-    @InjectMocks BaremeService service;
+    @InjectMocks BaremeServiceImpl service;
 
     @Test void defautPuisBaremeDeLaZone() {
         assertEquals(new BigDecimal("3.926"), service.remuneration(2L, 1.852));

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Repository.AppareilNotificationRepository;
-import com.fleetpulse.livraison.Service.PushSender;
+import com.fleetpulse.livraison.Service.Interface.PushSender;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;

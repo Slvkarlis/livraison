@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.Livreur;
 import com.fleetpulse.livraison.Model.enums.Role;
 import com.fleetpulse.livraison.Repository.UtilisateurRepository;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ProfilServiceImpl;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class ProfilServiceTest {
-    @Mock UtilisateurRepository utilisateurRepository; @InjectMocks ProfilService service;
+    @Mock UtilisateurRepository utilisateurRepository; @InjectMocks ProfilServiceImpl service;
     @Test void profilContientLeRoleEtLeVehiculeSansMotDePasse() {
         Livreur l = livreur(); l.setVehicule(vehicule()); l.setMotDePasseHash("secret");
         when(utilisateurRepository.findByEmail(l.getEmail())).thenReturn(Optional.of(l));

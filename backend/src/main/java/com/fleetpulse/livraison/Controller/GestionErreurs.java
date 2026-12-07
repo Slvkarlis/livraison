@@ -1,10 +1,10 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.ErreurResponse;
-import com.fleetpulse.livraison.Service.CodeVerificationService.TropDeDemandesException;
-import com.fleetpulse.livraison.Service.CompteService.CompteIntrouvableException;
-import com.fleetpulse.livraison.Service.CompteService.DonneeDejaUtiliseeException;
-import com.fleetpulse.livraison.Service.CompteService.TransitionInvalideException;
+import com.fleetpulse.livraison.Service.Interface.CodeVerificationService.TropDeDemandesException;
+import com.fleetpulse.livraison.Service.Interface.CompteService.CompteIntrouvableException;
+import com.fleetpulse.livraison.Service.Interface.CompteService.DonneeDejaUtiliseeException;
+import com.fleetpulse.livraison.Service.Interface.CompteService.TransitionInvalideException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;

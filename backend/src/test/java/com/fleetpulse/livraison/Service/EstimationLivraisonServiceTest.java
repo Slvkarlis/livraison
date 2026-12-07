@@ -8,6 +8,8 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.LivraisonRepository;
+import com.fleetpulse.livraison.Service.Interface.ServiceIa;
+import com.fleetpulse.livraison.Service.InterfaceImpl.EstimationLivraisonServiceImpl;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -22,10 +24,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class EstimationLivraisonServiceTest {
     @Mock LivraisonRepository commandes; @Mock ServiceIa ia;
-    EstimationLivraisonService service;
+    EstimationLivraisonServiceImpl service;
     final Instant maintenant = Instant.parse("2026-11-17T11:02:30Z");
 
-    @BeforeEach void preparer() { service = injecter(new EstimationLivraisonService(), "commandes", commandes, "ia", ia); }
+    @BeforeEach void preparer() { service = injecter(new EstimationLivraisonServiceImpl(), "commandes", commandes, "ia", ia); }
 
     @Test void promesseParReglesArrondieAuxCinqMinutes() {
         Livraison c = commande(StatutLivraison.ACCEPTEE);   // 10 min annoncees, client a ~1,4 km
@@ -72,7 +74,7 @@ class EstimationLivraisonServiceTest {
         assertEquals(1.3, service.ponctualite(partenaire()), 1e-9);
         when(commandes.findTop20ByPartenaireIdAndPreteLeIsNotNullAndAccepteeLeIsNotNullOrderByPreteLeDesc(3L))
                 .thenReturn(List.of(historique(10, 40)));
-        assertEquals(EstimationLivraisonService.RATIO_MAX, service.ponctualite(partenaire()));
+        assertEquals(EstimationLivraisonServiceImpl.RATIO_MAX, service.ponctualite(partenaire()));
     }
 
     @Test void preparationPreditePlusLongueQueLAnnonce() {
@@ -99,8 +101,8 @@ class EstimationLivraisonServiceTest {
         assertNull(service.arrivee(commande(StatutLivraison.LIVREE), maintenant));
         Livraison sansCommerce = commande(StatutLivraison.RECUPEREE); sansCommerce.setPartenaire(null);
         assertNull(service.arrivee(sansCommerce, maintenant));
-        assertEquals(Instant.parse("2026-11-17T11:05:00Z"), EstimationLivraisonService.arrondir5(Instant.parse("2026-11-17T11:00:01Z")));
-        assertEquals(Instant.parse("2026-11-17T11:05:00Z"), EstimationLivraisonService.arrondir5(Instant.parse("2026-11-17T11:05:00Z")));
+        assertEquals(Instant.parse("2026-11-17T11:05:00Z"), EstimationLivraisonServiceImpl.arrondir5(Instant.parse("2026-11-17T11:00:01Z")));
+        assertEquals(Instant.parse("2026-11-17T11:05:00Z"), EstimationLivraisonServiceImpl.arrondir5(Instant.parse("2026-11-17T11:05:00Z")));
     }
 
     Livraison historique(int annonce, int reel) {

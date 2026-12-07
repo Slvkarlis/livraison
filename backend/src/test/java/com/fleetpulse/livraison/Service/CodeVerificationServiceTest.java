@@ -11,7 +11,8 @@ import static org.mockito.Mockito.when;
 import com.fleetpulse.livraison.Model.CodeVerification;
 import com.fleetpulse.livraison.Model.enums.TypeCode;
 import com.fleetpulse.livraison.Repository.CodeVerificationRepository;
-import com.fleetpulse.livraison.Service.CodeVerificationService.TropDeDemandesException;
+import com.fleetpulse.livraison.Service.Interface.CodeVerificationService.TropDeDemandesException;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CodeVerificationServiceImpl;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +24,7 @@ class CodeVerificationServiceTest {
     private static final String TEL = "22123456";
 
     private final CodeVerificationRepository repository = mock(CodeVerificationRepository.class);
-    private final CodeVerificationService service = new CodeVerificationService();
+    private final CodeVerificationServiceImpl service = new CodeVerificationServiceImpl();
     private CodeVerification enregistre;
 
     @BeforeEach

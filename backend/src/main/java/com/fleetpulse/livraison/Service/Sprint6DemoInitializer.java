@@ -7,6 +7,11 @@ import com.fleetpulse.livraison.Dto.NotationDto.Demande;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CaisseService;
+import com.fleetpulse.livraison.Service.Interface.ClosingService;
+import com.fleetpulse.livraison.Service.Interface.ComptabiliteService;
+import com.fleetpulse.livraison.Service.Interface.NotationService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ZoneServiceImpl;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -90,7 +95,7 @@ public class Sprint6DemoInitializer {
 
     private Zone zone(String nom, double longitude) {
         Zone z = new Zone(); z.setNom(nom); z.setFraisLivraison(new BigDecimal("3.000"));
-        z.definirPolygone(ZoneService.polygone(List.of(new Position(36.78, longitude), new Position(36.78, longitude + .04),
+        z.definirPolygone(ZoneServiceImpl.polygone(List.of(new Position(36.78, longitude), new Position(36.78, longitude + .04),
                 new Position(36.82, longitude + .04), new Position(36.82, longitude))));
         return zones.save(z);
     }

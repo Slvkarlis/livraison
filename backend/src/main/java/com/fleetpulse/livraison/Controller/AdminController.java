@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Controller;
 
+import com.fleetpulse.livraison.Service.Interface.AdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -10,8 +11,7 @@ import com.fleetpulse.livraison.Dto.CreateLivreurRequest;
 import com.fleetpulse.livraison.Dto.CreateVehiculeRequest;
 import com.fleetpulse.livraison.Dto.LivreurResponse;
 import com.fleetpulse.livraison.Dto.VehiculeResponse;
-import com.fleetpulse.livraison.Service.AdminService;
-import com.fleetpulse.livraison.Service.AdminService.DuplicateDataException;
+import com.fleetpulse.livraison.Service.Interface.AdminService.DuplicateDataException;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

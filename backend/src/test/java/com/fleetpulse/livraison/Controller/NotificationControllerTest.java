@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.fleetpulse.livraison.Dto.NotificationDto.*;
-import com.fleetpulse.livraison.Service.NotificationService;
+import com.fleetpulse.livraison.Service.Interface.NotificationService;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.*;

@@ -1,8 +1,8 @@
 package com.fleetpulse.livraison.Controller;
 
-import com.fleetpulse.livraison.Service.BoutiqueService;
-import com.fleetpulse.livraison.Service.BoutiqueService.Etat;
-import com.fleetpulse.livraison.Service.BoutiqueService.Horaires;
+import com.fleetpulse.livraison.Service.Interface.BoutiqueService.Etat;
+import com.fleetpulse.livraison.Service.Interface.BoutiqueService.Horaires;
+import com.fleetpulse.livraison.Service.Interface.BoutiqueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;

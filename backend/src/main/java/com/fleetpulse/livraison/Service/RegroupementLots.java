@@ -79,7 +79,7 @@ public final class RegroupementLots {
         return lots;
     }
 
-    static boolean compatible(CommandeEnAttente a, CommandeEnAttente b, Map<Long, Set<Long>> voisines, double rayonKm) {
+    public static boolean compatible(CommandeEnAttente a, CommandeEnAttente b, Map<Long, Set<Long>> voisines, double rayonKm) {
         boolean memeZone = Objects.equals(a.zoneId(), b.zoneId())
                 || voisines.getOrDefault(a.zoneId(), Set.of()).contains(b.zoneId());
         if (!memeZone || a.commerce() == null || b.commerce() == null) return false;

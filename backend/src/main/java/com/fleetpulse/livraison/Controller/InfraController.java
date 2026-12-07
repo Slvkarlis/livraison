@@ -1,8 +1,8 @@
 package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Config.RedisFleetPulse;
-import com.fleetpulse.livraison.Service.MeteoService;
-import com.fleetpulse.livraison.Service.ServiceIa;
+import com.fleetpulse.livraison.Service.Interface.MeteoService;
+import com.fleetpulse.livraison.Service.Interface.ServiceIa;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;

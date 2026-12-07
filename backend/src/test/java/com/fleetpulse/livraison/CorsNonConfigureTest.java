@@ -1,7 +1,7 @@
 package com.fleetpulse.livraison;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.fleetpulse.livraison.Service.NotificationSender;
+import com.fleetpulse.livraison.Service.Interface.NotificationSender;
 import java.net.URI;
 import java.net.http.*;
 import org.junit.jupiter.api.Test;

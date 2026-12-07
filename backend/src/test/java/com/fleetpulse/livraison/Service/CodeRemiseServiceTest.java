@@ -7,6 +7,9 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.CodeRemiseRepository;
+import com.fleetpulse.livraison.Service.Interface.CodeRemiseService;
+import com.fleetpulse.livraison.Service.Interface.NotificationSender;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CodeRemiseServiceImpl;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.*;
@@ -19,7 +22,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @ExtendWith(MockitoExtension.class)
 class CodeRemiseServiceTest {
     @Mock CodeRemiseRepository codes; @Mock PasswordEncoder encodeur; @Mock NotificationSender notifications;
-    @InjectMocks CodeRemiseService service;
+    @InjectMocks CodeRemiseServiceImpl service;
     @AfterEach void nettoyer() { if (TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.clearSynchronization(); }
     @Test void codeHacheEtEnvoyeSeulementApresValidationDeTransaction() {
         when(encodeur.encode(anyString())).thenReturn("hash-secret");

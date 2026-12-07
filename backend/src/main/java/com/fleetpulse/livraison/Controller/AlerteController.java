@@ -2,7 +2,7 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.AlerteDto.*;
 import com.fleetpulse.livraison.Model.enums.TypeAlerte;
-import com.fleetpulse.livraison.Service.AlerteService;
+import com.fleetpulse.livraison.Service.Interface.AlerteService;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;

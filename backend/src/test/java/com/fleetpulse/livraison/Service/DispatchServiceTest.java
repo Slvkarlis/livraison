@@ -9,6 +9,14 @@ import com.fleetpulse.livraison.Dto.DispatchDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AffectationMissionService;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.DispatchService;
+import com.fleetpulse.livraison.Service.Interface.EntrepotService;
+import com.fleetpulse.livraison.Service.Interface.ServiceIa;
+import com.fleetpulse.livraison.Service.InterfaceImpl.DispatchServiceImpl;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ZoneServiceImpl;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,12 +33,12 @@ class DispatchServiceTest {
     @Mock OffreLotRepository offres; @Mock AffectationZoneRepository affectations; @Mock ZoneRepository zones;
     @Mock LivreurRepository livreurs; @Mock UtilisateurRepository utilisateurs; @Mock CommandeWorkflow workflow;
     @Mock EntrepotService entrepot; @Mock AuditService audit; @Mock ServiceIa ia; @Mock ApplicationEventPublisher evenements;
-    DispatchService service;
+    DispatchServiceImpl service;
     Livraison commande;
     Livreur sami;
 
-    DispatchService service(boolean parLots) {
-        return injecter(new DispatchService(), "parametres", new ParametresDispatch(parLots, 60, 10, 35, 1.5, 0, false, 15000), "affectationSimple", affectationSimple, "commandes", commandes, "lots", lots, "offres", offres, "affectations", affectations, "zones", zones, "livreurs", livreurs, "utilisateurs", utilisateurs, "workflow", workflow, "entrepot", entrepot, "audit", audit, "ia", ia, "evenements", evenements);
+    DispatchServiceImpl service(boolean parLots) {
+        return injecter(new DispatchServiceImpl(), "parametres", new ParametresDispatch(parLots, 60, 10, 35, 1.5, 0, false, 15000), "affectationSimple", affectationSimple, "commandes", commandes, "lots", lots, "offres", offres, "affectations", affectations, "zones", zones, "livreurs", livreurs, "utilisateurs", utilisateurs, "workflow", workflow, "entrepot", entrepot, "audit", audit, "ia", ia, "evenements", evenements);
     }
 
     @BeforeEach void preparer() {
@@ -55,7 +63,7 @@ class DispatchServiceTest {
     }
 
     @Test void modeSimpleDuSprint2bisConserve() {
-        DispatchService simple = service(false);
+        DispatchServiceImpl simple = service(false);
         simple.commandePrete(commande);
         simple.livreurDisponible(sami, List.of(2L));
         simple.livreurIndisponible(sami);
@@ -78,7 +86,7 @@ class DispatchServiceTest {
     }
     @Test void livraisonPriveeResteeSeuleApresLaFenetreGardeLaSourcePrivee() {
         commande.setModeLivraison(ModeLivraison.PRIVEE); commande.setPreteLe(Instant.now().minusSeconds(60));
-        service = injecter(new DispatchService(), "parametres", new ParametresDispatch(true, 60, 10, 35, 1.5, 30, false, 15000), "affectationSimple", affectationSimple, "commandes", commandes, "lots", lots, "offres", offres, "affectations", affectations, "zones", zones, "livreurs", livreurs, "utilisateurs", utilisateurs, "workflow", workflow, "entrepot", entrepot, "audit", audit, "ia", ia, "evenements", evenements);
+        service = injecter(new DispatchServiceImpl(), "parametres", new ParametresDispatch(true, 60, 10, 35, 1.5, 30, false, 15000), "affectationSimple", affectationSimple, "commandes", commandes, "lots", lots, "offres", offres, "affectations", affectations, "zones", zones, "livreurs", livreurs, "utilisateurs", utilisateurs, "workflow", workflow, "entrepot", entrepot, "audit", audit, "ia", ia, "evenements", evenements);
         when(commandes.findAllByStatutAndLivreurIsNullOrderByPreteLeAscIdAsc(StatutLivraison.PRETE)).thenReturn(List.of(commande));
         when(commandes.verrouiller(8L)).thenReturn(Optional.of(commande));
         when(affectations.findAllByZoneId(2L)).thenReturn(List.of(affectation(sami, TypeAffectation.PRINCIPALE)));
@@ -190,7 +198,7 @@ class DispatchServiceTest {
 
     @Test void debordementVersUneZoneVoisineSignaleHorsZone() {
         Zone voisine = new Zone(); voisine.setId(3L); voisine.setNom("La Marsa");
-        voisine.definirPolygone(ZoneService.polygone(List.of(new com.fleetpulse.livraison.Dto.MarketplaceDto.Position(37., 10.),
+        voisine.definirPolygone(ZoneServiceImpl.polygone(List.of(new com.fleetpulse.livraison.Dto.MarketplaceDto.Position(37., 10.),
                 new com.fleetpulse.livraison.Dto.MarketplaceDto.Position(37., 11.), new com.fleetpulse.livraison.Dto.MarketplaceDto.Position(38., 11.),
                 new com.fleetpulse.livraison.Dto.MarketplaceDto.Position(38., 10.))));
         Lot lot = lot(StatutLot.PROPOSE);

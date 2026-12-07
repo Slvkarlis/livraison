@@ -5,6 +5,7 @@ import com.fleetpulse.livraison.Dto.MarketplaceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.ZoneService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

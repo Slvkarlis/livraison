@@ -8,6 +8,11 @@ import com.fleetpulse.livraison.Dto.EspaceLivreurDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.CodeRemiseService;
+import com.fleetpulse.livraison.Service.Interface.CommandeWorkflow;
+import com.fleetpulse.livraison.Service.Interface.DispatchService;
+import com.fleetpulse.livraison.Service.Interface.ZoneService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.EspaceLivreurServiceImpl;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,7 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class EspaceLivreurServiceTest {
     @Mock LivreurRepository livreurs; @Mock AffectationZoneRepository affectations; @Mock LivraisonRepository commandes;
     @Mock ZoneService zones; @Mock DispatchService dispatch;
-    @Mock CommandeWorkflow workflow; @Mock CodeRemiseService codesRemise; @InjectMocks EspaceLivreurService service;
+    @Mock CommandeWorkflow workflow; @Mock CodeRemiseService codesRemise; @InjectMocks EspaceLivreurServiceImpl service;
     final String email = "livreur@test.tn";
     Livreur compte() { Livreur l = livreur(); when(livreurs.findByEmail(email)).thenReturn(Optional.of(l)); return l; }
     AffectationZone autorisation() {

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fleetpulse.livraison.Dto.DispatchDto.*;
 import com.fleetpulse.livraison.Model.enums.StatutLot;
 import com.fleetpulse.livraison.Service.*;
+import com.fleetpulse.livraison.Service.Interface.DispatchService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

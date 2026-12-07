@@ -2,6 +2,9 @@ package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.NotificationService;
+import com.fleetpulse.livraison.Service.Interface.QuartierService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.InvitationsQuartierServiceImpl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -13,7 +16,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 class InvitationsQuartierServiceTest {
-    final InvitationsQuartierService service = new InvitationsQuartierService();
+    final InvitationsQuartierServiceImpl service = new InvitationsQuartierServiceImpl();
     final GroupeQuartierRepository groupes = mock(GroupeQuartierRepository.class);
     final InvitationQuartierRepository invitations = mock(InvitationQuartierRepository.class);
     final AdresseLivraisonRepository adresses = mock(AdresseLivraisonRepository.class);

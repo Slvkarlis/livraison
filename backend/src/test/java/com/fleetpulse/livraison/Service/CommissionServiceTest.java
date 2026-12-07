@@ -9,6 +9,8 @@ import com.fleetpulse.livraison.Model.TauxCommission;
 import com.fleetpulse.livraison.Model.enums.ActionAudit;
 import com.fleetpulse.livraison.Model.enums.PorteeCommission;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.AuditService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.CommissionServiceImpl;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CommissionServiceTest {
     @Mock TauxCommissionRepository taux; @Mock PartenaireRepository partenaires; @Mock AuditService audit;
-    @InjectMocks CommissionService service;
+    @InjectMocks CommissionServiceImpl service;
 
     TauxCommission t(PorteeCommission portee, String valeur) {
         TauxCommission t = new TauxCommission(); t.setPortee(portee); t.setTaux(new BigDecimal(valeur)); return t;

@@ -8,6 +8,8 @@ import com.fleetpulse.livraison.Dto.NotificationDto.AppareilRequest;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.PushSender;
+import com.fleetpulse.livraison.Service.InterfaceImpl.NotificationServiceImpl;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -21,7 +23,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 class NotificationServiceTest {
     @Mock NotificationRepository notifications; @Mock AppareilNotificationRepository appareils;
     @Mock UtilisateurRepository utilisateurs; @Mock LivraisonRepository commandes;
-    @Mock SimpMessagingTemplate messages; @Mock PushSender push; @InjectMocks NotificationService service;
+    @Mock SimpMessagingTemplate messages; @Mock PushSender push; @InjectMocks NotificationServiceImpl service;
     final String jeton = "ExponentPushToken[abcdefghijklmnop]";
     void compte() { when(utilisateurs.findByEmail("client@test.tn")).thenReturn(Optional.of(client())); }
     @Test void boiteEtLectureAppartiennentAuCompteConnecte() {

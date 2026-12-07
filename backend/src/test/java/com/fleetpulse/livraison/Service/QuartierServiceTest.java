@@ -4,6 +4,8 @@ import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
 import com.fleetpulse.livraison.Service.EstimationArrivee.Point;
+import com.fleetpulse.livraison.Service.InterfaceImpl.InvitationsQuartierServiceImpl;
+import com.fleetpulse.livraison.Service.InterfaceImpl.QuartierServiceImpl;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -15,7 +17,7 @@ import static org.mockito.Mockito.*;
 
 class QuartierServiceTest {
     final Instant maintenant = Instant.parse("2026-11-27T10:00:00Z");
-    final QuartierService service = new QuartierService();
+    final QuartierServiceImpl service = new QuartierServiceImpl();
     final GroupeQuartierRepository groupes = mock(GroupeQuartierRepository.class);
     final LivraisonRepository commandes = mock(LivraisonRepository.class);
     final LotRepository lots = mock(LotRepository.class);
@@ -60,15 +62,15 @@ class QuartierServiceTest {
     }
     @Test void adhesionVerifieRayonZoneCommerceExpirationEtCapacite() {
         GroupeQuartier g = groupe();
-        assertTrue(QuartierService.compatible(g, 1L, 1L, 36.821, 10.18, maintenant));
-        assertFalse(QuartierService.compatible(g, 2L, 1L, 36.821, 10.18, maintenant));
-        assertFalse(QuartierService.compatible(g, 1L, 2L, 36.821, 10.18, maintenant));
-        assertFalse(QuartierService.compatible(g, 1L, 1L, 36.83, 10.18, maintenant));
-        assertFalse(QuartierService.compatible(g, 1L, 1L, 36.821, 10.18, g.getExpiration()));
+        assertTrue(QuartierServiceImpl.compatible(g, 1L, 1L, 36.821, 10.18, maintenant));
+        assertFalse(QuartierServiceImpl.compatible(g, 2L, 1L, 36.821, 10.18, maintenant));
+        assertFalse(QuartierServiceImpl.compatible(g, 1L, 2L, 36.821, 10.18, maintenant));
+        assertFalse(QuartierServiceImpl.compatible(g, 1L, 1L, 36.83, 10.18, maintenant));
+        assertFalse(QuartierServiceImpl.compatible(g, 1L, 1L, 36.821, 10.18, g.getExpiration()));
         g.getCommandes().addAll(List.of(commande(1), commande(2), commande(3)));
-        assertFalse(QuartierService.compatible(g, 1L, 1L, 36.821, 10.18, maintenant));
+        assertFalse(QuartierServiceImpl.compatible(g, 1L, 1L, 36.821, 10.18, maintenant));
         g.getCommandes().clear(); g.setStatut(StatutGroupeQuartier.COMPLET);
-        assertFalse(QuartierService.compatible(g, 1L, 1L, 36.821, 10.18, maintenant));
+        assertFalse(QuartierServiceImpl.compatible(g, 1L, 1L, 36.821, 10.18, maintenant));
     }
     @Test void prixUnDeuxTroisEtPlafondAnnonce() {
         GroupeQuartier g = groupe(); g.getCommandes().add(commande(1)); service.recalculer(g);
@@ -117,7 +119,7 @@ class QuartierServiceTest {
     @Test void confidentialiteDtoEtTexteInvitation() {
         GroupeQuartier g = groupe(); Livraison c = commande(1); c.setAdresse("ADRESSE_SECRETE"); Client voisin = new Client();
         voisin.setNom("NOM_SECRET"); voisin.setEmail("EMAIL_SECRET"); c.setClient(voisin); g.getCommandes().add(c); p.setNomCommerce("Commerce public");
-        String texte = InvitationsQuartierService.texte(g);
+        String texte = InvitationsQuartierServiceImpl.texte(g);
         assertFalse(texte.contains("SECRET")); assertTrue(texte.contains("1 voisin")); assertTrue(texte.contains("-40 %"));
         Set<String> champs = new HashSet<>();
         for (var r : com.fleetpulse.livraison.Dto.QuartierDto.GroupeProche.class.getRecordComponents()) champs.add(r.getName());

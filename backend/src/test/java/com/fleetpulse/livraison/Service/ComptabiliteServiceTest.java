@@ -7,6 +7,9 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
+import com.fleetpulse.livraison.Service.Interface.BaremeService;
+import com.fleetpulse.livraison.Service.Interface.CommissionService;
+import com.fleetpulse.livraison.Service.InterfaceImpl.ComptabiliteServiceImpl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -20,7 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ComptabiliteServiceTest {
     @Mock FinanceCommandeRepository finances; @Mock EcritureLedgerRepository ledger; @Mock LivraisonRepository commandes;
     @Mock CommissionService commissions; @Mock BaremeService baremes;
-    @InjectMocks ComptabiliteService service;
+    @InjectMocks ComptabiliteServiceImpl service;
 
     Livraison livree() {
         Livraison c = commande(StatutLivraison.LIVREE);   // 8 DT d'articles + 3,5 DT de frais = 11,5 DT

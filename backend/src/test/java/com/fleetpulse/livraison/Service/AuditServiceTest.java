@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Model.JournalAudit;
 import com.fleetpulse.livraison.Model.enums.ActionAudit;
 import com.fleetpulse.livraison.Repository.JournalAuditRepository;
+import com.fleetpulse.livraison.Service.InterfaceImpl.AuditServiceImpl;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.*;
@@ -20,7 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 class AuditServiceTest {
-    @Mock JournalAuditRepository repository; @InjectMocks AuditService service;
+    @Mock JournalAuditRepository repository; @InjectMocks AuditServiceImpl service;
     @AfterEach void nettoyer() { SecurityContextHolder.clearContext(); }
     @Test void traceActeurConnecteEtCompteCible() {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("admin@test.tn", null, List.of()));

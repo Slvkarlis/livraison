@@ -2,10 +2,10 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.EntrepotDto.EchantillonEta;
 import com.fleetpulse.livraison.Dto.ProspectDto.LigneProspection;
-import com.fleetpulse.livraison.Service.EntrepotService;
-import com.fleetpulse.livraison.Service.PrevisionService;
-import com.fleetpulse.livraison.Service.PrevisionService.LigneDemande;
-import com.fleetpulse.livraison.Service.ProspectionService;
+import com.fleetpulse.livraison.Service.Interface.EntrepotService;
+import com.fleetpulse.livraison.Service.Interface.PrevisionService.LigneDemande;
+import com.fleetpulse.livraison.Service.Interface.PrevisionService;
+import com.fleetpulse.livraison.Service.Interface.ProspectionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
