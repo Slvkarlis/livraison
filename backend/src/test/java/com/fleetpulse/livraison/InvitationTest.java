@@ -129,7 +129,7 @@ class InvitationTest extends ParcoursSprint3 {
         long id = prospect("Grill Gemini");
         var b = brouillon(id);
         assertEquals("IA", b.get("source").asString());
-        assertEquals("gemini-3.8-flash", b.get("modele").asString());
+        assertEquals("gemini-3.6-flash", b.get("modele").asString());
         assertTrue(b.get("message").asString().endsWith("Cordialement,\nLe Responsable de FleetPulse"), "signature ajoutée par le backend");
         assertEquals("cle-de-test", cles.getFirst(), "clé lue sans marque d'octets ni espace");
         assertTrue(demandes.getFirst().contains("Grill Gemini"));
@@ -144,13 +144,19 @@ class InvitationTest extends ParcoursSprint3 {
             messageGemini = BON_MESSAGE + " " + invente;
             demandes.clear();
             assertEquals("MODELE", brouillon(id).get("source").asString(), invente);
-            assertEquals(2, demandes.size(), "le second modèle est essayé avant le repli");
+            assertEquals(2, demandes.size(), "un second modèle est essayé avant le repli");
         }
         messageGemini = BON_MESSAGE;
-        statutGemini = 429;
+        statutGemini = 503;
+        demandes.clear();
         var b = brouillon(id);
         assertEquals("MODELE", b.get("source").asString());
         assertFalse(b.get("avertissement").asString().isBlank());
+        assertEquals(8, demandes.size(), "modèles saturés : quatre modèles, deux tours");
+        statutGemini = 403;
+        demandes.clear();
+        assertTrue(brouillon(id).get("avertissement").asString().contains("refusée"));
+        assertEquals(1, demandes.size(), "clé refusée : inutile d'insister");
     }
 
     @Test void enDemonstrationLEmailPartAuResponsableJamaisAuCommerce() throws Exception {

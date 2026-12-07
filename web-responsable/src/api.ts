@@ -51,7 +51,7 @@ export const api = {
   scorerProspects: () => request<number>('POST', '/api/admin/prospects/scoring'),
   simulerLots: (scenario: unknown) => request<ResultatSimulation>('POST', '/api/admin/simulateur/lots', scenario),
   statutProspect: (id: number, statut: string, commentaire: string) => request<ProspectVue>('PUT', '/api/admin/prospects/' + id + '/statut', { statut, commentaire }),
-  // Deux modèles d'IA essayés (12 s chacun), puis l'email standard ; l'envoi attend la messagerie
+  // Jusqu'à 25 s de rédaction par l'IA, puis l'email standard ; l'envoi attend la messagerie
   brouillonInvitation: (id: number) => request<BrouillonInvitation>('POST', '/api/admin/prospects/' + id + '/invitation/brouillon', undefined, {}, 35000),
   envoyerInvitation: (id: number, email: { destinataire: string; sujet: string; message: string }) => request<InvitationVue>('POST', '/api/admin/prospects/' + id + '/invitation', email, {}, 60000),
   invitations: (id: number) => request<InvitationVue[]>('GET', '/api/admin/prospects/' + id + '/invitations'),
