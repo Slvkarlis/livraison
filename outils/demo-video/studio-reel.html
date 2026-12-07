@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>FleetPulse — studio « reel »</title>
+<style>
+  /* Style de la vidéo de référence : fond sombre, iPhones à taille réelle (pages rendues en 390 px puis réduites),
+     appareil actif entouré d'un halo, les autres atténués. Canevas CSS 1280x720. */
+  :root { --K: .53; --KW: .5;
+    --fond: #07090d; --encre: #f3f4f6; --doux: #9ca3af; --barre: #11151c; --trait: #1f2631; --or: #f5b301;
+    --client: #f5b301; --partenaire: #22c55e; --coursier: #3b82f6; --responsable: #a855f7; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; user-select: none; background: var(--fond); color: var(--encre); overflow: hidden !important;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; overflow: clip; }
+  #scene { position: relative; width: 1280px; height: 720px;
+    background: radial-gradient(ellipse at 50% 45%, #121722 0%, #0a0d13 55%, #050608 100%); }
+
+  header { position: absolute; inset: 0 0 auto 0; height: 84px; display: flex; align-items: center; gap: 14px; padding: 0 30px; z-index: 5; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--or); color: #111; font-weight: 900; font-size: 22px; display: grid; place-items: center; flex: none; }
+  .titres { display: flex; flex-direction: column; gap: 3px; }
+  #num { font-size: 12px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #f5b301; }
+  #num:empty { display: none; }
+  #titre { font-size: 25px; font-weight: 800; letter-spacing: -.3px; line-height: 1.05; color: #fff; }
+  header .marque { margin-left: auto; font-size: 13px; font-weight: 600; color: #8b93a1; }
+  header .marque b { color: #e5e7eb; }
+
+  #plateau { position: absolute; top: 96px; bottom: 82px; left: 0; right: 0; display: flex; justify-content: center; align-items: center;
+    gap: 40px; transition: opacity .22s; }
+  #plateau.fondu { opacity: 0; }
+  .panneau { display: none; flex-direction: column; align-items: center; position: relative; transition: opacity .35s, filter .35s; }
+  .panneau.visible { display: flex; }
+  .panneau.eteint { opacity: .5; filter: brightness(.75) saturate(.7); }
+
+  .pastille { height: 24px; padding: 0 11px; margin-bottom: 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 800; white-space: nowrap; background: color-mix(in srgb, var(--c) 30%, #10141b); color: color-mix(in srgb, var(--c) 70%, #fff);
+    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); transition: background .35s, color .35s; }
+  .panneau.actif .pastille { background: var(--c); color: var(--ct); }
+  .pastille svg { width: 13px; height: 13px; }
+  .pastille small { font-size: 10.5px; font-weight: 600; opacity: .85; }
+
+  /* iPhone : écran 390 x 844 pt rendu à l'échelle --K */
+  .appareil { padding: 6px; border-radius: 38px; background: #0b0b0c; box-shadow: 0 0 0 1.5px #3a3a3e inset, 0 0 0 1px #000, 0 20px 50px rgba(0,0,0,.6);
+    transition: box-shadow .35s; }
+  .ecran { position: relative; width: calc(390px * var(--K)); height: calc(844px * var(--K)); border-radius: 32px; overflow: clip; background: #fff; }
+  .etat { position: absolute; inset: 0 0 auto 0; height: calc(44px * var(--K)); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px 0 22px; font-size: 9.5px; font-weight: 700; color: #111; background: #fff; z-index: 2; }
+  .etat .ile { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 58px; height: 16px; border-radius: 10px; background: #000; }
+  .etat .icones { display: flex; gap: 3px; align-items: center; } .etat .icones svg { height: 7px; width: auto; }
+  .ecran .vue { position: absolute; left: 0; top: calc(44px * var(--K)); width: calc(390px * var(--K)); height: calc(800px * var(--K)); overflow: clip; }
+  .ecran iframe { width: 390px; height: 800px; border: 0; background: #fff; transform: scale(var(--K)); transform-origin: 0 0; }
+  .ecran .barre-accueil { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 70px; height: 3px; border-radius: 3px; background: #111; z-index: 2; opacity: .85; }
+
+  /* Back-office : fenêtre de navigateur 1366 x 860 rendue à l'échelle --KW */
+  .fenetre { border-radius: 10px; overflow: clip; background: #fff; border: 1px solid #2b3340; box-shadow: 0 20px 50px rgba(0,0,0,.6); transition: box-shadow .35s; }
+  .fenetre .barre { height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 9px; background: #e9ebef; border-bottom: 1px solid #d6d9de; }
+  .fenetre .points { display: flex; gap: 5px; } .fenetre .points i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+  .fenetre .points i:nth-child(1) { background: #ff5f57; } .fenetre .points i:nth-child(2) { background: #febc2e; } .fenetre .points i:nth-child(3) { background: #28c840; }
+  .fenetre .url { flex: 1; background: #fff; border-radius: 5px; height: 14px; display: flex; align-items: center; padding: 0 7px; font-size: 8.5px; color: #555; }
+  .fenetre .vue { width: calc(1366px * var(--KW)); height: calc(860px * var(--KW)); overflow: clip; }
+  .fenetre iframe { width: 1366px; height: 860px; border: 0; background: #fff; transform: scale(var(--KW)); transform-origin: 0 0; }
+
+  .panneau.actif .appareil, .panneau.actif .fenetre {
+    box-shadow: 0 0 0 2px var(--c), 0 0 22px 4px color-mix(in srgb, var(--c) 70%, transparent), 0 0 60px 14px color-mix(in srgb, var(--c) 30%, transparent); }
+
+  #p-client, #p-client2, #p-client3 { --c: var(--client); --ct: #2b1f00; }
+  #p-partenaire, #p-partenaire2, #p-partenaire3 { --c: var(--partenaire); --ct: #052e14; }
+  #p-coursier { --c: var(--coursier); --ct: #fff; }
+  #p-responsable { --c: var(--responsable); --ct: #fff; }
+
+  footer { position: absolute; inset: auto 30px 22px 30px; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+    background: var(--barre); border: 1px solid var(--trait); border-radius: 12px; z-index: 5; }
+  #qui { font-size: 13px; font-weight: 800; padding: 4px 11px; border-radius: 999px; background: #e5e7eb; color: #111; white-space: nowrap; }
+  #legende { font-size: 18px; font-weight: 650; line-height: 1.15; color: #f3f4f6; }
+
+  .clic { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; pointer-events: none; z-index: 20;
+    border: 3px solid #ef4444; background: rgba(239,68,68,.22); animation: clic .9s ease-out forwards; }
+  @keyframes clic { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+
+  #carton { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #121722 0%, #07090d 70%); z-index: 30; display: none;
+    flex-direction: column; justify-content: center; padding: 0 130px; opacity: 0; transition: opacity .45s; }
+  #carton.visible { display: flex; } #carton.montre { opacity: 1; }
+  #carton .tete { display: flex; gap: 22px; align-items: flex-start; }
+  #carton .logo { width: 54px; height: 54px; font-size: 30px; border-radius: 14px; margin-top: 4px; }
+  #carton .n { font-size: 15px; font-weight: 800; color: #f5b301; text-transform: uppercase; letter-spacing: 2px; }
+  #carton h1 { font-size: 44px; margin: 4px 0 8px; letter-spacing: -1px; line-height: 1.05; color: #fff; }
+  #carton .s { font-size: 19px; color: var(--doux); }
+  #carton ul { list-style: none; margin: 28px 0 0 76px; padding: 0; display: grid; gap: 10px; max-width: 900px; }
+  #carton li { font-size: 18px; font-weight: 650; display: flex; align-items: center; gap: 14px; background: var(--barre); border: 1px solid var(--trait);
+    border-radius: 10px; padding: 8px 14px; opacity: 0; transform: translateY(10px); transition: opacity .45s, transform .45s; color: #f3f4f6; }
+  #carton li.vu { opacity: 1; transform: none; }
+  #c-p { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: #f5b301; }
+  #carton li .i { font-weight: 800; color: #6b7280; width: 20px; }
+  #carton li b { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="scene">
+  <header>
+    <div class="logo">F</div>
+    <div class="titres"><span id="num"></span><span id="titre">FleetPulse</span></div>
+    <span class="marque"><b>FleetPulse</b> · livraison multi-acteurs</span>
+  </header>
+  <div id="plateau"></div>
+  <footer><span id="qui">FleetPulse</span><span id="legende"></span></footer>
+  <div id="carton"><div class="tete"><div class="logo">F</div><div><div class="n" id="c-n"></div><h1 id="c-t"></h1><div class="s" id="c-s"></div></div></div><ul id="c-l"></ul><div id="c-p"></div></div>
+</div>
+<script>
+  const ACTEURS = {
+    client: { nom: 'Client', c: '#f5b301', t: '#2b1f00' }, client2: { nom: 'Client', c: '#f5b301', t: '#2b1f00' }, client3: { nom: 'Client', c: '#f5b301', t: '#2b1f00' },
+    partenaire: { nom: 'Commerce partenaire', court: 'Commerce', c: '#22c55e', t: '#052e14' },
+    partenaire2: { nom: 'Commerce partenaire', court: 'Commerce', c: '#22c55e', t: '#052e14' },
+    partenaire3: { nom: 'Commerce partenaire', court: 'Commerce', c: '#22c55e', t: '#052e14' },
+    coursier: { nom: 'Coursier', c: '#3b82f6', t: '#fff' },
+    responsable: { nom: 'Responsable', c: '#a855f7', t: '#fff' },
+  };
+  const ICONES = {
+    client: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    partenaire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-5h4v5"/></svg>',
+    coursier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l3 11.5"/><path d="M5.5 17.5 9 10h6l-3 7.5"/></svg>',
+    responsable: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  };
+  const STATUT = '<svg viewBox="0 0 20 13"><rect x="0" y="9" width="3.5" height="4" rx="1" fill="#111"/><rect x="5.5" y="6" width="3.5" height="7" rx="1" fill="#111"/><rect x="11" y="3" width="3.5" height="10" rx="1" fill="#111"/><rect x="16.5" y="0" width="3.5" height="13" rx="1" fill="#111"/></svg>'
+    + '<svg viewBox="0 0 18 13"><path d="M9 12.5 6.4 9.7a3.7 3.7 0 0 1 5.2 0Z M3.7 7a7.6 7.6 0 0 1 10.6 0l-1.4 1.4a5.6 5.6 0 0 0-7.8 0Z M1 4.3a11.4 11.4 0 0 1 16 0l-1.4 1.4a9.4 9.4 0 0 0-13.2 0Z" fill="#111"/></svg>'
+    + '<svg viewBox="0 0 28 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#111" opacity=".45"/><rect x="2.5" y="2.5" width="19" height="8" rx="2" fill="#111"/><rect x="25" y="4" width="2" height="5" rx="1" fill="#111" opacity=".45"/></svg>';
+  const ORDRE = ['client', 'client2', 'client3', 'partenaire', 'partenaire2', 'partenaire3', 'coursier', 'responsable'];
+  const $ = (s) => document.querySelector(s);
+  const plateau = $('#plateau');
+  const pastilleTexte = (a) => ICONES[a.replace(/\d$/, '')] + ACTEURS[a].nom + (a === 'responsable' ? ' <small>back-office web</small>' : '');
+  for (const a of ORDRE) {
+    const d = document.createElement('div'); d.className = 'panneau'; d.id = 'p-' + a;
+    d.innerHTML = a === 'responsable'
+      ? `<div class="pastille"></div><div class="fenetre"><div class="barre"><span class="points"><i></i><i></i><i></i></span><span class="url" id="url">localhost:5173</span></div><div class="vue"><iframe id="f-${a}" name="${a}" allow="camera; microphone; geolocation"></iframe></div></div>`
+      : `<div class="pastille"></div><div class="appareil"><div class="ecran"><div class="etat">9:41<span class="ile"></span><span class="icones">${STATUT}</span></div><div class="vue"><iframe id="f-${a}" name="${a}" allow="camera; microphone; geolocation"></iframe></div><i class="barre-accueil"></i></div></div>`;
+    d.querySelector('.pastille').innerHTML = pastilleTexte(a);
+    plateau.appendChild(d);
+  }
+  const pastilleHtml = (a) => { const x = ACTEURS[a]; return `<b style="background:${x.c};color:${x.t}">${x.court || x.nom}</b>`; };
+
+  window.studio = {
+    frame(acteur) { return document.getElementById('f-' + acteur); },
+    url(texte) { $('#url').textContent = texte.replace(/^https?:\/\//, ''); },
+    async scene({ num, titre, acteurs, legende, actif, ordre, fondu, noms }) {
+      if (noms) this.noms(noms);
+      const change = fondu && ORDRE.some((a) => $('#p-' + a).classList.contains('visible') !== acteurs.includes(a));
+      if (change) { plateau.classList.add('fondu'); await new Promise((r) => setTimeout(r, 240)); }
+      if (num !== undefined) $('#num').textContent = num;
+      if (titre) $('#titre').textContent = titre;
+      for (const a of ORDRE) { const p = $('#p-' + a); p.classList.toggle('visible', acteurs.includes(a)); p.style.order = String((ordre || acteurs).indexOf(a)); }
+      this.actif(actif || null);
+      if (legende) this.legende(legende, actif);
+      if (change) { await new Promise((r) => setTimeout(r, 120)); plateau.classList.remove('fondu'); await new Promise((r) => setTimeout(r, 240)); }
+    },
+    /** Prénoms : { client: 'Hana' } -> pastille « Hana · cliente », légende « Hana ». */
+    noms(n) {
+      for (const [a, prenom] of Object.entries(n)) { const x = ACTEURS[a]; if (!x) continue; x.nom = prenom; $('#p-' + a + ' .pastille').innerHTML = pastilleTexte(a); }
+    },
+    actif(acteur) {
+      for (const a of ORDRE) { const p = $('#p-' + a); p.classList.toggle('actif', a === acteur); p.classList.toggle('eteint', !!acteur && a !== acteur); }
+    },
+    legende(texte, acteur) {
+      $('#legende').textContent = texte;
+      const qui = $('#qui'), x = ACTEURS[acteur];
+      qui.textContent = x ? (x.court || x.nom) : 'FleetPulse';
+      qui.style.background = x ? x.c : '#e5e7eb'; qui.style.color = x ? x.t : '#111';
+      if (acteur) this.actif(acteur);
+    },
+    clic(x, y) { const d = document.createElement('div'); d.className = 'clic'; d.style.left = x + 'px'; d.style.top = y + 'px'; $('#scene').appendChild(d); setTimeout(() => d.remove(), 1000); },
+    carton({ numero, titre, sousTitre, etapes = [], pas = 450, duree = 0 }) {
+      // Barre de progression : temps de lecture visible, et image jamais figée (le montage garde le carton entier)
+      const bp = $('#c-p'); bp.style.transition = 'none'; bp.style.width = '0'; void bp.offsetWidth;
+      if (duree) { bp.style.transition = `width ${duree}ms linear`; requestAnimationFrame(() => { bp.style.width = '100%'; }); }
+      $('#c-n').textContent = numero || ''; $('#c-t').textContent = titre || ''; $('#c-s').textContent = sousTitre || '';
+      $('#c-l').innerHTML = etapes.map((e, i) => `<li><span class="i">${i + 1}</span>${pastilleHtml(e.acteur)}<span>${e.texte}</span></li>`).join('');
+      const c = $('#carton'); c.classList.add('visible');
+      requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('montre')));
+      [...c.querySelectorAll('li')].forEach((li, i) => setTimeout(() => li.classList.add('vu'), 500 + i * pas));
+    },
+    cacherCarton() { const c = $('#carton'); c.classList.remove('montre'); setTimeout(() => c.classList.remove('visible'), 460); },
+  };
+  studio.scene({ num: '', titre: 'FleetPulse', acteurs: ['client', 'partenaire'] });
+</script>
+</body>
+</html>

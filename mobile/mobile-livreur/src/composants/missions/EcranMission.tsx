@@ -82,11 +82,13 @@ export default function EcranMission() {
     ? { texte: 'Course terminée', ton: 'vert' as const, icone: 'checkmark-done' as const }
     : enRoute
       ? {
-          texte: mission.statut === 'A_PROXIMITE' ? 'Étape 2/2 · À moins de 300 m' : 'Étape 2/2 · Livraison client',
+          texte: guidage.rang
+            ? `Livraison ${guidage.rang.numero}/${guidage.rang.total} · arrêt ${guidage.rang.etape}/${guidage.rang.etapes}${mission.statut === 'A_PROXIMITE' ? ' · à moins de 300 m' : ''}`
+            : mission.statut === 'A_PROXIMITE' ? 'Étape 2/2 · À moins de 300 m' : 'Étape 2/2 · Livraison client',
           ton: 'vert' as const,
           icone: 'navigate' as const,
         }
-      : { texte: 'Étape 1/2 · Collecte commerce', ton: 'ambre' as const, icone: 'storefront' as const };
+      : { texte: guidage.rang ? `Collecte ${guidage.rang.numero}/${guidage.rang.total} · arrêt ${guidage.rang.etape}/${guidage.rang.etapes} de la tournée` : 'Étape 1/2 · Collecte commerce', ton: 'ambre' as const, icone: 'storefront' as const };
 
   const titreDestination = enRoute ? mission.clientPrenom : mission.nomCommerce;
   const adresseDestination = enRoute

@@ -76,8 +76,8 @@ class DispatchServiceTest {
         ArgumentCaptor<OffreLot> capture = ArgumentCaptor.forClass(OffreLot.class); verify(offres).save(capture.capture());
         assertSame(lot, capture.getValue().getLot());
     }
-    @Test void livraisonPriveePartSeuleSansFenetreDeRegroupement() {
-        commande.setModeLivraison(ModeLivraison.PRIVEE); commande.setPreteLe(Instant.now());
+    @Test void livraisonPriveeResteeSeuleApresLaFenetreGardeLaSourcePrivee() {
+        commande.setModeLivraison(ModeLivraison.PRIVEE); commande.setPreteLe(Instant.now().minusSeconds(60));
         service = new DispatchService(new ParametresDispatch(true, 60, 10, 35, 1.5, 30, false, 15000), affectationSimple, commandes, lots,
                 offres, affectations, zones, livreurs, utilisateurs, workflow, entrepot, audit, ia, evenements);
         when(commandes.findAllByStatutAndLivreurIsNullOrderByPreteLeAscIdAsc(StatutLivraison.PRETE)).thenReturn(List.of(commande));
@@ -86,7 +86,7 @@ class DispatchServiceTest {
         when(lots.save(any())).thenAnswer(a -> { Lot l = a.getArgument(0); l.setId(50L); return l; });
         when(offres.save(any())).thenAnswer(a -> a.getArgument(0));
         assertEquals(1, service.dispatcher(Instant.now())); assertEquals("PRIVEE", commande.getLot().getSource());
-        assertEquals(1, Itineraire.compterCommandes(commande.getLot().getItineraire())); verifyNoInteractions(ia);
+        assertEquals(1, Itineraire.compterCommandes(commande.getLot().getItineraire()));
     }
 
     @Test void commandePreteFormeUnLotEtLeProposeAuCoursierDeLaZone() {

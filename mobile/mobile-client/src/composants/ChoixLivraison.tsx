@@ -3,7 +3,7 @@ import { useTheme, type ModeLivraison } from '@fleetpulse/shared';
 import { C, F } from './client/ui';
 import { Pressable, Text, View } from 'react-native';
 
-/** Un choix par commande. Une invitation ne sélectionne jamais le quartier à la place du client. */
+/** Un choix par commande. Ouvrir l'invitation d'un groupe présélectionne le quartier ; le client peut repasser en privée. */
 export function ChoixLivraison({ mode, quartierActif, desactive, onChanger }: {
   mode: ModeLivraison; quartierActif: boolean; desactive: boolean; onChanger: (mode: ModeLivraison) => void;
 }) {
@@ -11,7 +11,7 @@ export function ChoixLivraison({ mode, quartierActif, desactive, onChanger }: {
   return <View style={{ gap: 10, marginVertical: 10 }}>
     <Text accessibilityRole="header" style={{ fontFamily: F.titre, fontSize: 20, color: C.encre, letterSpacing: -0.3 }}>Mode de livraison</Text>
     {([
-      { valeur: 'PRIVEE', titre: 'Livraison privée', description: 'Votre commande part seule, sans attendre de voisins. Frais de livraison normaux.', icone: 'person-outline' },
+      { valeur: 'PRIVEE', titre: 'Livraison privée', description: 'Sans groupe de voisins, frais de livraison normaux. Le coursier peut passer par d’autres commerces proches, dans l’ordre le plus rapide.', icone: 'person-outline' },
       { valeur: 'QUARTIER', titre: 'Livraison de quartier', description: 'Je partage le trajet avec mes voisins chez le même commerce. Une courte attente permet de réduire les frais si des voisins participent.', icone: 'people-outline' },
     ] as const).map(option => {
       const selectionnee = mode === option.valeur;

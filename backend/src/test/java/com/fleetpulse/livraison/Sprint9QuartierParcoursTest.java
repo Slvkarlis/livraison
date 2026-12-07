@@ -55,14 +55,19 @@ class Sprint9QuartierParcoursTest extends ParcoursSprint3 {
         succes(200, appel("PUT", "/admin/quartier/commerces/" + partenaireId, Map.of("groupesQuartierActifs", true), admin));
     }
 
-    @Test void priveeParDefautSansGroupeSansInvitationsEtSansAttenteDeVoisins() throws Exception {
+    @Test void priveeParDefautSansGroupeNiInvitationsPuisPartSeuleApresLaFenetreDeDispatch() throws Exception {
         activer(); voisin(1); long nbGroupes = groupes.count(), nbInvitations = invitations.count();
         Coursier coursier = coursierDisponible("Privée");
         JsonNode privee = passer(new Voisin(client, adresseId), "COD", null);
         assertEquals("PRIVEE", privee.get("modeLivraison").asText()); assertTrue(privee.get("groupeQuartierId").isNull());
         assertEquals(3, privee.get("fraisLivraison").asDouble());
         assertEquals(nbGroupes, groupes.count()); assertEquals(nbInvitations, invitations.count());
-        prete(privee.get("id").asLong());
+        long id = privee.get("id").asLong();
+        prete(id);
+        // Fenêtre de dispatch (30 s) : la course peut encore partager le coursier avec un colis d'un autre commerce
+        assertTrue(succes(200, appel("GET", "/livreur/offres", null, coursier.token())).isEmpty());
+        var c = commandes.findById(id).orElseThrow(); c.setPreteLe(c.getPreteLe().minusSeconds(31)); commandes.save(c);
+        succes(200, appel("POST", "/admin/dispatch/cycle", null, admin));
         JsonNode offre = succes(200, appel("GET", "/livreur/offres", null, coursier.token())).get(0);
         assertEquals("PRIVEE", offre.get("source").asText()); assertEquals(1, offre.get("nbCommandes").asInt());
     }

@@ -12,7 +12,8 @@ import { useMarche } from '../../marche-session';
 
 /** Page commerce : bandeau, informations utiles (frais, distance, paiement) puis le menu, ajout en un geste. */
 export default function PageCommerce() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // quartier=1 : ouverte depuis l'invitation d'un groupe de quartier, le mode quartier est présélectionné
+  const { id, quartier } = useLocalSearchParams<{ id: string; quartier?: string }>();
   const insets = useSafeAreaInsets();
   const { adresse, commerces, memoriser, panier, changer } = useMarche();
   const [commerce, setCommerce] = useState<Commerce | null>(commerces[Number(id)] ?? null);
@@ -44,11 +45,18 @@ export default function PageCommerce() {
     .sort((a, b) => Number(b.disponible) - Number(a.disponible)), [produits, recherche]);
   const quantiteDe = (p: Produit) => (panier.partenaireId === p.partenaireId ? panier.lignes.find(l => l.produitId === p.id)?.quantite ?? 0 : 0);
 
+  const viaQuartier = quartier === '1' && commerce?.groupesQuartierActifs === true;
+  // Panier deja commence chez ce commerce : il passe en quartier des l'ouverture depuis l'invitation
+  useEffect(() => {
+    if (viaQuartier && panier.partenaireId === commerce?.id && panier.modeLivraison !== 'QUARTIER') changer({ ...panier, modeLivraison: 'QUARTIER' });
+  }, [viaQuartier, panier, commerce?.id, changer]);
+
   function ajouter(produit: Produit, quantite: number, confirme = false) {
     try {
       let r = ajouterProduit(panier, produit, confirme);
       if (r.confirmation) { setRemplacement({ produit, quantite }); return; }
       if (quantite > 1) r = { ...r, panier: quantitePanier(r.panier, produit.id, Math.min(99, quantiteDe(produit) + quantite)) };
+      if (viaQuartier) r = { ...r, panier: { ...r.panier, modeLivraison: 'QUARTIER' } };
       changer(r.panier); setRemplacement(null); setFiche(null);
     } catch (e) { setErreur((e as Error).message); }
   }

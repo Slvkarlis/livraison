@@ -83,7 +83,7 @@ public final class MarketplaceDto {
                                 @Schema(description = "Unique pour cette confirmation ; réutiliser la même clé uniquement pour rejouer la même requête", example = "commande-demo-000001", minLength = 16, maxLength = 100) String cleIdempotence,
                                 @Schema(description = "Copier exactement empreinte depuis la réponse de /api/commandes/devis", minLength = 64, maxLength = 64) String devisEmpreinte,
                                 com.fleetpulse.livraison.Model.enums.ModePaiement modePaiement,
-                                @Schema(description = "PRIVEE par défaut : aucun regroupement. QUARTIER : consentement explicite à ouvrir ou rejoindre un groupe.", defaultValue = "PRIVEE")
+                                @Schema(description = "PRIVEE par défaut : frais normaux, aucun groupe de voisins ; le dispatch peut regrouper la course avec d'autres commerces proches. QUARTIER : consentement explicite à ouvrir ou rejoindre un groupe.", defaultValue = "PRIVEE")
                                 com.fleetpulse.livraison.Model.enums.ModeLivraison modeLivraison) {
         public PanierRequest(Long partenaireId, Long adresseId, List<Article> lignes, String notes, String cleIdempotence, String devisEmpreinte,
                              com.fleetpulse.livraison.Model.enums.ModePaiement modePaiement) {

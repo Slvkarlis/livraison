@@ -184,7 +184,7 @@ export default function MarcheClient() {
     {devis ? <EntreeAnimee rang={0}><View style={styles.recap}>
       <Etape n={4} titre="Vérifier et confirmer" fait={false} sombre />
       <Text style={styles.recapCommerce}>{devis.nomPartenaire} · {devis.zoneNom}</Text>
-      <Text style={{ color: '#DDD6FE', fontWeight: '800', marginVertical: 8 }}>{modeLivraison === 'QUARTIER' ? 'Livraison de quartier choisie' : 'Livraison privée · votre commande part seule'}</Text>
+      <Text style={{ color: '#DDD6FE', fontWeight: '800', marginVertical: 8 }}>{modeLivraison === 'QUARTIER' ? 'Livraison de quartier choisie' : 'Livraison privée · frais normaux, sans groupe de voisins'}</Text>
       {modeLivraison === 'QUARTIER' && !devis.groupeDisponible ? <Text style={styles.recapAdresse}>Vous proposez un groupe à vos voisins si les délais le permettent. La réduction commence dès qu’un voisin participe.</Text> : null}
       {devis.groupeDisponible ? <Text style={{ color: '#DDD6FE', fontWeight: '800', marginVertical: 8 }}>Livraison de quartier · {devis.groupeDisponible.reduction === 1 ? 'gratuite' : `−${Math.round(devis.groupeDisponible.reduction * 100)} %`} · ce prix ne pourra pas augmenter</Text> : null}
       <Text style={styles.recapAdresse}>{adresses.find(a => a.id === adresseId)?.adresse}</Text>

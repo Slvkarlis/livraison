@@ -137,7 +137,7 @@ export default function DetailCommande() {
           <Ionicons name="person-outline" size={20} color={C.ambreFonce} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.modePriveTitre}>Livraison privée</Text>
-            <Text style={styles.modePriveTexte}>Votre commande part seule, sans attente de voisins ni regroupement.</Text>
+            <Text style={styles.modePriveTexte}>Sans groupe de voisins, frais normaux. Le coursier peut enchaîner d’autres commerces proches sur sa tournée.</Text>
           </View>
         </View> : null}
         {livraison.modeLivraison === 'QUARTIER' && !livraison.groupeQuartierId ? <Text style={{ color: '#5B21B6' }}>Option quartier choisie. Aucun groupe n’a pu être maintenu pour cette commande : elle part individuellement au prix garanti.</Text> : null}

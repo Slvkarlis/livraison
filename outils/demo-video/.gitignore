@@ -1,0 +1,7 @@
+# Médias générés (captures, rendus, vidéos) : trop lourds pour git
+promo/captures/
+promo/sortie/
+videos/
+S=/
+*.mp4
+*.wav

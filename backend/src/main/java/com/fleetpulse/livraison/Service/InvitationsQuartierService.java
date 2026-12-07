@@ -50,7 +50,9 @@ public class InvitationsQuartierService {
         String heure = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Africa/Tunis")).format(g.getExpiration());
         int reduction = (g.getCommandes().size() == 2 ? java.math.BigDecimal.ONE : g.getReductionDeux())
                 .multiply(java.math.BigDecimal.valueOf(100)).intValue();
+        long minutes = Math.max(1, (java.time.Duration.between(Instant.now(), g.getExpiration()).toSeconds() + 59) / 60);
         return n + (n == 1 ? " voisin vient" : " voisins viennent") + " de commander chez " + g.getCommerce().getNomCommerce()
-                + ". Choisissez Livraison de quartier dans votre panier avant " + heure + " : livraison " + (reduction == 100 ? "gratuite" : "-" + reduction + " %") + ".";
+                + " : livraison " + (reduction == 100 ? "gratuite" : "-" + reduction + " %") + ", il reste " + minutes + " min (jusqu'à " + heure + ")."
+                + " Touchez pour commander, la livraison de quartier est déjà choisie.";
     }
 }

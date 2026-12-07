@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>FleetPulse — film</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div id="scene">
+  <div id="fond"></div>
+  <div id="monde"><div id="camera"></div></div>
+  <div id="vignette"></div>
+  <div id="ui"></div>
+  <div id="flash"></div>
+  <div id="grain"></div>
+  <div id="noir"></div>
+</div>
+<script src="moteur.js"></script>
+<script src="films.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const film = FILMS[params.get('film') || 'principal'];
+  const scene = document.getElementById('scene');
+  scene.style.width = film.w + 'px'; scene.style.height = film.h + 'px';
+  window.DUREE = film.duree; window.LARGEUR = film.w; window.HAUTEUR = film.h;
+  window.pret = (async () => {
+    await document.fonts.load('800 80px Jakarta'); await document.fonts.load('500 30px Jakarta');
+    await MOTEUR.chargerClips(film.clips);
+    MOTEUR.creerScene(); film.init && film.init();
+    return true;
+  })();
+  window.rendu = async (t) => {
+    MOTEUR.toutCacher();
+    film.rendu(t);
+    const a = MOTEUR.attentes.splice(0); await Promise.all(a);
+    return true;
+  };
+  if (params.has('t')) window.pret.then(() => window.rendu(Number(params.get('t'))));
+</script>
+</body>
+</html>
