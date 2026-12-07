@@ -25,7 +25,12 @@ services:
       APP_REDIS_ACTIF: "true"
       REDIS_URL: redis://redis:6379
       APP_IA_URL: http://ia:8090
+      # Invitations par email (facultatif) : .secrets/gemini.txt et .secrets/gmail.txt, lecture seule
+      GEMINI_FICHIER: /secrets/gemini.txt
+      INVITATION_SMTP_FICHIER: /secrets/gmail.txt
       CORS_ORIGINES: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://localhost:8082,http://localhost:8084
+    volumes:
+      - ./.secrets:/secrets:ro
     ports:
       - "8083:8083"
     depends_on:

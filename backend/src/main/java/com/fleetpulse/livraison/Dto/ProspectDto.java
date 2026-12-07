@@ -52,6 +52,19 @@ public final class ProspectDto {
     public record EtatDecouverte(boolean auto, boolean enCours, Instant prochaine, String frequence, DecouverteVue derniere,
                                  List<DecouverteVue> historique, int nouveauxRecents) { }
 
+    /** Email propose. source : IA ou MODELE ; mode : SIMULE, DEMO ou REEL ; adresseDemo : adresse masquee qui recoit tout en DEMO. */
+    public record BrouillonInvitation(String sujet, String message, String source, String modele, String avertissement,
+                                      String mode, String adresseDemo) { }
+
+    /** Email valide par le responsable. destinataire : adresse du commerce, facultative hors mode REEL. */
+    public record EnvoiInvitation(String destinataire, String sujet, String message) { }
+
+    public record InvitationVue(Long id, String destinataire, String sujet, String message, String mode, String envoyePar, Instant envoyeLe) {
+        public static InvitationVue from(com.fleetpulse.livraison.Model.InvitationProspect i) {
+            return new InvitationVue(i.getId(), i.getDestinataire(), i.getSujet(), i.getMessage(), i.getMode(), i.getEnvoyePar(), i.getEnvoyeLe());
+        }
+    }
+
     /** Ligne du jeu d'entrainement du score (CONTRATS.md, section prospection). */
     public record LigneProspection(Long id, String categorie, double distanceClientsKm, int clientsZone, double couvertureZonePct,
                                    int concurrentsProches, boolean converti) { }

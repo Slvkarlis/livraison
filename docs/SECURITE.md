@@ -39,3 +39,13 @@ Les applications renouvellent le jeton d'accès seules : sur une réponse 401, l
 - Le message indique dans combien de minutes réessayer, sans dire si le compte existe.
 - Les compteurs sont gardés dans **Redis** quand il est actif (partagés entre instances, conservés au redémarrage), sinon en mémoire : voir [REDIS.md](REDIS.md).
 - Code : `Security/LimiteurConnexion.java` ; tests : `LimiteurConnexionTest`.
+
+## Invitations par email (Prospection)
+
+| Sujet | Règle |
+|---|---|
+| Secrets | `.secrets/gemini.txt` (clé Gemini) et `.secrets/gmail.txt` (1re ligne l'adresse, 2e le mot de passe d'application), ignorés par git, lus par le backend seulement, jamais journalisés. |
+| Données envoyées à Google | Nom, catégorie et quartier du commerce, plus le texte de l'offre. Ni client, ni score, ni compte. L'offre gratuite de Gemini autorise Google à utiliser ces textes. |
+| Contrôle du texte | Chiffre, montant, lien ou adresse inventés : texte écarté, second modèle, puis email standard. La signature est ajoutée par le backend. |
+| Envoi | Au clic du responsable (`OPERATIONS`) seulement, une invitation par commerce. `INVITATION_DEMO=true` par défaut : tout part à l'adresse du responsable, jamais au commerce. |
+| Sans clé, sans boîte mail ou sans Internet | Email standard ; envoi simulé dans le journal sans boîte mail ; en cas d'échec SMTP, rien n'est enregistré. |

@@ -23,6 +23,10 @@ export type ProspectVue = { id: number; nom: string; categorie: string; adresse:
   contexte: { clientsZone: number; couvertureZonePct: number; concurrentsProches: number; distanceClientsKm: number } };
 /** Une exécution de la découverte automatique (OpenStreetMap puis score par l'IA). */
 export type DecouverteVue = { id: number; statut: 'EN_COURS' | 'TERMINEE' | 'PARTIELLE' | 'ECHEC'; declencheur: 'AUTOMATIQUE' | 'MANUEL'; debut: string; fin: string | null; zonesTotal: number; zonesAnalysees: number; zonesEnErreur: number; zoneCourante: string | null; commercesTrouves: number; nouveaux: number; doublons: number; dejaPartenaires: number; sansNom: number; scoresRecalcules: number; modeleScore: string | null; message: string | null };
+/** Email proposé. mode : SIMULE (journal du serveur), DEMO (envoyé au responsable) ou REEL (envoyé au commerce). */
+export type BrouillonInvitation = { sujet: string; message: string; source: 'IA' | 'MODELE'; modele: string | null; avertissement: string | null; mode: ModeEnvoi; adresseDemo: string | null };
+export type ModeEnvoi = 'SIMULE' | 'DEMO' | 'REEL';
+export type InvitationVue = { id: number; destinataire: string | null; sujet: string; message: string; mode: ModeEnvoi; envoyePar: string; envoyeLe: string };
 export type EtatDecouverte = { auto: boolean; enCours: boolean; prochaine: string | null; frequence: string | null; derniere: DecouverteVue | null; historique: DecouverteVue[]; nouveauxRecents: number };
 export const http = creerClientHttp(() => '', () => 'Serveur injoignable. Vérifiez le backend sur le port 8083.');
 const request = http.request;
@@ -47,6 +51,10 @@ export const api = {
   scorerProspects: () => request<number>('POST', '/api/admin/prospects/scoring'),
   simulerLots: (scenario: unknown) => request<ResultatSimulation>('POST', '/api/admin/simulateur/lots', scenario),
   statutProspect: (id: number, statut: string, commentaire: string) => request<ProspectVue>('PUT', '/api/admin/prospects/' + id + '/statut', { statut, commentaire }),
+  // Deux modèles d'IA essayés (12 s chacun), puis l'email standard ; l'envoi attend la messagerie
+  brouillonInvitation: (id: number) => request<BrouillonInvitation>('POST', '/api/admin/prospects/' + id + '/invitation/brouillon', undefined, {}, 35000),
+  envoyerInvitation: (id: number, email: { destinataire: string; sujet: string; message: string }) => request<InvitationVue>('POST', '/api/admin/prospects/' + id + '/invitation', email, {}, 60000),
+  invitations: (id: number) => request<InvitationVue[]>('GET', '/api/admin/prospects/' + id + '/invitations'),
   ...creerApiMarche(request),
   comptes: () => request<Compte[]>('GET', '/api/admin/comptes'),
   decision: (id: number, action: string, motif: string) => request<Compte>('PUT', '/api/admin/dossiers/' + id + '/' + action, { motif }),

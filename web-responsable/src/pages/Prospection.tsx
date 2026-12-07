@@ -5,7 +5,7 @@ import { CarteDecouverte, IconeIa } from '../composants/DecouverteIa';
 import { FicheProspect } from '../composants/FicheProspect';
 import { Info } from '../composants/Info';
 import { Alerte, EnTete, EtatTableau, useDonnees } from '../composants/ui';
-import { CommerceProspect, estNouveau, PaginationProspects, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
+import { CommerceProspect, estNouveau, PaginationProspects, PrioritesProspects, RangProspect, ScoreProspect, statutProspect } from '../composants/prospects';
 
 const SOURCES = [
   { valeur: 'REGISTRE_COMMERCE', libelle: 'Registre du commerce' },
@@ -54,6 +54,7 @@ export default function Prospection() {
   const [texte, setTexte] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [ficheId, setFicheId] = useState<number | null>(null);
+  const [onglet, setOnglet] = useState<'fiche' | 'email'>('fiche');
   const [echec, setEchec] = useState<string | null>(null);
   const [succes, setSucces] = useState('');
   const [avertissements, setAvertissements] = useState<string[]>([]);
@@ -149,6 +150,7 @@ export default function Prospection() {
   const nbNouveaux = tous.filter(p => estNouveau(p)).length;
   const nbAContacter = tous.filter(p => p.statut === 'A_CONTACTER').length;
   const classes = filtre === 'NOUVEAUX' ? tous.filter(p => estNouveau(p)) : filtre === 'A_CONTACTER' ? tous.filter(p => p.statut === 'A_CONTACTER') : tous;
+  const ouvrir = (id: number, vers: 'fiche' | 'email' = 'fiche') => { setOnglet(vers); setFicheId(id); };
   const choisirFiltre = (f: Filtre) => { setFiltre(f); setPage(0); };
   const fiche = ficheId == null ? null : tous.find(p => p.id === ficheId) ?? null;
   const pageVue = Math.min(page, Math.max(0, Math.ceil(classes.length / PAR_PAGE) - 1));
@@ -167,6 +169,7 @@ export default function Prospection() {
         <StatTuile legende="Intéressés" valeur={<Chiffre valeur={donnees.filter(p => p.statut === 'INTERESSE').length} />} note={`${donnees.filter(p => p.statut === 'INSCRIT').length} déjà inscrits`} ton="succes" delta="Conversion" />
         <StatTuile legende="Score moyen" info="Probabilité estimée qu’un commerce s’inscrive, de 0 à 100 : modèle d’IA (régression logistique) entraîné sur les prospects déjà contactés, sinon règle lisible." valeur={donnees.some(p => p.score != null) ? `${Math.round(donnees.reduce((n, p) => n + (p.score ?? 0), 0) / Math.max(1, donnees.filter(p => p.score != null).length))} / 100` : '—'} note="potentiel estimé par le modèle" ton="accent" delta="Potentiel" />
       </div>}
+      <PrioritesProspects prospects={tous} onOuvrir={p => ouvrir(p.id)} onEmail={p => ouvrir(p.id, 'email')} />
       <div className="carte">
         <div className="pv-tete-liste">
           <h2>Prospects classés par score</h2>
@@ -184,9 +187,9 @@ export default function Prospection() {
             <tbody>{classes.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((p, i) => {
               const ton = statutProspect(p.statut).ton;
               return (
-                <tr key={p.id} className={'pv-cliquable' + (estNouveau(p) ? ' pv-ligne-nouvelle' : '')} onClick={() => setFicheId(p.id)}>
+                <tr key={p.id} className={'pv-cliquable' + (estNouveau(p) ? ' pv-ligne-nouvelle' : '')} onClick={() => ouvrir(p.id)}>
                   <td><RangProspect rang={pageVue * PAR_PAGE + i + 1} /></td>
-                  <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} onOuvrir={() => setFicheId(p.id)} /></td>
+                  <td><CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} onOuvrir={() => ouvrir(p.id)} /></td>
                   <td>{p.zone ?? <span className="discret">—</span>}</td>
                   <td><ScoreProspect score={p.score} /></td>
                   <td>
@@ -200,7 +203,7 @@ export default function Prospection() {
           </table>
         </div>}
         {!!donnees?.length && <PaginationProspects page={pageVue} total={classes.length} parPage={PAR_PAGE} onPage={setPage} />}
-        {!!donnees?.length && <p className="discret">Cliquez sur un commerce pour ouvrir sa fiche : contact, raisons du score et concurrents proches.</p>}
+        {!!donnees?.length && <p className="discret">Cliquez sur un commerce pour ouvrir sa fiche : contact, raisons du score, concurrents proches et email d’invitation.</p>}
       </div>
       <details className="carte import-ancien">
         <summary>
@@ -230,7 +233,7 @@ export default function Prospection() {
           </form>
         </div>
       </details>
-      {fiche && <FicheProspect prospect={fiche} tous={tous} onFermer={() => setFicheId(null)} onStatut={(p, st) => void changer(p, st)} />}
+      {fiche && <FicheProspect key={fiche.id} prospect={fiche} tous={tous} onFermer={() => setFicheId(null)} onStatut={(p, st) => void changer(p, st)} onEnvoye={recharger} ongletInitial={onglet} />}
     </>
   );
 }

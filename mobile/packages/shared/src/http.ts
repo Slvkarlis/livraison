@@ -21,9 +21,9 @@ export function creerClientHttp(base: () => string, indisponible: () => string) 
     ecriture = ecriture.catch(() => {}).then(() => enregistrer(v));
     return ecriture;
   }
-  async function brut(method: string, path: string, body?: unknown, token?: string): Promise<Response> {
+  async function brut(method: string, path: string, body?: unknown, token?: string, delaiMs = 10000): Promise<Response> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), delaiMs);
     try {
       return await fetch(base() + path, { method, signal: controller.signal,
         headers: { Accept: 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -74,16 +74,17 @@ export function creerClientHttp(base: () => string, indisponible: () => string) 
       version++; jetons = null;
       try { await persister(null); } finally { if (ancien) await revoquer(ancien.refreshToken); }
     },
-    async request<T>(method: string, path: string, body?: unknown, messages: Messages = {}): Promise<T> {
+    /** delaiMs : 10 s par défaut, plus pour un traitement long (rédaction par l'IA, envoi d'email). */
+    async request<T>(method: string, path: string, body?: unknown, messages: Messages = {}, delaiMs = 10000): Promise<T> {
       const publicRoute = path.startsWith('/api/auth/');
       const avant = version;
       const envoye = publicRoute ? undefined : jetons?.token;
-      let r = await brut(method, path, body, envoye);
+      let r = await brut(method, path, body, envoye, delaiMs);
       if (r.status === 401 && envoye && avant === version) {
         // Une réponse tardive peut concerner l'ancien JWT, déjà renouvelé par une autre requête.
         if (jetons?.token === envoye) await renouveler();
         if (!jetons || avant !== version) throw new ApiError(401, 'Reconnectez-vous.');
-        r = await brut(method, path, body, jetons.token);
+        r = await brut(method, path, body, jetons.token, delaiMs);
         if (r.status === 401) { version++; jetons = null; try { await persister(null); } finally { expire(); } }
       }
       if (!publicRoute && avant !== version) throw new ApiError(401, 'Session fermée. Reconnectez-vous.');

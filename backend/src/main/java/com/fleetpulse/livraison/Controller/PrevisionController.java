@@ -28,6 +28,7 @@ public class PrevisionController {
     private final PrevisionService previsions;
     private final ProspectionService prospection;
     private final com.fleetpulse.livraison.Service.DecouverteProspectsService decouverte;
+    private final com.fleetpulse.livraison.Service.InvitationService invitations;
     private final ServiceIa ia;
     private final com.fleetpulse.livraison.Service.EntrepotService entrepot;
 
@@ -72,6 +73,21 @@ public class PrevisionController {
     @PutMapping("/api/admin/prospects/{id}/statut")
     @Operation(summary = "Changer le statut d'un prospect", description = "A_CONTACTER → CONTACTE → INTERESSE → INSCRIT ; REFUSE possible avant l'inscription (motif obligatoire).")
     public ProspectVue statut(@PathVariable Long id, @RequestBody ChangementStatut r) { return prospection.changerStatut(id, r); }
+
+    @PostMapping("/api/admin/prospects/{id}/invitation/brouillon")
+    @Operation(summary = "Proposer un email d'invitation", description = "Rédigé par l'IA (Gemini) à partir du nom, de la catégorie et du quartier ; email standard si l'IA est indisponible. Rien n'est envoyé.")
+    public BrouillonInvitation brouillonInvitation(@PathVariable Long id) { return invitations.brouillon(id); }
+
+    @PostMapping("/api/admin/prospects/{id}/invitation")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Envoyer l'email d'invitation", description = "Texte relu par le responsable. Le prospect passe à CONTACTE. En mode démonstration (par défaut), l'email part à l'adresse du responsable, jamais au commerce.")
+    public InvitationVue envoyerInvitation(@PathVariable Long id, @RequestBody EnvoiInvitation r, java.security.Principal auteur) {
+        return invitations.envoyer(id, r, auteur.getName());
+    }
+
+    @GetMapping("/api/admin/prospects/{id}/invitations")
+    @Operation(summary = "Lister les emails envoyés à un prospect", description = "Du plus récent au plus ancien, avec le mode d'envoi (SIMULE, DEMO ou REEL).")
+    public List<InvitationVue> invitations(@PathVariable Long id) { return invitations.historique(id); }
 
     @GetMapping("/api/admin/prospects/jeu")
     @Operation(summary = "Jeu d'entraînement du score", description = "Prospects dont l'issue est connue (inscrit ou refusé), format CONTRATS.md.")

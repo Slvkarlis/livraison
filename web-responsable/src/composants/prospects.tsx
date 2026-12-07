@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { ProspectVue } from '../api';
 import { IconeIa } from './DecouverteIa';
 
 /** Présentation commune des prospects (Prévisions et Prospection) : rang, commerce, score en barre, statut en pastille. */
@@ -40,6 +42,44 @@ export function ScoreProspect({ score }: { score: number | null }) {
   const s = Math.round(score);
   const palier = s >= 70 ? 'fort' : s >= 40 ? 'moyen' : 'neutre';
   return <div className={'pv-score pv-palier-' + palier}><span className="pv-score-piste"><span style={{ width: s + '%' }} /></span><b>{s}</b></div>;
+}
+
+/** À partir de ce score, un commerce encore « À contacter » est mis en avant. */
+export const SEUIL_PRIORITE = 80;
+const PRIORITES_VISIBLES = 6;
+
+/** Les commerces à contacter d'abord : score d'au moins 80, jamais contactés, du meilleur au moins bon. */
+export function PrioritesProspects({ prospects, onOuvrir, onEmail }: { prospects: ProspectVue[]; onOuvrir: (p: ProspectVue) => void; onEmail: (p: ProspectVue) => void }) {
+  const [toutes, setToutes] = useState(false);
+  const priorites = prospects.filter(p => p.statut === 'A_CONTACTER' && (p.score ?? 0) >= SEUIL_PRIORITE).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  if (!priorites.length) return null;
+  const simulees = priorites.some(p => p.source !== 'OPENSTREETMAP');
+  return (
+    <section className="carte pr-bloc" aria-labelledby="pr-titre">
+      <div className="pv-tete-liste">
+        <div>
+          <h2 id="pr-titre">À contacter en priorité <span className="pr-nombre">{priorites.length}</span></h2>
+          <p className="discret">Score d’au moins {SEUIL_PRIORITE} sur 100 et jamais contactés. L’IA prépare l’email, vous le relisez et l’envoyez.</p>
+        </div>
+        {simulees && <span className="badge ton-neutre" title="En démonstration, ces fiches viennent de l’historique simulé.">Données simulées</span>}
+      </div>
+      <ul className="pr-grille">
+        {priorites.slice(0, toutes ? undefined : PRIORITES_VISIBLES).map(p => (
+          <li key={p.id} className="pr-carte" onClick={() => onOuvrir(p)}>
+            <div className="pr-haut">
+              <CommerceProspect nom={p.nom} cat={p.categorie} nouveau={estNouveau(p)} onOuvrir={() => onOuvrir(p)} />
+              <span className="pr-score" title="Score de potentiel sur 100">{Math.round(p.score ?? 0)}</span>
+            </div>
+            <div className="pr-bas">
+              <span className="discret">{p.zone ?? 'Hors zone'}</span>
+              <button type="button" className="bouton secondaire" aria-label={`Préparer l’email pour ${p.nom}`} onClick={e => { e.stopPropagation(); onEmail(p); }}>Préparer l’email</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {priorites.length > PRIORITES_VISIBLES && <button type="button" className="bouton-lien" onClick={() => setToutes(t => !t)}>{toutes ? 'Réduire' : `Voir les ${priorites.length} commerces`}</button>}
+    </section>
+  );
 }
 
 /** Numéros de page à afficher : la première, la dernière et les voisines de la page courante, avec « … » entre. */

@@ -79,6 +79,7 @@ déjà connectés. Comptes (mot de passe = celui de l’admin, `admin12345` par 
 | 7:00 | Web · BI Finance | Onglets de métriques, bandes de pluie, pastille *Férié*, survol synchronisé avec les zones, cascade, chaleur. | « Les jours de pluie font +X % : la plateforme le voit. » |
 | 8:00 | Web · Prévisions | Grille zone × heure, cases encadrées, renfort conseillé (haut de la fourchette). | Prévoir la moyenne = sous-effectif un créneau sur deux. |
 | 8:45 | Web · Prospection | Carte « Dernière découverte » (IA) : commerces trouvés seuls sur OpenStreetMap, notés sans clic ; filtre *Nouveaux* (violet) ; *Lancer maintenant* si Internet est fiable. | « L’IA cherche et classe chaque semaine ; l’équipe décide qui appeler. » Licence ODbL ; score appris sur un historique simulé. |
+| 9:00 | Web · Prospection | Bloc « À contacter en priorité » (score ≥ 80) → *Préparer l’email* → modifier une phrase → cliquer à l’extérieur (confirmation) → *Envoyer l’email* → montrer l’email reçu. | « L’IA rédige, le backend contrôle (aucun chiffre inventé), le responsable décide. Commerces simulés : en démonstration, tout part à mon adresse. » |
 | 9:15 | Terminal | `docker compose stop redis` → recharger BI Finance, se reconnecter : tout marche ; `GET /api/admin/infra` = `REPLI` ; `docker compose start redis`. | « Redis accélère, il n’est jamais indispensable. » |
 | 9:50 | — | Conclure. | — |
 
@@ -241,6 +242,7 @@ Ce que contient la base simulée au départ de la démo (voulu) :
 | 23 | Responsable | BI Opérations / Partenaires / Coursiers : période 30 jours. | Chiffres non nuls ; dates en JJ/MM/AAAA ; ⓘ lisibles. |
 | 24 | Responsable | Prévisions. | Grille, source « Modèle d’IA » ; alertes avec renfort. |
 | 25 | Responsable | Prospection : carte « Dernière découverte », *Lancer maintenant*, filtre *Nouveaux* ; fiche d'un commerce (clic sur une ligne) ; import JSON dans *Import manuel* replié en bas de page (ancienne méthode, noté sans clic) ; changement de statut (refus avec motif). | Progression zone par zone ; nouveaux commerces en violet ; prospects classés, statut tracé. |
+| 25 bis | Responsable | Prospection : *Préparer l’email* sur un commerce prioritaire, modifier, fermer (confirmation), envoyer. | Badge « Proposé par l’IA (Gemini) » ou « Email standard » ; email reçu à l’adresse du responsable ; commerce « Contacté », email gardé dans l’onglet. |
 | 26 | Responsable | `POST /api/admin/ia/reentrainer/demande` (Swagger). | Métriques renvoyées, ou 422 si historique insuffisant (modèle conservé). Ensuite, recopier le modèle du zip (§3.5). |
 | 27 | Partenaire · app | Mes ventes : 7 jours, toucher une barre. | Montant et nombre de commandes du jour ; une seule requête réseau. |
 | **Robustesse** | | | |

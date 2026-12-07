@@ -75,6 +75,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+		<!-- Invitation des commerces par email (Prospection) : SMTP -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<!-- Sprint 2 bis : temps reel (STOMP sur WebSocket) pour les changements de statut des commandes -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

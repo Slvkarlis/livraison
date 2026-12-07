@@ -1,7 +1,8 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProspectVue } from '../api';
 import { distanceKm, pointValide, polygoneCercle, type CercleCarte, type PoiCarte, type PointCarte } from '../suivi';
 import { IconeIa, ilYa } from './DecouverteIa';
+import { EmailInvitation, type EtatEmail } from './EmailInvitation';
 import { categorie, estNouveau, STATUTS_PROSPECT, statutProspect } from './prospects';
 import { Modale } from './ui';
 
@@ -68,10 +69,38 @@ function Critere({ titre, valeur, aide, points }: { titre: string; valeur: strin
   );
 }
 
-/** Fiche d'un commerce suggéré : coordonnées, pourquoi ce score, voisins de même catégorie sur une carte. */
-export function FicheProspect({ prospect: p, tous, onFermer, onStatut }: {
+/**
+ * Fiche d'un commerce suggéré : coordonnées, pourquoi ce score, voisins de même catégorie sur une carte.
+ * onEnvoye : ajoute l'onglet « Email » (invitation proposée par l'IA) ; appelé après l'envoi pour recharger la liste.
+ */
+export function FicheProspect({ prospect: p, tous, onFermer, onStatut, onEnvoye, ongletInitial = 'fiche' }: {
   prospect: ProspectVue; tous: ProspectVue[]; onFermer: () => void; onStatut?: (p: ProspectVue, statut: string) => void;
+  onEnvoye?: () => Promise<void>; ongletInitial?: 'fiche' | 'email';
 }) {
+  const [onglet, setOnglet] = useState(onEnvoye ? ongletInitial : 'fiche');
+  const [emailOuvert, setEmailOuvert] = useState(onglet === 'email');
+  const [etatEmail, setEtatEmail] = useState<EtatEmail>('vide');
+  const [quitter, setQuitter] = useState(false);
+  // Clic à l'extérieur, Échap ou croix : un email non envoyé demande confirmation ; pendant l'envoi, la fiche reste ouverte.
+  const demanderFermeture = () => {
+    if (etatEmail === 'envoi') return;
+    if (etatEmail === 'brouillon') setQuitter(q => !q);
+    else onFermer();
+  };
+  const continuer = useRef<HTMLButtonElement>(null);
+  // Après le clic : sinon le navigateur retire aussitôt le focus du bouton
+  useEffect(() => {
+    if (!quitter) return;
+    const t = setTimeout(() => continuer.current?.focus(), 0);
+    return () => clearTimeout(t);
+  }, [quitter]);
+  useEffect(() => {
+    if (etatEmail === 'vide') return;
+    const avertir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', avertir);
+    return () => window.removeEventListener('beforeunload', avertir);
+  }, [etatEmail]);
+
   const voisins = useMemo(() => tous
     .filter(x => x.id !== p.id && x.categorie === p.categorie && pointValide(x.longitude, x.latitude))
     .map(x => ({ x, m: distanceKm([p.longitude, p.latitude], [x.longitude, x.latitude]) * 1000 }))
@@ -98,7 +127,7 @@ export function FicheProspect({ prospect: p, tous, onFermer, onStatut }: {
   const horaires = p.horaires ? horairesFr(p.horaires) : [];
 
   return (
-    <Modale titre={p.nom} onFermer={onFermer} classe="fiche-prospect">
+    <Modale titre={p.nom} onFermer={demanderFermeture} classe="fiche-prospect">
       <div className="fp-entete">
         <span className={'pv-initiale' + (nouveau ? ' ia' : '')}>{p.nom.trim().charAt(0).toUpperCase()}</span>
         <div>
@@ -111,6 +140,24 @@ export function FicheProspect({ prospect: p, tous, onFermer, onStatut }: {
         </div>
       </div>
 
+      {onEnvoye && <div className="segments-bar fp-onglets" role="tablist" aria-label="Fiche du commerce">
+        <button type="button" role="tab" aria-selected={onglet === 'fiche'} className={'segment-btn' + (onglet === 'fiche' ? ' actif' : '')} onClick={() => setOnglet('fiche')}>Fiche</button>
+        <button type="button" role="tab" aria-selected={onglet === 'email'} className={'segment-btn' + (onglet === 'email' ? ' actif' : '')} onClick={() => { setOnglet('email'); setEmailOuvert(true); }}>Email</button>
+      </div>}
+      {/* Reste monté une fois ouvert : revenir à la fiche ne perd pas le texte */}
+      {onEnvoye && emailOuvert && <div hidden={onglet !== 'email'}><EmailInvitation prospect={p} onEtat={setEtatEmail} onEnvoye={onEnvoye} /></div>}
+      {quitter && etatEmail === 'brouillon' && <div className="em-quitter" onMouseDown={e => { if (e.target === e.currentTarget) setQuitter(false); }}>
+        <div role="alertdialog" aria-modal="true" aria-labelledby="em-quitter-titre" aria-describedby="em-quitter-texte">
+          <h3 id="em-quitter-titre">Quitter sans envoyer ?</h3>
+          <p id="em-quitter-texte">L’email pour {p.nom} n’est pas parti. Si vous quittez, le texte sera perdu.</p>
+          <div className="pied-modale">
+            <button type="button" className="bouton secondaire" onClick={onFermer}>Quitter</button>
+            <button type="button" className="bouton" ref={continuer} onClick={() => setQuitter(false)}>Continuer l’email</button>
+          </div>
+        </div>
+      </div>}
+
+      {onglet === 'fiche' && <>
       <div className="fp-grille">
         <section className="fp-bloc fp-score">
           <h3>Potentiel</h3>
@@ -177,6 +224,7 @@ export function FicheProspect({ prospect: p, tous, onFermer, onStatut }: {
         )}
       </section>
       {osm && <p className="fp-licence discret">Données © contributeurs OpenStreetMap (licence ODbL).</p>}
+      </>}
     </Modale>
   );
 }
