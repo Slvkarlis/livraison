@@ -52,14 +52,15 @@ public class EstimationLivraisonService {
         Partenaire p = c.getPartenaire();
         int annonce = c.getTempsPreparationMinutes() == null ? 0 : c.getTempsPreparationMinutes();
         double vitesse = vitesse(p);
+        // A vol d'oiseau, comme le jeu d'entrainement (ia/CONTRATS.md) : le modele a deja appris le detour, seule la regle l'ajoute
         double km = p == null || p.getLatitude() == null ? 0
-                : Distances.km(p.getLatitude(), p.getLongitude(), c.getLatitude(), c.getLongitude()) * EstimationArrivee.FACTEUR_DETOUR;
+                : Distances.km(p.getLatitude(), p.getLongitude(), c.getLatitude(), c.getLongitude());
         ZonedDateTime local = maintenant.atZone(MessagesStatut.FUSEAU);
         double pluie = meteo == null ? 0 : meteo.pluieMm(local.toLocalDate());
         Optional<ServiceIa.PredictionEta> prediction = ia.predireEta(new ServiceIa.CaracteristiquesEta(p == null ? null : p.getId(), annonce,
                 Math.round(km * 1000) / 1000.0, vitesse, local.getHour(), local.getDayOfWeek().getValue(), 1, pluie));
         double preparationMin = prediction.map(ServiceIa.PredictionEta::preparationMin).orElseGet(() -> annonce * ponctualite(p));
-        double trajetMin = prediction.map(ServiceIa.PredictionEta::trajetMin).orElseGet(() -> km / vitesse * 60);
+        double trajetMin = prediction.map(ServiceIa.PredictionEta::trajetMin).orElseGet(() -> km * EstimationArrivee.FACTEUR_DETOUR / vitesse * 60);
 
         Duration preparation = minutes(preparationMin);
         Duration brut = (preparation.compareTo(APPROCHE_COURSIER) > 0 ? preparation : APPROCHE_COURSIER)

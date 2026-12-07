@@ -39,7 +39,8 @@ class EstimationLivraisonServiceTest {
 
     @Test void promesseParIaQuandLeServiceRepond() {
         when(ia.predireEta(any())).thenReturn(Optional.of(new ServiceIa.PredictionEta(20, 10, "gbr")));
-        var promesse = service.promesse(commande(StatutLivraison.ACCEPTEE), maintenant);
+        Livraison commande = commande(StatutLivraison.ACCEPTEE);
+        var promesse = service.promesse(commande, maintenant);
         assertEquals("IA", promesse.source());
         // 20 + 2 + 10 = 32 min, marge 5 min : 37 min, arrondi a 11:40
         assertEquals(Instant.parse("2026-11-17T11:40:00Z"), promesse.heure());
@@ -47,6 +48,9 @@ class EstimationLivraisonServiceTest {
         verify(ia).predireEta(c.capture());
         assertEquals(10, c.getValue().preparationAnnonceeMin());
         assertEquals(12, c.getValue().heure(), "heure de Tunisie (UTC+1)");
+        Partenaire p = commande.getPartenaire();
+        assertEquals(Distances.km(p.getLatitude(), p.getLongitude(), commande.getLatitude(), commande.getLongitude()), c.getValue().distanceKm(), 0.001,
+                "distance a vol d'oiseau, comme a l'entrainement");
     }
 
     @Test void margeCalibreeParLIaRemplaceLaRegle() {
