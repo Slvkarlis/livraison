@@ -7,21 +7,21 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 // Sprint 4 (US-404, US-405) : offres de lots proposees au coursier connecte et itineraire de ses lots
-@RestController @RequestMapping("/api/livreur") @RequiredArgsConstructor @PreAuthorize("hasRole('LIVREUR')")
+@RestController @RequestMapping("/api/livreur") @PreAuthorize("hasRole('LIVREUR')")
 @Tag(name = "Offres de lots", description = "Offres de lots (2 à 3 collectes) à accepter ou refuser dans le délai, et itinéraire ordonné des lots acceptés.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class OffreLivreurController {
-    private final DispatchService dispatch;
+    @Autowired private DispatchService dispatch;
 
     @GetMapping("/offres")
     @Operation(summary = "Lister ses offres en attente", description = "Offres non expirées avec l'itinéraire proposé, le montant total à encaisser et le signal hors zone (débordement depuis une zone voisine).")

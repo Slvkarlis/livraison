@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Security;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fleetpulse.livraison.Service.MarketplaceException;
@@ -21,7 +22,7 @@ class LimiteurConnexionTest {
 
     @Test void bloqueApresCinqEchecsPuisLibereQuandLaFenetreGlisse() {
         Horloge h = new Horloge();
-        LimiteurConnexion l = new LimiteurConnexion(5, 30, 15, new LimiteurConnexion.EnMemoire(h));
+        LimiteurConnexion l = injecter(new LimiteurConnexion(), "maxEchecs", 5, "maxEchecsIp", 30, "fenetreMinutes", 15, "compteurs", new LimiteurConnexion.EnMemoire(h));
         for (int i = 0; i < 4; i++) { l.verifier("Admin@Test.tn", "1.1.1.1"); l.echec("admin@test.tn ", "1.1.1.1"); }
         l.verifier("admin@test.tn", "1.1.1.1");                      // 4 echecs : encore autorise
         l.echec("admin@test.tn", "1.1.1.1");
@@ -33,7 +34,7 @@ class LimiteurConnexionTest {
     }
 
     @Test void uneConnexionReussieEffaceLesEchecsDeLIdentifiant() {
-        LimiteurConnexion l = new LimiteurConnexion(2, 30, 15, new LimiteurConnexion.EnMemoire(new Horloge()));
+        LimiteurConnexion l = injecter(new LimiteurConnexion(), "maxEchecs", 2, "maxEchecsIp", 30, "fenetreMinutes", 15, "compteurs", new LimiteurConnexion.EnMemoire(new Horloge()));
         l.echec("client@test.tn", null);
         l.succes("client@test.tn");
         l.echec("client@test.tn", null);
@@ -41,7 +42,7 @@ class LimiteurConnexionTest {
     }
 
     @Test void limiteParAdresseIpSurPlusieursIdentifiants() {
-        LimiteurConnexion l = new LimiteurConnexion(5, 3, 15, new LimiteurConnexion.EnMemoire(new Horloge()));
+        LimiteurConnexion l = injecter(new LimiteurConnexion(), "maxEchecs", 5, "maxEchecsIp", 3, "fenetreMinutes", 15, "compteurs", new LimiteurConnexion.EnMemoire(new Horloge()));
         l.echec("a@test.tn", "9.9.9.9"); l.echec("b@test.tn", "9.9.9.9"); l.echec("c@test.tn", "9.9.9.9");
         assertThrows(MarketplaceException.class, () -> l.verifier("d@test.tn", "9.9.9.9"));
         assertDoesNotThrow(() -> l.verifier("d@test.tn", "8.8.8.8"));

@@ -9,19 +9,19 @@ import com.fleetpulse.livraison.Dto.CommandePartenaireDto.*;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Service.CommandePartenaireService;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequestMapping("/api/partenaire/commandes") @RequiredArgsConstructor @PreAuthorize("hasRole('PARTENAIRE')")
+@RestController @RequestMapping("/api/partenaire/commandes") @PreAuthorize("hasRole('PARTENAIRE')")
 @Tag(name = "Commandes partenaire", description = "Gestion des commandes reçues par le partenaire connecté.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class CommandePartenaireController {
-    private final CommandePartenaireService service;
+    @Autowired private CommandePartenaireService service;
 
     // US-2B1 : commandes recues, filtre facultatif ?statut=PENDING_PARTNER&statut=ACCEPTEE
     @GetMapping

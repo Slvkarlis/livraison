@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import jakarta.annotation.PostConstruct;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,18 +26,18 @@ public class ExpoPushSender implements PushSender {
     /** Limite du service Expo par requete. */
     static final int LOT_MAX = 100;
 
-    private final boolean actif;
-    private final RestClient http;
+    @Value("${app.push.expo.actif:false}") private boolean actif;
+    @Value("${app.push.expo.jeton-acces:}") private String jetonAcces;
+    private RestClient http;
 
-    public ExpoPushSender(@Value("${app.push.expo.actif:false}") boolean actif,
-                          @Value("${app.push.expo.jeton-acces:}") String jetonAcces) {
-        this.actif = actif;
+    @PostConstruct
+    void initialiser() {
         SimpleClientHttpRequestFactory delais = new SimpleClientHttpRequestFactory();
         delais.setConnectTimeout(Duration.ofSeconds(3));
         delais.setReadTimeout(Duration.ofSeconds(5));   // ne bloque pas longtemps le thread de la requete qui a change le statut
         RestClient.Builder b = RestClient.builder().requestFactory(delais).baseUrl(URL);
         if (!jetonAcces.isBlank()) b.defaultHeader("Authorization", "Bearer " + jetonAcces);   // « enhanced push security » d'Expo
-        this.http = b.build();
+        http = b.build();
     }
 
     @Override

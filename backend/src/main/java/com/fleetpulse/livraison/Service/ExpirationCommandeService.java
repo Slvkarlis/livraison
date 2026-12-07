@@ -8,7 +8,7 @@ import com.fleetpulse.livraison.Repository.LivraisonRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -18,13 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
  * US-2B6 : une commande restee sans reponse du partenaire expire apres le delai (2 min par defaut, critere global 1).
  * Les expirations consecutives d'un commerce declenchent une pause automatique.
  */
-@Service @RequiredArgsConstructor
+@Service
 public class ExpirationCommandeService {
     static final int EXPIRATIONS_AVANT_PAUSE = 3;
     static final Duration DUREE_PAUSE_AUTO = Duration.ofMinutes(60);
 
-    private final LivraisonRepository commandes;
-    private final CommandeWorkflow workflow;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private CommandeWorkflow workflow;
 
     @Value("${app.commandes.delai-reponse-secondes:120}") private int delaiSecondes;
 

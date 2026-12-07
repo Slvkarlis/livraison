@@ -14,9 +14,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -28,7 +28,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * US-304 : le client est notifie a chaque changement de statut de sa commande :
  * ligne dans sa boite de reception, bandeau temps reel (/user/queue/notifications) et push sur ses telephones.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class NotificationService {
     @org.springframework.beans.factory.annotation.Autowired private org.springframework.context.ApplicationEventPublisher evenements;
     public record InvitationEnvoyee(String email, Long groupeId, NotificationVue notification, List<String> jetons) { }
@@ -54,12 +54,12 @@ public class NotificationService {
     static final int TAILLE_BOITE = 50;
     private static final Pattern JETON_EXPO = Pattern.compile("^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,180}]$");
 
-    private final NotificationRepository notifications;
-    private final AppareilNotificationRepository appareils;
-    private final UtilisateurRepository utilisateurs;
-    private final LivraisonRepository commandes;
-    private final SimpMessagingTemplate messages;
-    private final PushSender push;
+    @Autowired private NotificationRepository notifications;
+    @Autowired private AppareilNotificationRepository appareils;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private SimpMessagingTemplate messages;
+    @Autowired private PushSender push;
 
     /**
      * Apres validation : aucune notification pour un changement annule.

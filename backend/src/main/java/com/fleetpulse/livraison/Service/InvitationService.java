@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -21,17 +21,17 @@ import org.springframework.transaction.support.TransactionTemplate;
  * responsable, puis envoye a sa demande. Rien ne part sans son clic.
  * Aucune transaction n'est ouverte pendant les appels a Gemini et au serveur de messagerie.
  */
-@Service @RequiredArgsConstructor
+@Service
 public class InvitationService {
     static final int MESSAGE_MAX = 4000;
     private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$");
 
-    private final ProspectRepository prospects;
-    private final InvitationProspectRepository invitations;
-    private final RedacteurInvitation redacteur;
-    private final MessagerieInvitation messagerie;
-    private final AuditService audit;
-    private final TransactionTemplate transaction;
+    @Autowired private ProspectRepository prospects;
+    @Autowired private InvitationProspectRepository invitations;
+    @Autowired private RedacteurInvitation redacteur;
+    @Autowired private MessagerieInvitation messagerie;
+    @Autowired private AuditService audit;
+    @Autowired private TransactionTemplate transaction;
     private final Set<Long> envoisEnCours = ConcurrentHashMap.newKeySet();
 
     private record Commerce(String nom, String categorie, String zone) { }

@@ -1,11 +1,13 @@
 package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Config.SecretLocal;
+import jakarta.annotation.PostConstruct;
 import jakarta.mail.internet.MimeMessage;
 import java.util.List;
 import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -27,26 +29,16 @@ public class MessagerieInvitation {
 
     private record Boite(String adresse, String motDePasse) { }
 
-    private final String hote, fichier, adresseDemo;
-    private final int port;
-    private final boolean demo, tls;
-    private final NotificationSender journal;
+    @Value("${app.invitation.smtp-hote:smtp.gmail.com}") private String hote;
+    @Value("${app.invitation.smtp-port:587}") private int port;
+    @Value("${app.invitation.smtp-tls:true}") private boolean tls;
+    @Value("${app.invitation.smtp-fichier:}") private String fichier;
+    @Value("${app.invitation.demo:true}") private boolean demo;
+    @Value("${app.invitation.adresse-demo:}") private String adresseDemo;
+    @Autowired private NotificationSender journal;
 
-    public MessagerieInvitation(@Value("${app.invitation.smtp-hote:smtp.gmail.com}") String hote,
-                                @Value("${app.invitation.smtp-port:587}") int port,
-                                @Value("${app.invitation.smtp-tls:true}") boolean tls,
-                                @Value("${app.invitation.smtp-fichier:}") String fichier,
-                                @Value("${app.invitation.demo:true}") boolean demo,
-                                @Value("${app.invitation.adresse-demo:}") String adresseDemo,
-                                NotificationSender journal) {
-        this.hote = hote;
-        this.port = port;
-        this.tls = tls;
-        this.fichier = fichier;
-        this.demo = demo;
-        this.adresseDemo = adresseDemo == null ? "" : adresseDemo.strip();
-        this.journal = journal;
-    }
+    @PostConstruct
+    void initialiser() { adresseDemo = adresseDemo == null ? "" : adresseDemo.strip(); }
 
     private Boite boite() {
         List<String> l = SecretLocal.lignes(fichier);

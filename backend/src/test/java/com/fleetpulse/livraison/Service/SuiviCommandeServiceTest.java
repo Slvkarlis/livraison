@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static com.fleetpulse.livraison.support.DonneesTest.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -17,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class SuiviCommandeServiceTest {
     @Mock LivraisonRepository commandes; @Mock ServiceIa ia; SuiviCommandeService service;
     // Estimation reelle (regles, IA absente) : seuls le depot et le service d'IA sont simules
-    @BeforeEach void preparer() { service = new SuiviCommandeService(commandes, new EstimationLivraisonService(commandes, ia)); }
+    @BeforeEach void preparer() { service = injecter(new SuiviCommandeService(), "commandes", commandes, "estimation", injecter(new EstimationLivraisonService(), "commandes", commandes, "ia", ia)); }
     @Test void livreurCacheAvantCollectePuisVisibleAvecEta() {
         Livraison c = commande(StatutLivraison.AFFECTEE); when(commandes.findById(8L)).thenReturn(Optional.of(c));
         assertNull(service.suivi("client@test.tn", 8L).livreur());

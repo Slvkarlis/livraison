@@ -8,7 +8,7 @@ import com.fleetpulse.livraison.Model.Utilisateur;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.HistoriqueStatutRepository;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +18,7 @@ import static com.fleetpulse.livraison.Model.enums.StatutLivraison.*;
  * Seul point de changement du statut d'une commande : verifie la transition, ecrit l'historique, publie l'evenement.
  * Les droits (qui peut accepter, annuler...) sont verifies par les services appelants.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class CommandeWorkflow {
     private static final Map<StatutLivraison, Set<StatutLivraison>> TRANSITIONS = new EnumMap<>(StatutLivraison.class);
     static {
@@ -35,8 +35,8 @@ public class CommandeWorkflow {
         TRANSITIONS.put(ECHEC, EnumSet.of(RECUPEREE, RETOURNEE));
     }
 
-    private final HistoriqueStatutRepository historique;
-    private final ApplicationEventPublisher evenements;
+    @Autowired private HistoriqueStatutRepository historique;
+    @Autowired private ApplicationEventPublisher evenements;
 
     public static boolean autorisee(StatutLivraison de, StatutLivraison vers) {
         return de != null && TRANSITIONS.getOrDefault(de, Set.of()).contains(vers);

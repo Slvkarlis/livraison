@@ -10,17 +10,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 /** Export unique pour l'entrainement hors serveur (ia/notebooks/README.md) : trois jeux dans un seul fichier JSON. */
-@RestController @RequestMapping("/api/admin/entrepot") @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/entrepot") @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Entrepôt IA", description = "Exports d'entraînement du service d'IA.")
 public class ExportIaController {
-    private final EntrepotService entrepot;
-    private final PrevisionService previsions;
-    private final ProspectionService prospection;
+    @Autowired private EntrepotService entrepot;
+    @Autowired private PrevisionService previsions;
+    @Autowired private ProspectionService prospection;
 
     /** Reponse : {eta, demande, prospection}, formats de ia/CONTRATS.md. Aucune donnee personnelle. */
     public record ExportIa(List<EchantillonEta> eta, List<LigneDemande> demande, List<LigneProspection> prospection) { }

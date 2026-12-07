@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fleetpulse.livraison.Model.Zone;
@@ -32,7 +33,7 @@ class DecouverteProspectsTriTest {
                  {"type":"node","id":3,"lat":36.07,"lon":10.07,"tags":{"amenity":"pharmacy"}},
                  {"type":"relation","id":4,"tags":{"name":"Sans centre","shop":"supermarket"}}
                 ]}""";
-        List<CommerceOsm> l = new ClientOverpass("http://127.0.0.1:1", 1000, 0).lire(corps);
+        List<CommerceOsm> l = injecter(new ClientOverpass(), "urls", "http://127.0.0.1:1", "delaiMs", 1000, "reessaiMs", 0).lire(corps);
         assertEquals(3, l.size(), "la relation sans coordonnées est ignorée");
         assertEquals(new CommerceOsm("node/1", "Boulangerie Lumière", "BOULANGERIE", "12 Rue de Rome, Tunis", 36.05, 10.05), l.get(0));
         assertEquals("Café du Port", l.get(1).nom(), "le nom français est préféré");
@@ -49,7 +50,7 @@ class DecouverteProspectsTriTest {
                  {"type":"node","id":2,"lat":36.05,"lon":10.05,"tags":{"name":"B","amenity":"cafe","contact:phone":"71 111 111","contact:website":"https://cafe-b.tn/menu"}},
                  {"type":"node","id":3,"lat":36.05,"lon":10.05,"tags":{"name":"C","amenity":"cafe","website":"javascript:alert(1)"}}
                 ]}""";
-        List<CommerceOsm> l = new ClientOverpass("http://127.0.0.1:1", 1000, 0).lire(corps);
+        List<CommerceOsm> l = injecter(new ClientOverpass(), "urls", "http://127.0.0.1:1", "delaiMs", 1000, "reessaiMs", 0).lire(corps);
         assertEquals("+216 71 000 000", l.get(0).telephone(), "premier numéro seulement");
         assertEquals("https://boulangerie-a.tn", l.get(0).siteWeb(), "domaine nu complété en https");
         assertEquals("Mo-Sa 06:00-20:00", l.get(0).horaires());

@@ -9,19 +9,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 // Sprint 4 (US-401) : entrepot de donnees, lu par le responsable et exporte vers le service d'IA
-@RestController @RequestMapping("/api/admin/entrepot") @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/entrepot") @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Entrepôt de données", description = "Événements historisés (statuts, préparation, offres, affectations) et jeux d'entraînement du modèle d'ETA.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class EntrepotController {
-    private final EntrepotService entrepot;
+    @Autowired private EntrepotService entrepot;
 
     @GetMapping("/evenements")
     @Operation(summary = "Lire les événements", description = "Depuis une date ISO-8601 (défaut : début), filtrés par type ; 200 par défaut, 5000 au plus, du plus ancien au plus récent.")

@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import jakarta.annotation.PostConstruct;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -34,11 +35,13 @@ public class MeteoService {
     static final Duration VALIDITE = Duration.ofHours(3);
     static final Duration ATTENTE_APRES_ECHEC = Duration.ofMinutes(15);
 
-    private final boolean actif;
-    private final String url;
-    private final double latitude, longitude;
-    private final Duration delai;
-    private final HttpClient http;
+    @Value("${app.meteo.actif:true}") private boolean actif;
+    @Value("${app.meteo.url:https://api.open-meteo.com/v1/forecast}") private String url;
+    @Value("${app.meteo.latitude:36.8065}") private double latitude;
+    @Value("${app.meteo.longitude:10.1815}") private double longitude;
+    @Value("${app.meteo.delai-ms:2500}") private long delaiMs;
+    private Duration delai;
+    private HttpClient http;
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
     private final Map<LocalDate, Double> pluie = new ConcurrentHashMap<>();
     private volatile Instant prochainAppel = Instant.EPOCH;
@@ -59,17 +62,12 @@ public class MeteoService {
         transactionJournal.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    public MeteoService(@Value("${app.meteo.actif:true}") boolean actif,
-                        @Value("${app.meteo.url:https://api.open-meteo.com/v1/forecast}") String url,
-                        @Value("${app.meteo.latitude:36.8065}") double latitude,
-                        @Value("${app.meteo.longitude:10.1815}") double longitude,
-                        @Value("${app.meteo.delai-ms:2500}") long delaiMs) {
-        this.actif = actif && url != null && !url.isBlank();
-        this.url = url == null ? "" : url.trim();
-        this.latitude = latitude;
-        this.longitude = longitude;
-        this.delai = Duration.ofMillis(Math.max(200, delaiMs));
-        this.http = HttpClient.newBuilder().connectTimeout(delai).build();
+    @PostConstruct
+    void initialiser() {
+        actif = actif && url != null && !url.isBlank();
+        url = url == null ? "" : url.trim();
+        delai = Duration.ofMillis(Math.max(200, delaiMs));
+        http = HttpClient.newBuilder().connectTimeout(delai).build();
     }
 
     public boolean actif() { return actif; }

@@ -13,19 +13,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /** Sprint 7 : guidage du coursier (US-307), simulateur de lots (US-518) et pilote (US-519). */
-@RestController @RequiredArgsConstructor
+@RestController
 @Tag(name = "Guidage, simulation et pilote", description = "Itinéraire du coursier, calibrage des lots et suivi du pilote.")
 public class SprintSeptController {
-    private final GuidageService guidage;
-    private final SimulateurLots simulateur;
-    private final PiloteService pilote;
+    @Autowired private GuidageService guidage;
+    @Autowired private SimulateurLots simulateur;
+    @Autowired private PiloteService pilote;
 
     @GetMapping("/api/livreur/missions/{id}/guidage")
     @PreAuthorize("hasRole('LIVREUR')")

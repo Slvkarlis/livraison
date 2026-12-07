@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.fleetpulse.livraison.Config.ModeDemonstration;
@@ -22,7 +23,7 @@ class Sprint6DemoGardeTest {
     @Test void aucunSeedSansFlagEtAucunSeedEnProductionMemeAvecFlags() {
         demo.initialiser(); verifyNoInteractions(utilisateurs, commandes);
         var env = new MockEnvironment(); env.setActiveProfiles("demo", "production");
-        assertFalse(new ModeDemonstration(true, env).estActif());
+        assertFalse(injecter(new ModeDemonstration(), "active", true, "environment", env).estActif());
         ReflectionTestUtils.setField(demo, "donnees", true);
         when(mode.estActif()).thenReturn(false);
         demo.initialiser(); verifyNoInteractions(utilisateurs, zones, produits, commandes, affectations, encoder, comptabilite, caisses, closings, notations);

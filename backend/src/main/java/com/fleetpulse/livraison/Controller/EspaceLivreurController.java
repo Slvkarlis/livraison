@@ -12,23 +12,23 @@ import com.fleetpulse.livraison.Service.EspaceLivreurService;
 import com.fleetpulse.livraison.Service.RemiseLivreurService;
 import com.fleetpulse.livraison.Service.SuiviPositionService;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 // US-2B8 : espace du coursier connecte (disponibilite et missions de collecte)
-@RestController @RequestMapping("/api/livreur") @RequiredArgsConstructor @PreAuthorize("hasRole('LIVREUR')")
+@RestController @RequestMapping("/api/livreur") @PreAuthorize("hasRole('LIVREUR')")
 @Tag(name = "Missions livreur", description = "Disponibilité, collecte, position et remise des missions du livreur connecté.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class EspaceLivreurController {
-    private final EspaceLivreurService service;
-    private final SuiviPositionService suiviPosition;
-    private final RemiseLivreurService remise;
-    private final EchecService echecs;
+    @Autowired private EspaceLivreurService service;
+    @Autowired private SuiviPositionService suiviPosition;
+    @Autowired private RemiseLivreurService remise;
+    @Autowired private EchecService echecs;
 
     @GetMapping("/disponibilite")
     @Operation(summary = "Consulter sa disponibilité", description = "Retourne la disponibilité enregistrée et les zones autorisées actuellement en vigueur.")

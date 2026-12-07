@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import jakarta.annotation.PostConstruct;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -24,17 +25,19 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ServiceIa {
     private static final Logger log = LoggerFactory.getLogger(ServiceIa.class);
-    private final String url;
-    private final Duration delai;
-    private final HttpClient http;
+    @Value("${app.ia.url:}") private String url;
+    @Value("${app.ia.delai-ms:800}") private long delaiMs;
+    private Duration delai;
+    private HttpClient http;
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-    public ServiceIa(@Value("${app.ia.url:}") String url, @Value("${app.ia.delai-ms:800}") long delaiMs) {
-        this.url = url == null ? "" : url.trim().replaceAll("/+$", "");
-        this.delai = Duration.ofMillis(Math.max(100, delaiMs));
+    @PostConstruct
+    void initialiser() {
+        url = url == null ? "" : url.trim().replaceAll("/+$", "");
+        delai = Duration.ofMillis(Math.max(100, delaiMs));
         // HTTP/1.1 : en http:// clair, le client Java tente sinon une montee en HTTP/2 (en-tete Upgrade: h2c) que
         // uvicorn refuse ; le corps du POST est alors perdu et le service repond 422 (regles appliquees a tort).
-        this.http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(delai).build();
+        http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(delai).build();
     }
 
     public boolean actif() { return !url.isEmpty(); }

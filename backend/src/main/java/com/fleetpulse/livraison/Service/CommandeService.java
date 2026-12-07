@@ -10,23 +10,23 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.*;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class CommandeService {
     @org.springframework.beans.factory.annotation.Autowired private QuartierService quartier;
     @org.springframework.beans.factory.annotation.Autowired private PaiementQuartierService cartes;
-    private final ClientRepository clients;
-    private final PartenaireRepository partenaires;
-    private final ProduitRepository produits;
-    private final LivraisonRepository commandes;
-    private final CatalogueService catalogue;
-    private final ZoneService zones;
-    private final CommandeWorkflow workflow;
-    private final HistoriqueStatutRepository historique;
+    @Autowired private ClientRepository clients;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private ProduitRepository produits;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private CatalogueService catalogue;
+    @Autowired private ZoneService zones;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private HistoriqueStatutRepository historique;
     @Value("${app.commandes.minimum:1}") private BigDecimal minimum;
     @Value("${app.commandes.maximum:1000}") private BigDecimal maximum;
     @Value("${app.commandes.actives-max:3}") private int activesMax;

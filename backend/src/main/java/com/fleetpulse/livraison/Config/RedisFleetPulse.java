@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Config;
 
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -7,7 +8,6 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -25,22 +25,14 @@ public class RedisFleetPulse {
     public static final String PREFIXE = "fp:";
     static final Duration PAUSE_APRES_ECHEC = Duration.ofSeconds(30);
 
-    private final boolean actif;
-    private final StringRedisTemplate redis;
-    private final Clock horloge;
+    @Value("${app.redis.actif:false}") private boolean actif;
+    @Autowired(required = false) private StringRedisTemplate redis;
+    private Clock horloge = Clock.systemUTC();
     private volatile Instant pauseJusqua = Instant.EPOCH;
     private volatile String derniereErreur;
 
-    @Autowired
-    public RedisFleetPulse(@Value("${app.redis.actif:false}") boolean actif, ObjectProvider<StringRedisTemplate> templates) {
-        this(actif, actif ? templates.getIfAvailable() : null, Clock.systemUTC());
-    }
-
-    public RedisFleetPulse(boolean actif, StringRedisTemplate redis, Clock horloge) {
-        this.actif = actif && redis != null;
-        this.redis = redis;
-        this.horloge = horloge;
-    }
+    @PostConstruct
+    void initialiser() { actif = actif && redis != null; }
 
     /** Configure et pas en pause apres un echec recent. */
     public boolean disponible() {

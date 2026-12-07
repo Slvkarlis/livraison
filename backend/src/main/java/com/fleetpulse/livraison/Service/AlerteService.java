@@ -7,7 +7,7 @@ import com.fleetpulse.livraison.Repository.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
@@ -15,12 +15,12 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class AlerteService {
-    private final SeuilAlerteRepository seuils;
-    private final AlerteRepository alertes;
-    private final DetectionAlertes detection;
-    private final AuditService audit;
+    @Autowired private SeuilAlerteRepository seuils;
+    @Autowired private AlerteRepository alertes;
+    @Autowired private DetectionAlertes detection;
+    @Autowired private AuditService audit;
 
     @EventListener(ApplicationReadyEvent.class) @Order(-100)
     public void initialiser() {

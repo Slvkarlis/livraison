@@ -5,14 +5,14 @@ import com.fleetpulse.livraison.Repository.BiRepository;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import static com.fleetpulse.livraison.Service.BiOperationsService.*;
 
 /** Détection sur les agrégats réels, sans inventer d'historique de présence. */
-@Component @RequiredArgsConstructor
+@Component
 public class DetectionAlertes {
-    private final BiRepository agregats;
+    @Autowired private BiRepository agregats;
     public Map<Long, BigDecimal> detecter(TypeAlerte type, BigDecimal seuil, Instant maintenant) {
         Map<Long, BigDecimal> valeurs = new LinkedHashMap<>();
         List<Object[]> lignes = switch (type) {

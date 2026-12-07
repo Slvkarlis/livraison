@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
  * taux du partenaire, sinon taux de sa categorie, sinon taux global, sinon 12 % (US-501).
  * Un changement de taux ne touche jamais une commande deja livree : son taux est fige dans FinanceCommande.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class CommissionService {
-    private final TauxCommissionRepository taux;
-    private final PartenaireRepository partenaires;
-    private final AuditService audit;
+    @Autowired private TauxCommissionRepository taux;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private AuditService audit;
 
     @Transactional(readOnly = true)
     public BigDecimal tauxApplicable(Partenaire p) {

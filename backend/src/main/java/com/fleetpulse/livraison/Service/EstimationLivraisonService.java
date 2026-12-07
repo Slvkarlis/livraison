@@ -11,7 +11,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>ETA actualisee : position reelle du coursier et reste de l'itineraire de son lot (US-404) ;
  * avant la collecte, la fin de preparation tient compte de la ponctualite du commerce.
  */
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class EstimationLivraisonService {
     /** Temps moyen pour qu'un coursier rejoigne le commerce une fois l'offre acceptee. */
     static final Duration APPROCHE_COURSIER = Duration.ofMinutes(5);
@@ -37,8 +37,8 @@ public class EstimationLivraisonService {
     static final double RATIO_MIN = 0.8, RATIO_MAX = 1.5;
     static final String IA = "IA", REGLES = "REGLES";
 
-    private final LivraisonRepository commandes;
-    private final ServiceIa ia;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private ServiceIa ia;
     /** Facultatif (tests unitaires sans meteo) : la pluie du jour est transmise au modele d'ETA. */
     private MeteoService meteo;
 

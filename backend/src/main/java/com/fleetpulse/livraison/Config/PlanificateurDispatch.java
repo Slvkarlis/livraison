@@ -3,6 +3,7 @@ package com.fleetpulse.livraison.Config;
 import com.fleetpulse.livraison.Service.DispatchService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -18,9 +19,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 @ConditionalOnProperty(name = "app.dispatch.planificateur", havingValue = "true", matchIfMissing = true)
 public class PlanificateurDispatch {
     private static final Logger log = LoggerFactory.getLogger(PlanificateurDispatch.class);
-    private final DispatchService dispatch;
+    @Autowired private DispatchService dispatch;
 
-    public PlanificateurDispatch(DispatchService dispatch) { this.dispatch = dispatch; }
 
     @Scheduled(fixedDelayString = "${app.dispatch.intervalle-ms:15000}", initialDelayString = "${app.dispatch.intervalle-ms:15000}")
     public void executer() {

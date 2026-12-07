@@ -4,7 +4,9 @@ import com.fleetpulse.livraison.Config.RedisFleetPulse;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.stereotype.Component;
 
 /**
  * Echecs de connexion dans Redis (docs/REDIS.md) : un ensemble trie par cle (score = instant de l'echec en ms),
@@ -12,16 +14,11 @@ import org.springframework.data.redis.core.ZSetOperations;
  * Partage entre plusieurs instances du backend et conserve si le backend redemarre (un attaquant ne remet pas
  * ses compteurs a zero en provoquant un redemarrage). Redis indisponible : compteurs en memoire du processus.
  */
+@Component
 public class RedisCompteursEchecs implements LimiteurConnexion.CompteursEchecs {
-    private final RedisFleetPulse redis;
-    private final LimiteurConnexion.CompteursEchecs repli;
-    private final Clock horloge;
-
-    public RedisCompteursEchecs(RedisFleetPulse redis, LimiteurConnexion.CompteursEchecs repli, Clock horloge) {
-        this.redis = redis;
-        this.repli = repli;
-        this.horloge = horloge;
-    }
+    @Autowired private RedisFleetPulse redis;
+    private LimiteurConnexion.CompteursEchecs repli = new LimiteurConnexion.EnMemoire();
+    private Clock horloge = Clock.systemUTC();
 
     static String cle(String cle) { return RedisFleetPulse.PREFIXE + cle; }
 

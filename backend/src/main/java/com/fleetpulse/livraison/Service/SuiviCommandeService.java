@@ -7,15 +7,15 @@ import com.fleetpulse.livraison.Model.Livreur;
 import com.fleetpulse.livraison.Model.Partenaire;
 import com.fleetpulse.livraison.Repository.LivraisonRepository;
 import java.time.Instant;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** US-302 / US-303 / US-406 : le client suit sa commande (statut, coursier sur la carte, ETA et promesse de livraison). */
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class SuiviCommandeService {
-    private final LivraisonRepository commandes;
-    private final EstimationLivraisonService estimation;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private EstimationLivraisonService estimation;
 
     /** Commande d'un autre client : 404. */
     public SuiviCommandeVue suivi(String email, Long id) {

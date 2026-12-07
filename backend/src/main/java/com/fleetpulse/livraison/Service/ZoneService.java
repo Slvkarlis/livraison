@@ -8,17 +8,17 @@ import com.fleetpulse.livraison.Repository.*;
 import java.math.*;
 import java.util.*;
 import org.locationtech.jts.geom.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
-import lombok.RequiredArgsConstructor;
 
-@Service @RequiredArgsConstructor
+@Service
 public class ZoneService {
-    private final ZoneRepository zones;
-    private final PartenaireRepository partenaires;
-    private final AffectationZoneRepository affectations;
-    private final AuditService audit;
-    private final jakarta.persistence.EntityManager entityManager;
+    @Autowired private ZoneRepository zones;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private AuditService audit;
+    @Autowired private jakarta.persistence.EntityManager entityManager;
     private static final GeometryFactory GEOMETRY = new GeometryFactory(new PrecisionModel(), 4326);
 
     static final double VITESSE_MIN_KMH = 5, VITESSE_MAX_KMH = 80;

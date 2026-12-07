@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,16 +23,16 @@ import org.springframework.transaction.annotation.Transactional;
  * US-516 : le client ouvre une reclamation sur sa commande livree, dans les 48 h, une seule fois.
  * US-517 : le responsable finance decide du remboursement et de son imputation ; la decision est inscrite au ledger.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class ReclamationService {
     static final Duration DELAI = Duration.ofHours(48);
     static final int DESCRIPTION_MIN = 10;
     static final int DESCRIPTION_MAX = 500;
 
-    private final LivraisonRepository commandes;
-    private final ReclamationRepository reclamations;
-    private final ComptabiliteService comptabilite;
-    private final AuditService audit;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private ReclamationRepository reclamations;
+    @Autowired private ComptabiliteService comptabilite;
+    @Autowired private AuditService audit;
 
     public ReclamationVue ouvrir(String email, OuvertureRequest r) {
         if (r == null || r.commandeId() == null) throw new IllegalArgumentException("Indiquez la commande concernée.");

@@ -3,15 +3,15 @@ package com.fleetpulse.livraison.Controller;
 import com.fleetpulse.livraison.Dto.BiDto.FinanceVue;
 import com.fleetpulse.livraison.Service.*;
 import java.time.LocalDate;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequiredArgsConstructor @RequestMapping("/api/admin/finance/bi") @PreAuthorize("hasRole('FINANCE')")
+@RestController @RequestMapping("/api/admin/finance/bi") @PreAuthorize("hasRole('FINANCE')")
 @io.swagger.v3.oas.annotations.tags.Tag(name = "BI Finance", description = "Agrégats du ledger et état actuel des encaissements ; FINANCE ou administrateur principal.")
 public class BiFinanceController {
-    private final BiFinanceService service;
-    private final BiGraphesFinanceService graphes;
+    @Autowired private BiFinanceService service;
+    @Autowired private BiGraphesFinanceService graphes;
 
     @GetMapping("/graphes")
     @io.swagger.v3.oas.annotations.Operation(summary = "Séries des graphiques BI Finance",

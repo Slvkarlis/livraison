@@ -1,6 +1,7 @@
 package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Config.RedisFleetPulse;
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,24 +29,17 @@ public class CacheBi {
     private static final Logger log = LoggerFactory.getLogger(CacheBi.class);
     static final int ENTREES_MAX = 200;
 
-    private final RedisFleetPulse redis;
-    private final Duration duree;
-    private final Clock horloge;
+    @Autowired private RedisFleetPulse redis;
+    @Value("${app.cache.bi.ttl-secondes:60}") private long secondes;
+    private Duration duree;
+    private Clock horloge = Clock.systemUTC();
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
     private final Map<String, Entree> memoire = new ConcurrentHashMap<>();
 
     record Entree(Object valeur, Instant expire) { }
 
-    @Autowired
-    public CacheBi(RedisFleetPulse redis, @Value("${app.cache.bi.ttl-secondes:60}") long secondes) {
-        this(redis, Duration.ofSeconds(Math.max(0, secondes)), Clock.systemUTC());
-    }
-
-    CacheBi(RedisFleetPulse redis, Duration duree, Clock horloge) {
-        this.redis = redis;
-        this.duree = duree;
-        this.horloge = horloge;
-    }
+    @PostConstruct
+    void initialiser() { duree = Duration.ofSeconds(Math.max(0, secondes)); }
 
     public <T> T obtenir(String cle, Class<T> type, Supplier<T> calcul) {
         if (duree.isZero()) return calcul.get();

@@ -1,6 +1,7 @@
 package com.fleetpulse.livraison.Security;
 
 import com.fleetpulse.livraison.Service.MarketplaceException;
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,20 +24,17 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class LimiteurConnexion {
-    private final int maxEchecs;
-    private final int maxEchecsIp;
-    private final Duration fenetre;
-    private final CompteursEchecs compteurs;
+    @Value("${app.securite.connexion.max-echecs:5}") private int maxEchecs;
+    @Value("${app.securite.connexion.max-echecs-ip:30}") private int maxEchecsIp;
+    @Value("${app.securite.connexion.fenetre-minutes:15}") private long fenetreMinutes;
+    @Autowired private CompteursEchecs compteurs;
+    private Duration fenetre;
 
-    @Autowired
-    public LimiteurConnexion(@Value("${app.securite.connexion.max-echecs:5}") int maxEchecs,
-                             @Value("${app.securite.connexion.max-echecs-ip:30}") int maxEchecsIp,
-                             @Value("${app.securite.connexion.fenetre-minutes:15}") long fenetreMinutes,
-                             CompteursEchecs compteurs) {
-        this.maxEchecs = Math.max(1, maxEchecs);
-        this.maxEchecsIp = Math.max(1, maxEchecsIp);
-        this.fenetre = Duration.ofMinutes(Math.max(1, fenetreMinutes));
-        this.compteurs = compteurs;
+    @PostConstruct
+    void initialiser() {
+        maxEchecs = Math.max(1, maxEchecs);
+        maxEchecsIp = Math.max(1, maxEchecsIp);
+        fenetre = Duration.ofMinutes(Math.max(1, fenetreMinutes));
     }
 
     /** Leve 429 si l'identifiant ou l'adresse a atteint sa limite. */

@@ -7,7 +7,7 @@ import com.fleetpulse.livraison.Model.enums.TypeAffectation;
 import com.fleetpulse.livraison.Repository.*;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,12 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
  * Regles : une seule zone principale par coursier, une zone au plus une fois par coursier,
  * une affectation temporaire a un debut et une fin dans le futur.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class AffectationZoneService {
-    private final AffectationZoneRepository affectations;
-    private final LivreurRepository livreurs;
-    private final ZoneRepository zones;
-    private final AuditService audit;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private ZoneRepository zones;
+    @Autowired private AuditService audit;
 
     @Transactional(readOnly = true)
     public List<AffectationVue> lister(Long livreurId) {

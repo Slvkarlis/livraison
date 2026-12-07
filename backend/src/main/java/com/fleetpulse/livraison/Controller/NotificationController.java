@@ -7,20 +7,20 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 import com.fleetpulse.livraison.Dto.NotificationDto.*;
 import com.fleetpulse.livraison.Service.NotificationService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 // US-304 : boite de reception et telephones de l'utilisateur connecte (tous roles)
-@RestController @RequestMapping("/api/notifications") @RequiredArgsConstructor
+@RestController @RequestMapping("/api/notifications")
 @Tag(name = "Notifications", description = "Boîte de réception et appareils du compte connecté, tous rôles.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class NotificationController {
-    private final NotificationService service;
+    @Autowired private NotificationService service;
 
     @GetMapping
     @Operation(summary = "Consulter ses notifications", description = "Les cinquante dernières notifications avec le nombre total de notifications non lues.")

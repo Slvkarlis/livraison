@@ -5,13 +5,13 @@ import com.fleetpulse.livraison.Model.enums.StatutLivraison;
 import com.fleetpulse.livraison.Repository.BiRepository;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class BiOperationsService {
-    private final BiRepository agregats;
+    @Autowired private BiRepository agregats;
     public OperationsVue dashboard(PeriodeBi p, Long zoneId) {
         validerZone(zoneId);
         Instant maintenant = Instant.now();

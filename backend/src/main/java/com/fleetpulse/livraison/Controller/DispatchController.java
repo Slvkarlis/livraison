@@ -6,22 +6,22 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 // Sprint 4 (US-407) : supervision du dispatch par le responsable OPERATIONS
-@RestController @RequestMapping("/api/admin/dispatch") @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/dispatch") @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Supervision du dispatch", description = "Commandes prêtes en attente, lots, offres et livreurs disponibles ; affectation forcée motivée et auditée.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class DispatchController {
-    private final DispatchService dispatch;
-    private final com.fleetpulse.livraison.Repository.PartenaireRepository partenaires;
-    private final com.fleetpulse.livraison.Service.PositionsTempsReel positions;
+    @Autowired private DispatchService dispatch;
+    @Autowired private com.fleetpulse.livraison.Repository.PartenaireRepository partenaires;
+    @Autowired private com.fleetpulse.livraison.Service.PositionsTempsReel positions;
 
     @GetMapping("/coursiers-proches")
     @Operation(summary = "Coursiers proches d'un point", description = "Coursiers dont la dernière position (10 min au plus) est dans le rayon, du plus proche au plus loin. Index géographique Redis (GEOSEARCH) quand Redis est actif, sinon calcul sur MySQL ; le champ source l'indique. Voir docs/REDIS.md.")

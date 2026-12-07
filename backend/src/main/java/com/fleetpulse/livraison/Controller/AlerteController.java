@@ -4,14 +4,14 @@ import com.fleetpulse.livraison.Dto.AlerteDto.*;
 import com.fleetpulse.livraison.Model.enums.TypeAlerte;
 import com.fleetpulse.livraison.Service.AlerteService;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequiredArgsConstructor @RequestMapping("/api/admin/bi") @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/bi") @PreAuthorize("hasRole('OPERATIONS')")
 @io.swagger.v3.oas.annotations.tags.Tag(name = "Alertes Opérations", description = "Seuils et alertes opérationnels ; cash réservé aux routes FINANCE.")
 public class AlerteController {
-    private final AlerteService service;
+    @Autowired private AlerteService service;
     @GetMapping("/seuils")
     @io.swagger.v3.oas.annotations.Operation(summary = "Lire les seuils opérationnels", description = "Refus partenaire, retard ETA, couverture et attente sans coursier. Valeurs, unités, maximums et activation.")
     public List<SeuilVue> seuils() { return service.seuils(false); }

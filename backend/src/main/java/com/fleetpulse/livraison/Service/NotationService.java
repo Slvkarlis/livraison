@@ -6,16 +6,16 @@ import com.fleetpulse.livraison.Model.enums.*;
 import com.fleetpulse.livraison.Repository.*;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class NotationService {
-    private final LivraisonRepository commandes;
-    private final UtilisateurRepository utilisateurs;
-    private final NotationRepository notes;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private NotationRepository notes;
 
     @Transactional(readOnly = true)
     public NotesVue consulter(String email, Long id) {

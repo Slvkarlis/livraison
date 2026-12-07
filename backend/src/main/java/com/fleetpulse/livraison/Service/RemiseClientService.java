@@ -4,16 +4,16 @@ import com.fleetpulse.livraison.Dto.RemiseDto.*;
 import com.fleetpulse.livraison.Model.Livraison;
 import com.fleetpulse.livraison.Repository.LivraisonRepository;
 import java.time.Instant;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Cote client de la remise : QR dynamique (US-305) et renvoi du code de secours (US-310), seulement colis en route. */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class RemiseClientService {
-    private final LivraisonRepository commandes;
-    private final CodeRemiseService codesRemise;
-    private final SecretRemise secret;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private CodeRemiseService codesRemise;
+    @Autowired private SecretRemise secret;
 
     /** Chaque appel remplace le QR precedent (nouveau nonce) : seul le QR affiche en dernier est valable. */
     public QrRemiseVue qr(String email, Long id) {

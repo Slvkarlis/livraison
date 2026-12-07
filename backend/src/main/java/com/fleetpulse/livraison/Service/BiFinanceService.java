@@ -5,15 +5,15 @@ import com.fleetpulse.livraison.Model.enums.TypeEcriture;
 import com.fleetpulse.livraison.Repository.BiRepository;
 import java.math.BigDecimal;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class BiFinanceService {
-    private final BiRepository agregats;
-    private final CaisseService caisses;
-    private final ClosingService closings;
+    @Autowired private BiRepository agregats;
+    @Autowired private CaisseService caisses;
+    @Autowired private ClosingService closings;
 
     public FinanceVue dashboard(PeriodeBi periode) {
         Map<TypeEcriture, BigDecimal> sommes = new EnumMap<>(TypeEcriture.class);

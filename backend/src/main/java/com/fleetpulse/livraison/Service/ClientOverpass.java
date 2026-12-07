@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import jakarta.annotation.PostConstruct;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -48,19 +49,20 @@ public class ClientOverpass {
 
     private static final java.util.regex.Pattern DOMAINE = java.util.regex.Pattern.compile("^[A-Za-z0-9][A-Za-z0-9.-]*[.][A-Za-z]{2,}(/[^\\s]*)?$");
 
-    private final List<String> serveurs;
-    private final Duration delai;
-    private final long reessaiMs;
-    private final HttpClient http;
+    @Value("${app.prospection.overpass-urls:https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter}") private String urls;
+    @Value("${app.prospection.overpass-delai-ms:90000}") private long delaiMs;
+    @Value("${app.prospection.overpass-reessai-ms:20000}") private long reessaiMs;
+    private List<String> serveurs;
+    private Duration delai;
+    private HttpClient http;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public ClientOverpass(@Value("${app.prospection.overpass-urls:https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter}") String urls,
-                          @Value("${app.prospection.overpass-delai-ms:90000}") long delaiMs,
-                          @Value("${app.prospection.overpass-reessai-ms:20000}") long reessaiMs) {
-        this.serveurs = Arrays.stream(urls == null ? new String[0] : urls.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
-        this.delai = Duration.ofMillis(Math.max(1000, delaiMs));
-        this.reessaiMs = Math.max(0, reessaiMs);
-        this.http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build();
+    @PostConstruct
+    void initialiser() {
+        serveurs = Arrays.stream(urls == null ? new String[0] : urls.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        delai = Duration.ofMillis(Math.max(1000, delaiMs));
+        reessaiMs = Math.max(0, reessaiMs);
+        http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build();
     }
 
     public boolean actif() { return !serveurs.isEmpty(); }

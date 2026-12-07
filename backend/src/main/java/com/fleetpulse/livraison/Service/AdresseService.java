@@ -3,15 +3,15 @@ import com.fleetpulse.livraison.Dto.MarketplaceDto.*;
 import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Repository.*;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class AdresseService {
-    private final ClientRepository clients;
-    private final AdresseLivraisonRepository adresses;
-    private final CatalogueService catalogue;
+    @Autowired private ClientRepository clients;
+    @Autowired private AdresseLivraisonRepository adresses;
+    @Autowired private CatalogueService catalogue;
     @Transactional(readOnly = true)
     public List<AdresseVue> lister(String email) { return adresses.findAllByClientEmailOrderByIdAsc(email).stream().map(AdresseVue::from).toList(); }
     public AdresseVue enregistrer(String email, Long id, AdresseRequest r) {

@@ -10,9 +10,9 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -26,16 +26,16 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * dans une transaction a part : l'entrepot ne bloque jamais une commande), ainsi que les offres et affectations du dispatch.
  * Les traces GPS restent dans PositionLivreur (deja immuable) et sont jointes a l'export.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class EntrepotService {
     private static final Logger log = LoggerFactory.getLogger(EntrepotService.class);
     static final int LIMITE_MAX = 5000;
 
-    private final EvenementEntrepotRepository evenements;
-    private final LivraisonRepository commandes;
-    private final PositionLivreurRepository positions;
-    private final ZoneRepository zones;
-    private final MeteoService meteo;
+    @Autowired private EvenementEntrepotRepository evenements;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private PositionLivreurRepository positions;
+    @Autowired private ZoneRepository zones;
+    @Autowired private MeteoService meteo;
 
     /** Ecrit dans la transaction de l'appelant (offres, affectations) : un dispatch annule ne laisse pas de trace. */
     public void enregistrer(TypeEvenement type, Long commandeId, Long livreurId, Long zoneId, Long lotId, Double valeur,

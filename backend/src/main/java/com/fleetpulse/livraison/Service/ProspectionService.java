@@ -9,7 +9,7 @@ import com.fleetpulse.livraison.Repository.LivraisonRepository;
 import com.fleetpulse.livraison.Repository.ProspectRepository;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * US-802 : score de potentiel (service d'IA, ou regle lisible si le service est indisponible).
  * US-803 : liste triee par score, et suivi du statut jusqu'a l'inscription ou le refus.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class ProspectionService {
     static final int LOT_MAX = 200;
     /** Rayon des concurrents proches (ia/CONTRATS.md, notebook de prospection). */
@@ -30,11 +30,11 @@ public class ProspectionService {
     public static final String SOURCE_DECOUVERTE = "OPENSTREETMAP";
     static final List<String> SOURCES_ACCEPTEES = List.of("REGISTRE_COMMERCE", "PARTENAIRE_RECOMMANDE", "SAISIE_TERRAIN", "IMPORT_AUTORISE");
 
-    private final ProspectRepository prospects;
-    private final ZoneService zones;
-    private final LivraisonRepository commandes;
-    private final ServiceIa ia;
-    private final AuditService audit;
+    @Autowired private ProspectRepository prospects;
+    @Autowired private ZoneService zones;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private ServiceIa ia;
+    @Autowired private AuditService audit;
 
     /** US-801 : import d'une liste de commerces ; chaque ligne est validee, les erreurs sont renvoyees sans tout bloquer. */
     public ImportVue importer(ImportRequest r) {

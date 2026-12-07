@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,6 @@ class ExpoPushSenderTest {
     }
 
     @Test void desactiveParDefautRienNEstEnvoye() {
-        assertEquals(List.of(), new ExpoPushSender(false, "").envoyer(List.of("ExponentPushToken[x]"), "t", "m", Map.of()));
+        assertEquals(List.of(), injecter(new ExpoPushSender(), "actif", false, "jetonAcces", "").envoyer(List.of("ExponentPushToken[x]"), "t", "m", Map.of()));
     }
 }

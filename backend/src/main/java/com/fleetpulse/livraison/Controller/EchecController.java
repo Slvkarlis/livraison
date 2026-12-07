@@ -5,16 +5,16 @@ import com.fleetpulse.livraison.Service.EchecService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /** US-312 : traitement des echecs par le responsable (sous-role OPERATIONS ou administrateur principal). */
-@RestController @RequestMapping("/api/admin/echecs") @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/echecs") @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Echecs de livraison", description = "Décision du responsable sur les commandes en échec : relivraison, retour au partenaire ou perte.")
 public class EchecController {
-    private final EchecService service;
+    @Autowired private EchecService service;
 
     @GetMapping
     @Operation(summary = "Lister les échecs", description = "Commandes au statut ECHEC, les plus récentes d'abord, avec motif et décision éventuelle.")

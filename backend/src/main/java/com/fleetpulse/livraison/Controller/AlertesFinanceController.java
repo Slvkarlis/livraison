@@ -4,14 +4,14 @@ import com.fleetpulse.livraison.Dto.AlerteDto.*;
 import com.fleetpulse.livraison.Model.enums.TypeAlerte;
 import com.fleetpulse.livraison.Service.AlerteService;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequiredArgsConstructor @RequestMapping("/api/admin/finance/bi") @PreAuthorize("hasRole('FINANCE')")
+@RestController @RequestMapping("/api/admin/finance/bi") @PreAuthorize("hasRole('FINANCE')")
 @io.swagger.v3.oas.annotations.tags.Tag(name = "Alertes Finance", description = "Cash détenu par coursier ; FINANCE ou administrateur principal.")
 public class AlertesFinanceController {
-    private final AlerteService service;
+    @Autowired private AlerteService service;
     @GetMapping("/seuils")
     @io.swagger.v3.oas.annotations.Operation(summary = "Lire le seuil de cash coursier", description = "Seuil global de cash détenu par coursier, valeur par défaut 500 DT ; configurable de 0 à 1 000 000 DT.")
     public List<SeuilVue> seuils() { return service.seuils(true); }

@@ -11,21 +11,21 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Commandes recues par le partenaire connecte (US-2B1) et sa decision (US-2B2). */
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class CommandePartenaireService {
     static final int PREPARATION_MIN = 1, PREPARATION_MAX = 180, COMMENTAIRE_MAX = 300, AJUSTEMENTS_MAX = 2;
-    private final PartenaireRepository partenaires;
-    private final LivraisonRepository commandes;
-    private final HistoriqueStatutRepository historique;
-    private final CommandeWorkflow workflow;
-    private final DispatchService dispatch;
-    private final EstimationLivraisonService estimation;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private HistoriqueStatutRepository historique;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private DispatchService dispatch;
+    @Autowired private EstimationLivraisonService estimation;
 
     Partenaire partenaireActif(String email) {
         Partenaire p = partenaires.findByEmail(email).orElseThrow(MarketplaceException::absent);

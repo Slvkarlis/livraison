@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,15 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
  * Espace du coursier (US-2B8) : se declarer disponible ou non, consulter ses missions de collecte.
  * Un coursier ne peut se declarer disponible que s'il se trouve dans l'une de ses zones autorisees.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class EspaceLivreurService {
-    private final LivreurRepository livreurs;
-    private final AffectationZoneRepository affectations;
-    private final LivraisonRepository commandes;
-    private final ZoneService zones;
-    private final DispatchService dispatch;
-    private final CommandeWorkflow workflow;
-    private final CodeRemiseService codesRemise;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private ZoneService zones;
+    @Autowired private DispatchService dispatch;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private CodeRemiseService codesRemise;
 
     @Transactional(readOnly = true)
     public DisponibiliteVue disponibilite(String email) {

@@ -7,9 +7,9 @@ import com.fleetpulse.livraison.Repository.CodeRemiseRepository;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * Un nouveau code est cree a la collecte du colis ; le client peut en redemander un, avec un delai et un plafond.
  * Au plus {@link #TENTATIVES_MAX} essais par code : ensuite seul un nouveau code (ou le QR) permet la remise.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class CodeRemiseService {
     private static final Logger log = LoggerFactory.getLogger(CodeRemiseService.class);
     private static final SecureRandom ALEATOIRE = new SecureRandom();
@@ -33,9 +33,9 @@ public class CodeRemiseService {
 
     public enum Resultat { VALIDE, INCORRECT, BLOQUE }
 
-    private final CodeRemiseRepository codes;
-    private final PasswordEncoder encodeur;
-    private final NotificationSender notifications;
+    @Autowired private CodeRemiseRepository codes;
+    @Autowired private PasswordEncoder encodeur;
+    @Autowired private NotificationSender notifications;
 
     /** A la collecte : premier code, envoye apres validation de la transaction. */
     public void creerEtEnvoyer(Livraison commande) {

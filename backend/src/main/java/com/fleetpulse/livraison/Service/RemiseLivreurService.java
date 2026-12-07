@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,14 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
  * 3. la commande passe a LIVREE, paiement ENCAISSE.
  * Le montant est verifie avant la preuve : une erreur de saisie ne consomme pas d'essai de code.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class RemiseLivreurService {
     static final int MOTIF_MIN = 5;
-    private final LivreurRepository livreurs;
-    private final LivraisonRepository commandes;
-    private final CommandeWorkflow workflow;
-    private final CodeRemiseService codesRemise;
-    private final SecretRemise secret;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private CodeRemiseService codesRemise;
+    @Autowired private SecretRemise secret;
 
     public MissionVue valider(String email, Long id, RemiseRequest r) {
         Livreur livreur = livreurs.findByEmail(email).orElseThrow(MarketplaceException::absent);

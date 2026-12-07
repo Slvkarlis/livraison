@@ -14,6 +14,7 @@ import com.fleetpulse.livraison.Repository.PartenaireRepository;
 import com.fleetpulse.livraison.Repository.ProspectRepository;
 import com.fleetpulse.livraison.Repository.ZoneRepository;
 import com.fleetpulse.livraison.Service.ClientOverpass.CommerceOsm;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.text.Normalizer;
 import java.time.Duration;
@@ -26,6 +27,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -52,18 +54,18 @@ public class DecouverteProspectsService {
     static final double RAYON_DOUBLON_M = 60, RAYON_PARTENAIRE_M = 20;
     static final Duration RECENT = Duration.ofDays(7);
 
-    private final DecouverteProspectsRepository decouvertes;
-    private final ZoneRepository zones;
-    private final ProspectRepository prospects;
-    private final PartenaireRepository partenaires;
-    private final ProspectionService prospection;
-    private final ClientOverpass overpass;
-    private final AuditService audit;
-    private final boolean auto;
-    private final String cron;
-    private final String frequence;
-    private final long pauseMs;
-    private final long repriseMs;
+    @Autowired private DecouverteProspectsRepository decouvertes;
+    @Autowired private ZoneRepository zones;
+    @Autowired private ProspectRepository prospects;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private ProspectionService prospection;
+    @Autowired private ClientOverpass overpass;
+    @Autowired private AuditService audit;
+    @Value("${app.prospection.auto:true}") private boolean auto;
+    @Value("${app.prospection.decouverte-cron:0 0 3 * * MON}") private String cron;
+    @Value("${app.prospection.frequence:Chaque lundi à 3 h}") private String frequence;
+    @Value("${app.prospection.pause-entre-zones-ms:5000}") private long pauseMs;
+    @Value("${app.prospection.reprise-zones-ms:60000}") private long repriseMs;
     private final AtomicBoolean enCours = new AtomicBoolean();
     private final ExecutorService executeur = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "decouverte-prospects");
@@ -71,25 +73,10 @@ public class DecouverteProspectsService {
         return t;
     });
 
-    public DecouverteProspectsService(DecouverteProspectsRepository decouvertes, ZoneRepository zones, ProspectRepository prospects,
-                                      PartenaireRepository partenaires, ProspectionService prospection, ClientOverpass overpass, AuditService audit,
-                                      @Value("${app.prospection.auto:true}") boolean auto,
-                                      @Value("${app.prospection.decouverte-cron:0 0 3 * * MON}") String cron,
-                                      @Value("${app.prospection.frequence:Chaque lundi à 3 h}") String frequence,
-                                      @Value("${app.prospection.pause-entre-zones-ms:5000}") long pauseMs,
-                                      @Value("${app.prospection.reprise-zones-ms:60000}") long repriseMs) {
-        this.decouvertes = decouvertes;
-        this.zones = zones;
-        this.prospects = prospects;
-        this.partenaires = partenaires;
-        this.prospection = prospection;
-        this.overpass = overpass;
-        this.audit = audit;
-        this.auto = auto;
-        this.cron = cron;
-        this.frequence = frequence;
-        this.pauseMs = Math.max(0, pauseMs);
-        this.repriseMs = Math.max(0, repriseMs);
+    @PostConstruct
+    void initialiser() {
+        pauseMs = Math.max(0, pauseMs);
+        repriseMs = Math.max(0, repriseMs);
     }
 
     @PreDestroy void arreter() { executeur.shutdownNow(); }

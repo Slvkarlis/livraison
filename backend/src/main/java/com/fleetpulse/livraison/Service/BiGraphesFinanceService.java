@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.time.*;
 import java.time.temporal.IsoFields;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,20 +26,20 @@ import org.springframework.transaction.annotation.Transactional;
  * livraison en heure de Tunis ; revenus FleetPulse = commission + frais de livraison - remuneration des coursiers ;
  * commandes creees et refusees par date de creation. Les jours sans activite valent 0 (series continues).
  */
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class BiGraphesFinanceService {
     /** Periodes proposees a l'ecran : 7 jours, 4 et 8 semaines (jours de semaine alignes avec la periode precedente). */
     public static final Set<Integer> PERIODES = Set.of(7, 28, 56);
     static final int HEURE_DEBUT = 10, HEURE_FIN = 22, SEMAINES_ECARTS = 8;
     static final double PLUIE_MIN_MM = 1.0;
 
-    private final BiRepository agregats;
-    private final ZoneRepository zones;
-    private final PartenaireRepository partenaires;
-    private final SeuilAlerteRepository seuils;
-    private final CaisseService caisses;
-    private final MeteoService meteo;
-    private final CacheBi cache;
+    @Autowired private BiRepository agregats;
+    @Autowired private ZoneRepository zones;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private SeuilAlerteRepository seuils;
+    @Autowired private CaisseService caisses;
+    @Autowired private MeteoService meteo;
+    @Autowired private CacheBi cache;
 
     public record Jour(String date, double gmv, double revenus, double commission, double marge, double frais, double remuneration,
                        int livrees, int creees, int refusees, int[] heures, Map<Long, Double> zones, Map<Long, Double> partenaires) { }

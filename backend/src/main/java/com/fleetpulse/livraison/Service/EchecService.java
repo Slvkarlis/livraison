@@ -14,7 +14,7 @@ import com.fleetpulse.livraison.Repository.UtilisateurRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,16 +23,16 @@ import org.springframework.transaction.annotation.Transactional;
  * US-308 : le coursier declare un echec avec un motif, la commande passe en ECHEC.
  * US-312 : le responsable decide du sort (relivraison, retour au partenaire, perte). Une seule decision par echec.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class EchecService {
     /** Statuts dans lesquels le coursier a encore le colis en main. */
     static final List<StatutLivraison> ECHEC_DECLARABLE = List.of(StatutLivraison.RECUPEREE, StatutLivraison.A_PROXIMITE);
 
-    private final LivraisonRepository commandes;
-    private final LivreurRepository livreurs;
-    private final UtilisateurRepository utilisateurs;
-    private final CommandeWorkflow workflow;
-    private final AuditService audit;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private AuditService audit;
 
     /** US-308 : declaration par le coursier affecte a la commande. */
     public com.fleetpulse.livraison.Dto.EspaceLivreurDto.MissionVue declarer(String email, Long id, EchecRequest r) {

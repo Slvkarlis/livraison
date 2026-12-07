@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class ProspectionScoreTest {
     final ProspectRepository prospects = mock(ProspectRepository.class);
     final ServiceIa ia = mock(ServiceIa.class);
-    final ProspectionService service = new ProspectionService(prospects, mock(ZoneService.class), mock(LivraisonRepository.class), ia, mock(AuditService.class));
+    final ProspectionService service = injecter(new ProspectionService(), "prospects", prospects, "zones", mock(ZoneService.class), "commandes", mock(LivraisonRepository.class), "ia", ia, "audit", mock(AuditService.class));
 
     List<Prospect> liste(int n) {
         List<Prospect> l = IntStream.range(0, n).mapToObj(i -> new Prospect("Commerce " + i, "RESTAURANT", null, 36.8, 10.18, "SAISIE_TERRAIN", null)).toList();

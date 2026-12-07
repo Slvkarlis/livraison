@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static com.fleetpulse.livraison.support.DonneesTest.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -24,7 +25,7 @@ class EstimationLivraisonServiceTest {
     EstimationLivraisonService service;
     final Instant maintenant = Instant.parse("2026-11-17T11:02:30Z");
 
-    @BeforeEach void preparer() { service = new EstimationLivraisonService(commandes, ia); }
+    @BeforeEach void preparer() { service = injecter(new EstimationLivraisonService(), "commandes", commandes, "ia", ia); }
 
     @Test void promesseParReglesArrondieAuxCinqMinutes() {
         Livraison c = commande(StatutLivraison.ACCEPTEE);   // 10 min annoncees, client a ~1,4 km

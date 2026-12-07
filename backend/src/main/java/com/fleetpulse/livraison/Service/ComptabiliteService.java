@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -30,15 +30,15 @@ import org.springframework.transaction.annotation.Transactional;
  * Ecritures : GMV, commission, net partenaire, frais de livraison, cash detenu par le coursier, sa remuneration,
  * et l'ecart d'encaissement s'il y en a un.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class ComptabiliteService {
     static final int LIMITE_MAX = 1000;
 
-    private final FinanceCommandeRepository finances;
-    private final EcritureLedgerRepository ledger;
-    private final LivraisonRepository commandes;
-    private final CommissionService commissions;
-    private final BaremeService baremes;
+    @Autowired private FinanceCommandeRepository finances;
+    @Autowired private EcritureLedgerRepository ledger;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private CommissionService commissions;
+    @Autowired private BaremeService baremes;
 
     @EventListener
     public void surChangementDeStatut(CommandeStatutChange e) {

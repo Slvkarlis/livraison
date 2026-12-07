@@ -3,14 +3,14 @@ package com.fleetpulse.livraison.Service;
 import com.fleetpulse.livraison.Dto.BiDto.*;
 import com.fleetpulse.livraison.Repository.BiRepository;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.fleetpulse.livraison.Service.BiOperationsService.*;
 
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class BiPartenaireService {
-    private final BiRepository agregats;
+    @Autowired private BiRepository agregats;
     public PartenairesVue dashboard(PeriodeBi p, Long zoneId) {
         validerZone(zoneId);
         Map<Long, Object[]> notes = new HashMap<>();

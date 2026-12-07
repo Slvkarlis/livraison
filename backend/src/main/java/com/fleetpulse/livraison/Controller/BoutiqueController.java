@@ -6,16 +6,16 @@ import com.fleetpulse.livraison.Service.BoutiqueService.Horaires;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /** US-2B6 : horaires et pause de la boutique du partenaire connecte. */
-@RestController @RequestMapping("/api/partenaire/boutique") @RequiredArgsConstructor @PreAuthorize("hasRole('PARTENAIRE')")
+@RestController @RequestMapping("/api/partenaire/boutique") @PreAuthorize("hasRole('PARTENAIRE')")
 @Tag(name = "Boutique", description = "Horaires d'ouverture et pause du commerce.")
 public class BoutiqueController {
-    private final BoutiqueService service;
+    @Autowired private BoutiqueService service;
 
     @GetMapping
     @Operation(summary = "Consulter ma boutique", description = "Ouverture, horaires, pause en cours et si le commerce accepte des commandes maintenant.")

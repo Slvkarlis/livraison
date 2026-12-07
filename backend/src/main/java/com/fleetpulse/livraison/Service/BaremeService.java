@@ -10,16 +10,16 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** US-512 : bareme de remuneration des coursiers par zone (base par mission + prix par km), defaut 3 DT + 0,5 DT/km. */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class BaremeService {
-    private final BaremeZoneRepository baremes;
-    private final ZoneRepository zones;
-    private final AuditService audit;
+    @Autowired private BaremeZoneRepository baremes;
+    @Autowired private ZoneRepository zones;
+    @Autowired private AuditService audit;
 
     public record Bareme(BigDecimal base, BigDecimal parKm, boolean parDefaut) { }
 

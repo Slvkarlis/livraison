@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static com.fleetpulse.livraison.support.DonneesTest.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -29,8 +30,7 @@ class DispatchServiceTest {
     Livreur sami;
 
     DispatchService service(boolean parLots) {
-        return new DispatchService(new ParametresDispatch(parLots, 60, 10, 35, 1.5, 0, false, 15000), affectationSimple, commandes, lots,
-                offres, affectations, zones, livreurs, utilisateurs, workflow, entrepot, audit, ia, evenements);
+        return injecter(new DispatchService(), "parametres", new ParametresDispatch(parLots, 60, 10, 35, 1.5, 0, false, 15000), "affectationSimple", affectationSimple, "commandes", commandes, "lots", lots, "offres", offres, "affectations", affectations, "zones", zones, "livreurs", livreurs, "utilisateurs", utilisateurs, "workflow", workflow, "entrepot", entrepot, "audit", audit, "ia", ia, "evenements", evenements);
     }
 
     @BeforeEach void preparer() {
@@ -78,8 +78,7 @@ class DispatchServiceTest {
     }
     @Test void livraisonPriveeResteeSeuleApresLaFenetreGardeLaSourcePrivee() {
         commande.setModeLivraison(ModeLivraison.PRIVEE); commande.setPreteLe(Instant.now().minusSeconds(60));
-        service = new DispatchService(new ParametresDispatch(true, 60, 10, 35, 1.5, 30, false, 15000), affectationSimple, commandes, lots,
-                offres, affectations, zones, livreurs, utilisateurs, workflow, entrepot, audit, ia, evenements);
+        service = injecter(new DispatchService(), "parametres", new ParametresDispatch(true, 60, 10, 35, 1.5, 30, false, 15000), "affectationSimple", affectationSimple, "commandes", commandes, "lots", lots, "offres", offres, "affectations", affectations, "zones", zones, "livreurs", livreurs, "utilisateurs", utilisateurs, "workflow", workflow, "entrepot", entrepot, "audit", audit, "ia", ia, "evenements", evenements);
         when(commandes.findAllByStatutAndLivreurIsNullOrderByPreteLeAscIdAsc(StatutLivraison.PRETE)).thenReturn(List.of(commande));
         when(commandes.verrouiller(8L)).thenReturn(Optional.of(commande));
         when(affectations.findAllByZoneId(2L)).thenReturn(List.of(affectation(sami, TypeAffectation.PRINCIPALE)));

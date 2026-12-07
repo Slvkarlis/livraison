@@ -9,26 +9,26 @@ import com.fleetpulse.livraison.Dto.*;
 import com.fleetpulse.livraison.Dto.MarketplaceDto.*;
 import com.fleetpulse.livraison.Service.*;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequestMapping("/api") @RequiredArgsConstructor
+@RestController @RequestMapping("/api")
 @Tag(name = "Catalogue et commandes", description = "Zones, commerces, produits, adresses et parcours de commande avec paiement à la livraison.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class MarketplaceController {
-    private final ZoneService zones;
-    private final CatalogueService catalogue;
-    private final MediaService medias;
-    private final AdresseService adresses;
-    private final CommandeService commandes;
-    private final SuiviCommandeService suivi;
-    private final RemiseClientService remise;
+    @Autowired private ZoneService zones;
+    @Autowired private CatalogueService catalogue;
+    @Autowired private MediaService medias;
+    @Autowired private AdresseService adresses;
+    @Autowired private CommandeService commandes;
+    @Autowired private SuiviCommandeService suivi;
+    @Autowired private RemiseClientService remise;
     @GetMapping("/admin/zones") @PreAuthorize("hasAnyRole('ADMIN','OPERATIONS')")
     @Operation(summary = "Lister les zones de livraison", description = "Contours WGS84, frais, vitesse moyenne, partenaires couverts et zones voisines partageant un segment de frontière. Le voisinage est recalculé depuis les contours courants.")
     public List<ZoneVue> zones() { return zones.lister(); }

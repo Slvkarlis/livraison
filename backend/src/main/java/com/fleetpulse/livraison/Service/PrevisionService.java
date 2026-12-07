@@ -14,7 +14,7 @@ import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * US-805 : comparaison avec les coursiers disponibles et recommandation de renfort.
  * Le jeu exporte pour l'entrainement (CONTRATS.md, section demande) vient du meme calcul de creneaux.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class PrevisionService {
     /** Creneaux ouvres : de 10 h a 22 h inclus (heure de Tunis). */
     static final int HEURE_DEBUT = 10;
@@ -35,12 +35,12 @@ public class PrevisionService {
     static final int FENETRE_JOURS = 90;
     static final int HISTORIQUE_REPLI_JOURS = 56;
 
-    private final LivraisonRepository commandes;
-    private final ZoneRepository zones;
-    private final AffectationZoneRepository affectations;
-    private final ServiceIa ia;
-    private final PartenaireRepository partenaires;
-    private final MeteoService meteo;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private ZoneRepository zones;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private ServiceIa ia;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private MeteoService meteo;
     /** Historique envoye au service d'IA pour ses moyennes passees (13 semaines). */
     static final int HISTORIQUE_IA_JOURS = 91;
     /** Fourchette de repli (sans IA) : +/- 1,28 ecart-type d'un comptage de Poisson, soit ~80 %. */

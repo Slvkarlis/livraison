@@ -2,13 +2,13 @@ package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Dto.EvenementCommande;
 import com.fleetpulse.livraison.Model.enums.StatutLivraison;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /** Pousse chaque changement de statut au partenaire, au client et au coursier de la commande, une fois la transaction validee. */
-@Component @RequiredArgsConstructor
+@Component
 public class DiffusionTempsReel {
     @TransactionalEventListener @org.springframework.core.annotation.Order(10)
     public void actualiserMembresQuartier(QuartierService.GroupeChange e) {
@@ -23,7 +23,7 @@ public class DiffusionTempsReel {
     static final String FILE = "/queue/commandes";
     /** US-302 : positions du coursier, pour le client dont le colis est a bord. */
     static final String FILE_POSITIONS = "/queue/positions";
-    private final SimpMessagingTemplate messages;
+    @Autowired private SimpMessagingTemplate messages;
 
     // AFTER_COMMIT : jamais de notification pour une modification annulee ; le client recharge des donnees deja visibles.
     @TransactionalEventListener(fallbackExecution = true)

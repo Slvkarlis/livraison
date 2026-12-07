@@ -7,7 +7,7 @@ import com.fleetpulse.livraison.Repository.*;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Remplacee par le dispatch IA par lots au Sprint 4.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class AffectationMissionService {
     static final int MISSIONS_MAX = 3;
     /** Missions en cours : affectees, collectees, puis a proximite du client jusqu'a la remise (LIVREE). */
@@ -29,9 +29,9 @@ public class AffectationMissionService {
     /** US-302 : colis a bord, en route vers le client : le client peut suivre le coursier. */
     static final Set<StatutLivraison> EN_ROUTE_VERS_CLIENT = EnumSet.of(StatutLivraison.RECUPEREE, StatutLivraison.A_PROXIMITE);
 
-    private final AffectationZoneRepository affectations;
-    private final LivraisonRepository commandes;
-    private final CommandeWorkflow workflow;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private CommandeWorkflow workflow;
 
     /** Coursier candidat pour une zone : son type d'affectation et sa charge actuelle. */
     private record Candidat(Livreur livreur, TypeAffectation type, long missions) { }

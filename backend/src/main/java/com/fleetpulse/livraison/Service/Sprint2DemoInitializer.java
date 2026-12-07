@@ -7,22 +7,22 @@ import com.fleetpulse.livraison.Model.enums.Role;
 import com.fleetpulse.livraison.Repository.*;
 import java.math.BigDecimal;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component @RequiredArgsConstructor
+@Component
 public class Sprint2DemoInitializer implements CommandLineRunner {
-    private final ModeDemonstration mode;
-    private final UtilisateurRepository utilisateurs;
-    private final ZoneRepository zones;
-    private final ZoneService zoneService;
-    private final PartenaireRepository partenaires;
-    private final ProduitRepository produits;
-    private final PasswordEncoder encoder;
+    @Autowired private ModeDemonstration mode;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private ZoneRepository zones;
+    @Autowired private ZoneService zoneService;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private ProduitRepository produits;
+    @Autowired private PasswordEncoder encoder;
     @Value("${app.sprint2.donnees-demo:false}") private boolean donnees;
     @Transactional
     public void run(String... args) {

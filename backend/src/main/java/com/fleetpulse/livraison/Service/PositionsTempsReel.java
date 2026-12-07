@@ -6,7 +6,7 @@ import com.fleetpulse.livraison.Repository.LivreurRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.geo.Distance;
@@ -26,15 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
  * est fait sur MySQL (haversine sur les coursiers dont la position est connue). Les positions de plus de
  * {@link #FRAICHEUR} sont ignorees dans les deux cas.
  */
-@Component @RequiredArgsConstructor
+@Component
 public class PositionsTempsReel {
     static final String CLE_GEO = RedisFleetPulse.PREFIXE + "livreurs:positions";
     static final String CLE_DATES = RedisFleetPulse.PREFIXE + "livreurs:positions:date";
     static final Duration FRAICHEUR = Duration.ofMinutes(10);
     static final int LIMITE_MAX = 50;
 
-    private final RedisFleetPulse redis;
-    private final LivreurRepository livreurs;
+    @Autowired private RedisFleetPulse redis;
+    @Autowired private LivreurRepository livreurs;
 
     public record Proche(Long livreurId, String prenom, double km, Instant positionLe, boolean disponible, String source) { }
 

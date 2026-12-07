@@ -5,17 +5,17 @@ import com.fleetpulse.livraison.Model.*;
 import com.fleetpulse.livraison.Model.enums.StatutCompte;
 import com.fleetpulse.livraison.Repository.*;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.AccessDeniedException;
 
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class CatalogueService {
-    private final PartenaireRepository partenaires;
-    private final ProduitRepository produits;
-    private final AdresseLivraisonRepository adresses;
-    private final ZoneService zones;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private ProduitRepository produits;
+    @Autowired private AdresseLivraisonRepository adresses;
+    @Autowired private ZoneService zones;
     public Partenaire titulaire(String email) {
         Partenaire p = partenaires.verrouillerEmail(email).orElseThrow(MarketplaceException::absent);
         if (!p.isActif()) throw new AccessDeniedException("Partenaire non validé.");

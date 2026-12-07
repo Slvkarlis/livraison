@@ -8,19 +8,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.fleetpulse.livraison.Service.BiFinanceService.argent;
 import static com.fleetpulse.livraison.Service.BiOperationsService.nombre;
 
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class VentesPartenaireService {
     static final int SERIE_JOURS_MAX = 93;
 
-    private final PartenaireRepository partenaires;
-    private final BiRepository agregats;
+    @Autowired private PartenaireRepository partenaires;
+    @Autowired private BiRepository agregats;
 
     /** Ventes d'un jour (heure de Tunis) : chiffre d'affaires des articles livres et nombre de commandes. */
     public record JourVentes(String jour, BigDecimal chiffreAffaires, long commandes) { }

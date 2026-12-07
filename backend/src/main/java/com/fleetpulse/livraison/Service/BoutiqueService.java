@@ -7,17 +7,17 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.IntStream;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** US-2B6 : horaires d'ouverture, pause manuelle et reprise du commerce connecte. */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class BoutiqueService {
     static final int PAUSE_MIN_MINUTES = 15;
     static final int PAUSE_MAX_MINUTES = 1440;
 
-    private final UtilisateurRepository utilisateurs;
+    @Autowired private UtilisateurRepository utilisateurs;
 
     public record Horaires(String ouverture, String fermeture, List<Integer> jours) { }
 

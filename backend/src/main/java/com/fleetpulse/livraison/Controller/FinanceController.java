@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,18 +18,18 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 // Sprint 5 : chaine financiere, sous-role FINANCE (ou administrateur principal)
-@RestController @RequestMapping("/api/admin/finance") @RequiredArgsConstructor @PreAuthorize("hasRole('FINANCE')")
+@RestController @RequestMapping("/api/admin/finance") @PreAuthorize("hasRole('FINANCE')")
 @Tag(name = "Finance", description = "Commissions, barèmes de rémunération, ledger immuable, cash des livreurs, dépôts et closing hebdomadaire.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant : réservé au sous-rôle FINANCE et à l’administrateur principal.")
 })
 public class FinanceController {
-    private final CommissionService commissions;
-    private final BaremeService baremes;
-    private final ComptabiliteService comptabilite;
-    private final CaisseService caisses;
-    private final ClosingService closings;
+    @Autowired private CommissionService commissions;
+    @Autowired private BaremeService baremes;
+    @Autowired private ComptabiliteService comptabilite;
+    @Autowired private CaisseService caisses;
+    @Autowired private ClosingService closings;
 
     // ---------------------------------------------------------------- US-502
     @GetMapping("/commissions")

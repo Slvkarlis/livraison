@@ -10,7 +10,7 @@ import com.fleetpulse.livraison.Repository.*;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -20,19 +20,19 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Jeu synthétique uniquement sur une base de démonstration dédiée ; transaction et marqueur idempotent. */
-@Component @RequiredArgsConstructor
+@Component
 public class Sprint6DemoInitializer {
-    private final ModeDemonstration mode;
-    private final UtilisateurRepository utilisateurs;
-    private final ZoneRepository zones;
-    private final ProduitRepository produits;
-    private final LivraisonRepository commandes;
-    private final AffectationZoneRepository affectations;
-    private final PasswordEncoder encoder;
-    private final ComptabiliteService comptabilite;
-    private final CaisseService caisses;
-    private final ClosingService closings;
-    private final NotationService notations;
+    @Autowired private ModeDemonstration mode;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private ZoneRepository zones;
+    @Autowired private ProduitRepository produits;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private PasswordEncoder encoder;
+    @Autowired private ComptabiliteService comptabilite;
+    @Autowired private CaisseService caisses;
+    @Autowired private ClosingService closings;
+    @Autowired private NotationService notations;
     @Value("${app.sprint6.donnees-demo:false}") private boolean donnees;
     @Value("${app.sprint6.mot-de-passe-demo:demo-sprint6-password}") private String motDePasse;
 

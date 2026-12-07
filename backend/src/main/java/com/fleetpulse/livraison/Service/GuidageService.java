@@ -7,7 +7,7 @@ import com.fleetpulse.livraison.Repository.LivraisonRepository;
 import com.fleetpulse.livraison.Repository.LivreurRepository;
 import com.fleetpulse.livraison.Service.EstimationArrivee.Point;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,16 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
  * US-307 : le coursier est guide vers le commerce (AFFECTEE), puis vers le client (RECUPEREE, A_PROXIMITE).
  * L'adresse du client n'est jamais revelee avant la collecte (regle de MissionVue).
  */
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class GuidageService {
     static final double VITESSE_KMH = 20.0;
 
     public record Guidage(String phase, Long commandeId, String cible, double cibleLatitude, double cibleLongitude,
                           double distanceKm, double dureeMinutes, String source, List<List<Double>> geometrie) { }
 
-    private final LivraisonRepository commandes;
-    private final LivreurRepository livreurs;
-    private final Routage routage;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private Routage routage;
 
     public Guidage guidage(String email, Long id) {
         Livreur livreur = livreurs.findByEmail(email).orElseThrow(MarketplaceException::absent);

@@ -1,6 +1,7 @@
 package com.fleetpulse.livraison.Service;
 
 import com.fleetpulse.livraison.Service.EstimationArrivee.Point;
+import jakarta.annotation.PostConstruct;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,14 +28,13 @@ public class Routage {
     /** Trace du trajet : distance, duree, source (osrm ou estimation) et geometrie [lat, lng] si connue. */
     public record Trajet(double distanceKm, double dureeMinutes, String source, List<List<Double>> geometrie) { }
 
-    private final String osrmUrl;
+    @Value("${app.routage.osrm-url:}") private String osrmUrl;
     private final Duration delai = Duration.ofSeconds(3);
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(delai).build();
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public Routage(@Value("${app.routage.osrm-url:}") String osrmUrl) {
-        this.osrmUrl = osrmUrl == null ? "" : osrmUrl.trim().replaceAll("/+$", "");
-    }
+    @PostConstruct
+    void initialiser() { osrmUrl = osrmUrl == null ? "" : osrmUrl.trim().replaceAll("/+$", ""); }
 
     public Trajet trajet(Point de, Point vers, double vitesseKmh) {
         if (!osrmUrl.isEmpty()) {

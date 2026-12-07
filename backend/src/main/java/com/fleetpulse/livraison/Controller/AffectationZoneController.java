@@ -8,13 +8,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import com.fleetpulse.livraison.Dto.AffectationZoneDto.*;
 import com.fleetpulse.livraison.Service.AffectationZoneService;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 // US-2B11 : zones de travail d'un coursier (sous-role OPERATIONS ou administrateur principal)
-@RestController @RequestMapping("/api/admin/livreurs/{livreurId}/zones") @RequiredArgsConstructor
+@RestController @RequestMapping("/api/admin/livreurs/{livreurId}/zones")
 @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Zones des livreurs", description = "Autorisations de travail des livreurs, gérées par OPERATIONS.")
 @ApiResponses({
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class AffectationZoneController {
-    private final AffectationZoneService service;
+    @Autowired private AffectationZoneService service;
 
     @GetMapping
     @Operation(summary = "Lister les zones d’un livreur", description = "Inclut les affectations principales, secondaires et temporaires, avec leur validité à l’instant présent.")

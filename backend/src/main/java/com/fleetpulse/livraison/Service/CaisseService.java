@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,16 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
  * different du solde est accepte seulement avec un motif (manque ou surplus trace au ledger). Rejouer le meme depot
  * (meme cle) renvoie le meme recu.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class CaisseService {
     static final int MOTIF_MIN = 5, MOTIF_MAX = 300;
 
-    private final FinanceCommandeRepository finances;
-    private final DepotCashRepository depots;
-    private final LivreurRepository livreurs;
-    private final ReleveCoursierRepository relevesCoursiers;
-    private final ComptabiliteService comptabilite;
-    private final AuditService audit;
+    @Autowired private FinanceCommandeRepository finances;
+    @Autowired private DepotCashRepository depots;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private ReleveCoursierRepository relevesCoursiers;
+    @Autowired private ComptabiliteService comptabilite;
+    @Autowired private AuditService audit;
 
     /** État actuel du cash pour la cohorte de livraisons choisie, agrégé en base. */
     @Transactional(readOnly = true)

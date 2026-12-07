@@ -5,17 +5,17 @@ import com.fleetpulse.livraison.Service.ReclamationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /** US-516 : reclamations du client. US-517 : traitement par la finance. */
-@RestController @RequiredArgsConstructor
+@RestController
 @Tag(name = "Réclamations", description = "Réclamation du client après livraison et traitement par la finance.")
 public class ReclamationController {
-    private final ReclamationService service;
+    @Autowired private ReclamationService service;
 
     @PostMapping("/api/reclamations")
     @PreAuthorize("hasRole('CLIENT')")

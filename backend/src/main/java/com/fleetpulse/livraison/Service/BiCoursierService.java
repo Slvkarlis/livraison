@@ -4,15 +4,15 @@ import com.fleetpulse.livraison.Dto.BiDto.*;
 import com.fleetpulse.livraison.Repository.BiRepository;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.fleetpulse.livraison.Service.BiOperationsService.*;
 import static com.fleetpulse.livraison.Service.BiPartenaireService.decimal;
 
-@Service @RequiredArgsConstructor @Transactional(readOnly = true)
+@Service @Transactional(readOnly = true)
 public class BiCoursierService {
-    private final BiRepository agregats;
+    @Autowired private BiRepository agregats;
     public CoursiersVue dashboard(PeriodeBi p, Long zoneId) {
         validerZone(zoneId);
         Map<Long, Long> ecarts = comptes(agregats.ecartsDepot(p, zoneId));

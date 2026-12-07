@@ -13,7 +13,7 @@ import com.fleetpulse.livraison.Repository.PositionLivreurRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>US-302 : chaque position retenue est poussee aux clients dont le colis est a bord, avec l'ETA actualisee ;
  * a moins de {@link #SEUIL_PROXIMITE_KM} du client, la commande passe une seule fois a A_PROXIMITE.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class SuiviPositionService {
     /** Au-dela, le point ne permet pas de situer le coursier dans la bonne rue. */
     static final double PRECISION_MAX_METRES = 150;
@@ -37,13 +37,13 @@ public class SuiviPositionService {
     /** Distance au client a partir de laquelle il est prevenu que le coursier arrive. */
     static final double SEUIL_PROXIMITE_KM = 0.3;
 
-    private final LivreurRepository livreurs;
-    private final LivraisonRepository commandes;
-    private final PositionLivreurRepository positions;
-    private final SuiviCommandeService suiviCommandes;
-    private final CommandeWorkflow workflow;
-    private final ApplicationEventPublisher evenements;
-    private final PositionsTempsReel tempsReel;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private PositionLivreurRepository positions;
+    @Autowired private SuiviCommandeService suiviCommandes;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private ApplicationEventPublisher evenements;
+    @Autowired private PositionsTempsReel tempsReel;
 
     public PositionVue enregistrer(String email, PositionRequest r) {
         if (r == null) throw new IllegalArgumentException("Position obligatoire.");

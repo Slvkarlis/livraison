@@ -4,7 +4,7 @@ import com.fleetpulse.livraison.Model.ImageMedia;
 import com.fleetpulse.livraison.Service.MediaService;
 import io.swagger.v3.oas.annotations.Hidden;
 import java.time.Duration;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Hidden
 @RestController
 @RequestMapping("/media")
-@RequiredArgsConstructor
 public class MediaController {
-    private final MediaService medias;
+    @Autowired private MediaService medias;
 
     @GetMapping("/{id}")
     public ResponseEntity<byte[]> afficher(@PathVariable String id) {

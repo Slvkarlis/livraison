@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
  * annulation, collecte validee sans scan (etiquette illisible), remise validee sans preuve du client.
  * Chaque intervention exige un motif, passe par CommandeWorkflow (historique + notifications) et est auditee.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class GestionCommandeService {
     static final int MOTIF_MIN = 5, MOTIF_MAX = 300;
     /** Toute commande non terminee ; le client, lui, n'annule qu'avant la preparation (CommandeService.ANNULABLES). */
@@ -32,13 +32,13 @@ public class GestionCommandeService {
             StatutLivraison.EN_PREPARATION, StatutLivraison.PRETE, StatutLivraison.AFFECTEE, StatutLivraison.RECUPEREE,
             StatutLivraison.A_PROXIMITE);
 
-    private final LivraisonRepository commandes;
-    private final HistoriqueStatutRepository historique;
-    private final UtilisateurRepository utilisateurs;
-    private final CommandeWorkflow workflow;
-    private final CodeRemiseService codesRemise;
-    private final RemiseLivreurService remise;
-    private final AuditService audit;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private HistoriqueStatutRepository historique;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private CodeRemiseService codesRemise;
+    @Autowired private RemiseLivreurService remise;
+    @Autowired private AuditService audit;
 
     @Transactional(readOnly = true)
     public SuiviResponsable suivi(Long id) {

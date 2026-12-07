@@ -13,7 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,26 +30,26 @@ import org.springframework.transaction.annotation.Transactional;
  * </ol>
  * Un coursier n'a qu'une offre a la fois. Toute affectation passe par CommandeWorkflow (historique, notifications).
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class DispatchService {
     @org.springframework.beans.factory.annotation.Autowired private QuartierService quartier;
     @org.springframework.beans.factory.annotation.Autowired private PaiementQuartierService cartes;
     static final int MOTIF_MIN = 5, MOTIF_MAX = 300;
 
-    private final ParametresDispatch parametres;
-    private final AffectationMissionService affectationSimple;
-    private final LivraisonRepository commandes;
-    private final LotRepository lots;
-    private final OffreLotRepository offres;
-    private final AffectationZoneRepository affectations;
-    private final ZoneRepository zones;
-    private final LivreurRepository livreurs;
-    private final UtilisateurRepository utilisateurs;
-    private final CommandeWorkflow workflow;
-    private final EntrepotService entrepot;
-    private final AuditService audit;
-    private final ServiceIa ia;
-    private final ApplicationEventPublisher evenements;
+    @Autowired private ParametresDispatch parametres;
+    @Autowired private AffectationMissionService affectationSimple;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private LotRepository lots;
+    @Autowired private OffreLotRepository offres;
+    @Autowired private AffectationZoneRepository affectations;
+    @Autowired private ZoneRepository zones;
+    @Autowired private LivreurRepository livreurs;
+    @Autowired private UtilisateurRepository utilisateurs;
+    @Autowired private CommandeWorkflow workflow;
+    @Autowired private EntrepotService entrepot;
+    @Autowired private AuditService audit;
+    @Autowired private ServiceIa ia;
+    @Autowired private ApplicationEventPublisher evenements;
 
     /** Publie apres validation : DiffusionTempsReel previent le coursier qu'une offre l'attend. */
     public record OffreProposee(String livreurEmail, Long offreId, Long commandeId) { }

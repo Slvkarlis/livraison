@@ -7,20 +7,20 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 import com.fleetpulse.livraison.Dto.GestionCommandeDto.*;
 import com.fleetpulse.livraison.Service.GestionCommandeService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 // US-311 : interventions du responsable sur une commande (sous-role operations ou administrateur principal)
-@RestController @RequestMapping("/api/admin/commandes/{id}") @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/commandes/{id}") @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Interventions responsable", description = "Interventions OPERATIONS sur les commandes bloquées, toujours motivées et auditées.")
 @ApiResponses({
     @ApiResponse(responseCode = "401", description = "Jeton absent, invalide ou expiré ; la réponse de sécurité peut être sans corps."),
     @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou accès à une ressource non autorisée.")
 })
 public class GestionCommandeController {
-    private final GestionCommandeService service;
+    @Autowired private GestionCommandeService service;
 
     @GetMapping("/suivi")
     @Operation(summary = "Consulter le suivi responsable", description = "Retourne les étapes, le montant attendu, le paiement et les actions autorisées au statut courant.")

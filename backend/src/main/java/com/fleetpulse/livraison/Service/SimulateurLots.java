@@ -6,7 +6,6 @@ import com.fleetpulse.livraison.Service.RegroupementLots.CommandeEnAttente;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,7 +13,7 @@ import org.springframework.stereotype.Service;
  * (une tournee par commande), sur un jeu de commandes donne, pour calibrer R et t avant le pilote.
  * Aucune commande reelle n'est touchee : le calcul est pur.
  */
-@Service @RequiredArgsConstructor
+@Service
 public class SimulateurLots {
     public SimulationQuartier.Comparaison comparerQuartier(SimulationQuartier.Scenario scenario) { return SimulationQuartier.comparer(scenario); }
     static final int COMMANDES_MAX = 300;

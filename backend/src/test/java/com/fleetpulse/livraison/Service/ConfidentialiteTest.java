@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 import com.fleetpulse.livraison.Config.ModeDemonstration;
 import com.fleetpulse.livraison.Dto.*;
@@ -27,15 +28,15 @@ class ConfidentialiteTest {
     @Test
     void lesLogsDeCodesExigentLeFlagEtUnProfilDeDeveloppement() {
         var env = new MockEnvironment();
-        assertFalse(new ModeDemonstration(true, env).estActif());
+        assertFalse(injecter(new ModeDemonstration(), "active", true, "environment", env).estActif());
         env.setActiveProfiles("prod");
-        assertFalse(new ModeDemonstration(true, env).estActif());
+        assertFalse(injecter(new ModeDemonstration(), "active", true, "environment", env).estActif());
         env.setActiveProfiles("demo");
-        assertFalse(new ModeDemonstration(false, env).estActif());
-        assertTrue(new ModeDemonstration(true, env).estActif());
+        assertFalse(injecter(new ModeDemonstration(), "active", false, "environment", env).estActif());
+        assertTrue(injecter(new ModeDemonstration(), "active", true, "environment", env).estActif());
         env.setActiveProfiles("dev");
-        assertTrue(new ModeDemonstration(true, env).estActif());
+        assertTrue(injecter(new ModeDemonstration(), "active", true, "environment", env).estActif());
         env.setActiveProfiles("demo", "prod");
-        assertFalse(new ModeDemonstration(true, env).estActif());
+        assertFalse(injecter(new ModeDemonstration(), "active", true, "environment", env).estActif());
     }
 }

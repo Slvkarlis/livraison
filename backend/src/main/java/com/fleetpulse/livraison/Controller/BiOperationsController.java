@@ -3,16 +3,16 @@ package com.fleetpulse.livraison.Controller;
 import com.fleetpulse.livraison.Dto.BiDto.*;
 import com.fleetpulse.livraison.Service.*;
 import java.time.LocalDate;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequiredArgsConstructor @RequestMapping("/api/admin/bi") @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @RequestMapping("/api/admin/bi") @PreAuthorize("hasRole('OPERATIONS')")
 @io.swagger.v3.oas.annotations.tags.Tag(name = "BI Opérations", description = "Volumes, partenaires, coursiers et zones ; OPERATIONS ou administrateur principal.")
 public class BiOperationsController {
-    private final BiOperationsService operations;
-    private final BiPartenaireService partenaires;
-    private final BiCoursierService coursiers;
+    @Autowired private BiOperationsService operations;
+    @Autowired private BiPartenaireService partenaires;
+    @Autowired private BiCoursierService coursiers;
     @GetMapping("/operations")
     @io.swagger.v3.oas.annotations.Operation(summary = "Consulter volumes et couverture", description = "Statuts actuels des commandes créées sur la période, densité agrégée par zone actuelle du commerce. Couverture et disponibilités observées maintenant. Gains des lots non disponibles faute de scénario unitaire conservé. Filtre zone facultatif.")
     public OperationsVue operations(@RequestParam(required = false) LocalDate debut,

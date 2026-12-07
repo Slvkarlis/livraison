@@ -14,23 +14,23 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 /** Sprint 8 : prevision de demande (US-804, US-805) et prospection (US-801 a US-803), reserves a OPERATIONS. */
-@RestController @RequiredArgsConstructor @PreAuthorize("hasRole('OPERATIONS')")
+@RestController @PreAuthorize("hasRole('OPERATIONS')")
 @Tag(name = "Prévisions et prospection", description = "Demande prévue par zone et créneau, alertes de sous-couverture, prospects classés par score.")
 public class PrevisionController {
     private static final ZoneId FUSEAU = ZoneId.of("Africa/Tunis");
-    private final PrevisionService previsions;
-    private final ProspectionService prospection;
-    private final com.fleetpulse.livraison.Service.DecouverteProspectsService decouverte;
-    private final com.fleetpulse.livraison.Service.InvitationService invitations;
-    private final ServiceIa ia;
-    private final com.fleetpulse.livraison.Service.EntrepotService entrepot;
+    @Autowired private PrevisionService previsions;
+    @Autowired private ProspectionService prospection;
+    @Autowired private com.fleetpulse.livraison.Service.DecouverteProspectsService decouverte;
+    @Autowired private com.fleetpulse.livraison.Service.InvitationService invitations;
+    @Autowired private ServiceIa ia;
+    @Autowired private com.fleetpulse.livraison.Service.EntrepotService entrepot;
 
     @GetMapping("/api/admin/previsions")
     @Operation(summary = "Prévoir la demande d'un jour", description = "Commandes attendues par zone et par heure (10 h à 22 h). Source : service d'IA, ou moyenne historique si indisponible.")

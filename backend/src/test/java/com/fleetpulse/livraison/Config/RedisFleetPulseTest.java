@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Config;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -20,7 +21,7 @@ class RedisFleetPulseTest {
     }
 
     @Test void desactiveUtiliseToujoursLeRepli() {
-        RedisFleetPulse r = new RedisFleetPulse(false, mock(StringRedisTemplate.class), Clock.systemUTC());
+        RedisFleetPulse r = injecter(new RedisFleetPulse(), "actif", false, "redis", mock(StringRedisTemplate.class), "horloge", Clock.systemUTC());
         assertFalse(r.disponible());
         assertEquals("repli", r.executer(t -> "redis", () -> "repli"));
         assertEquals("DESACTIVE", r.etat().statut());
@@ -29,7 +30,7 @@ class RedisFleetPulseTest {
     @Test void pannePuisPauseDeTrenteSecondesPuisNouvelEssai() {
         Horloge h = new Horloge();
         StringRedisTemplate t = mock(StringRedisTemplate.class);
-        RedisFleetPulse r = new RedisFleetPulse(true, t, h);
+        RedisFleetPulse r = injecter(new RedisFleetPulse(), "actif", true, "redis", t, "horloge", h);
         int[] appels = {0};
         assertEquals("repli", r.executer(x -> { appels[0]++; throw new RedisConnectionFailureException("refus"); }, () -> "repli"));
         assertFalse(r.disponible(), "disjoncteur ouvert");
@@ -42,8 +43,8 @@ class RedisFleetPulseTest {
     }
 
     @Test void limiteurDeConnexionSansRedisResteEfficace() {
-        RedisFleetPulse r = new RedisFleetPulse(false, null, Clock.systemUTC());
-        var compteurs = new RedisCompteursEchecs(r, new LimiteurConnexion.EnMemoire(), Clock.systemUTC());
+        RedisFleetPulse r = injecter(new RedisFleetPulse(), "actif", false, "redis", null, "horloge", Clock.systemUTC());
+        var compteurs = injecter(new RedisCompteursEchecs(), "redis", r, "repli", new LimiteurConnexion.EnMemoire(), "horloge", Clock.systemUTC());
         Duration fenetre = Duration.ofMinutes(15);
         for (int i = 0; i < 3; i++) compteurs.ajouter("connexion:id:a@b.tn", fenetre);
         assertTrue(compteurs.attenteSecondes("connexion:id:a@b.tn", 3, fenetre) > 0);
@@ -54,8 +55,8 @@ class RedisFleetPulseTest {
     @Test void limiteurBasculeEnMemoireSiRedisTombe() {
         StringRedisTemplate t = mock(StringRedisTemplate.class);
         when(t.opsForZSet()).thenThrow(new RedisConnectionFailureException("arrete"));
-        RedisFleetPulse r = new RedisFleetPulse(true, t, Clock.systemUTC());
-        var compteurs = new RedisCompteursEchecs(r, new LimiteurConnexion.EnMemoire(), Clock.systemUTC());
+        RedisFleetPulse r = injecter(new RedisFleetPulse(), "actif", true, "redis", t, "horloge", Clock.systemUTC());
+        var compteurs = injecter(new RedisCompteursEchecs(), "redis", r, "repli", new LimiteurConnexion.EnMemoire(), "horloge", Clock.systemUTC());
         Duration fenetre = Duration.ofMinutes(15);
         compteurs.ajouter("connexion:ip:1.2.3.4", fenetre);
         compteurs.ajouter("connexion:ip:1.2.3.4", fenetre);

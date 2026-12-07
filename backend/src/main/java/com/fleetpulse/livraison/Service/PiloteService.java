@@ -9,7 +9,7 @@ import com.fleetpulse.livraison.Repository.ZoneRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
  * US-519 : pilote sur 1 a 3 zones. Le responsable choisit les zones ; le tableau de suivi ne porte que sur elles.
  * Les indicateurs sont calcules sur les commandes creees depuis la date donnee, sans donnee personnelle.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class PiloteService {
     static final int ZONES_MAX = 3;
 
-    private final ZoneRepository zones;
-    private final LivraisonRepository commandes;
-    private final AuditService audit;
+    @Autowired private ZoneRepository zones;
+    @Autowired private LivraisonRepository commandes;
+    @Autowired private AuditService audit;
 
     public record ZonePilote(Long id, String nom, boolean pilote) { }
 

@@ -2,17 +2,17 @@ package com.fleetpulse.livraison.Controller;
 
 import com.fleetpulse.livraison.Dto.NotationDto.*;
 import com.fleetpulse.livraison.Service.NotationService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequiredArgsConstructor @RequestMapping("/api/commandes/{id}/notations")
+@RestController @RequestMapping("/api/commandes/{id}/notations")
 @io.swagger.v3.oas.annotations.tags.Tag(name = "Notation", description = "Avis définitifs entre participants réels après livraison.")
 @PreAuthorize("hasAnyRole('CLIENT', 'LIVREUR', 'PARTENAIRE')")
 public class NotationController {
-    private final NotationService service;
+    @Autowired private NotationService service;
     @GetMapping
     @io.swagger.v3.oas.annotations.Operation(summary = "Consulter ses avis et cibles", description = "Participant réel uniquement ; retourne ses propres avis et les rôles qu'il peut noter. ouverte est vrai après LIVREE.")
     public NotesVue consulter(Authentication a, @PathVariable Long id) { return service.consulter(a.getName(), id); }

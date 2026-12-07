@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,14 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
  * Un seul closing par semaine, seulement une fois la semaine terminee. Les commandes sont marquees (jamais payees deux fois)
  * et chaque reversement ou paiement est ecrit au ledger, commande par commande.
  */
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class ClosingService {
-    private final FinanceCommandeRepository finances;
-    private final ClosingRepository closings;
-    private final ReleveReversementRepository relevesPartenaires;
-    private final ReleveCoursierRepository relevesCoursiers;
-    private final ComptabiliteService comptabilite;
-    private final AuditService audit;
+    @Autowired private FinanceCommandeRepository finances;
+    @Autowired private ClosingRepository closings;
+    @Autowired private ReleveReversementRepository relevesPartenaires;
+    @Autowired private ReleveCoursierRepository relevesCoursiers;
+    @Autowired private ComptabiliteService comptabilite;
+    @Autowired private AuditService audit;
 
     @org.springframework.beans.factory.annotation.Autowired private BiRepository agregatsBi;
 

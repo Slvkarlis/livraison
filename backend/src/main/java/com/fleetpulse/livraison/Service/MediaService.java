@@ -7,15 +7,15 @@ import com.fleetpulse.livraison.Model.Partenaire;
 import com.fleetpulse.livraison.Repository.ImageMediaRepository;
 import java.util.Base64;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service @RequiredArgsConstructor @Transactional
+@Service @Transactional
 public class MediaService {
     public static final int TAILLE_MAX_OCTETS = 2_000_000;
-    private final ImageMediaRepository medias;
-    private final CatalogueService catalogue;
+    @Autowired private ImageMediaRepository medias;
+    @Autowired private CatalogueService catalogue;
 
     public MediaVue enregistrer(String email, MediaRequest requete) {
         Partenaire p = catalogue.titulaire(email);

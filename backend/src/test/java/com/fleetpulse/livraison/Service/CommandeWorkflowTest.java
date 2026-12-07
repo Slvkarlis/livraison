@@ -1,5 +1,6 @@
 package com.fleetpulse.livraison.Service;
 
+import static com.fleetpulse.livraison.Injection.injecter;
 import static com.fleetpulse.livraison.Model.enums.StatutLivraison.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,7 +18,7 @@ import org.springframework.context.ApplicationEventPublisher;
 class CommandeWorkflowTest {
     final HistoriqueStatutRepository historique = mock(HistoriqueStatutRepository.class);
     final ApplicationEventPublisher evenements = mock(ApplicationEventPublisher.class);
-    final CommandeWorkflow workflow = new CommandeWorkflow(historique, evenements);
+    final CommandeWorkflow workflow = injecter(new CommandeWorkflow(), "historique", historique, "evenements", evenements);
 
     @Test void noteConserveLeStatutEtPublieUnEvenementSansTransition() {
         Livraison l = commande(PRETE);

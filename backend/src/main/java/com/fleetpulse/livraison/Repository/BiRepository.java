@@ -4,13 +4,13 @@ import com.fleetpulse.livraison.Service.PeriodeBi;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 /** Projections agrégées en base : aucune collection de commandes chargée par un dashboard. */
-@Repository @RequiredArgsConstructor
+@Repository
 public class BiRepository {
-    private final EntityManager em;
+    @Autowired private EntityManager em;
 
     public List<Object[]> ledger(PeriodeBi p) {
         return periode("select e.type, sum(e.montant) from EcritureLedger e where e.date >= :depuis and e.date < :jusqua group by e.type", p, Map.of());
