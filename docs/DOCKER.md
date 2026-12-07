@@ -22,6 +22,9 @@ docker compose down                  # arrêt, données conservées
 docker compose down -v               # arrêt ET base effacée (base neuve pour le seed)
 ```
 
+Les trois services reviennent avec Docker Desktop (`restart: unless-stopped`), sauf s'ils ont été arrêtés à la main
+(`docker compose stop`) ; dans tous les cas, `demarrer-tout.bat` les relance.
+
 Mot de passe root MySQL : `fleetpulse` (modifiable : variable `MYSQL_ROOT_PASSWORD` avant le premier lancement).
 
 ## Tout dans Docker : `lancer-docker.bat` (machine avec Docker seulement)
@@ -66,7 +69,23 @@ test séparée : `set COMPOSE_PROJECT_NAME=fleetpulse-essai` avant le script (au
 
 ## Brancher le backend
 
-`demarrer-tout.bat` détecte tout seul les ports 3307, 6379 et 8090 et règle :
+`demarrer-tout.bat` s'occupe de tout, Docker Desktop ouvert :
+
+1. Il attend que Docker réponde (3 min au plus), lance MySQL, Redis et l'IA et attend que MySQL soit prêt. Docker fermé :
+   il s'arrête avec un message. Il n'utilise **jamais** un autre MySQL de la machine (WAMP, port 3306) sans qu'on le
+   demande (`set DB_URL=...` avant le script : ni Docker ni base de démo ne sont alors vérifiés).
+2. Il contrôle la base de démonstration (`outils/docker/etat-demo.sql`) :
+
+| Base | Ce que fait le script |
+|---|---|
+| Vide | Crée les tables, génère l'historique **simulé** de 120 jours (il finit hier), le charge, affiche `verifier_seed.sql` (3 à 5 min). |
+| Prête | Rien. Avertit si l'historique s'arrête il y a 3 jours ou plus. |
+| Remplie mais incomplète | Dit ce qui manque et continue. **Jamais d'effacement automatique.** |
+
+Repartir d'une base neuve, par exemple la veille de la soutenance (**efface tout**, prospects trouvés compris) :
+`docker compose down -v`, puis `demarrer-tout.bat`.
+
+Variables réglées par le script :
 `DB_URL=jdbc:mysql://localhost:3307/livraison…`, `DB_PASSWORD=fleetpulse`, `APP_REDIS_ACTIF=true`,
 `APP_IA_URL=http://localhost:8090`. À la main (PowerShell) :
 
@@ -90,7 +109,7 @@ SKLEARN_VERSION=1.6.1 docker compose build ia && docker compose up -d ia
 
 ## Charger les données simulées dans le MySQL Docker
 
-Voir `outils/donnees/README.md` : `docker compose down -v && docker compose up -d mysql redis`, démarrer le backend
+`demarrer-tout.bat` le fait tout seul sur une base vide (ci-dessus). À la main, voir `outils/donnees/README.md` : `docker compose down -v && docker compose up -d mysql redis`, démarrer le backend
 une fois (tables créées), l’arrêter, puis :
 
 ```bash

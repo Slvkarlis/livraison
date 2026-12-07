@@ -117,7 +117,9 @@ Cocher dans l’ordre. **J-3** : tout ce qui demande du temps ou un télécharge
 
 - [ ] **Raccourci, PC avec Docker seulement** : `lancer-docker.bat` fait toute cette section (base neuve si vide,
   seed, contrôle, adresse Tunis Centre, sauvegarde) et lance l'application en conteneurs ([DOCKER.md](DOCKER.md)).
-  `lancer-docker.bat reset` pour repartir de zéro. Sinon, à la main :
+  `lancer-docker.bat reset` pour repartir de zéro.
+- [ ] **Sur ce PC, la veille** : `docker compose down -v` (**efface la base**) puis `demarrer-tout.bat`, qui remplit la base
+  vide (historique jusqu'à hier, contrôle, adresse Tunis Centre). Sinon, à la main :
 - [ ] `docker compose down -v && docker compose up -d mysql redis` (base neuve).
 - [ ] Backend démarré **une fois** avec `SPRINT2_DONNEES_DEMO=false`, `SPRINT6_DONNEES_DEMO=false`, `SPRINT9_DONNEES_DEMO=false`, puis arrêté.
 - [ ] `cd outils/donnees && python3 generer_donnees.py --sortie sortie` (**la veille** : l’historique finit hier).
@@ -195,7 +197,8 @@ Ce que contient la base simulée au départ de la démo (voulu) :
 
 - [ ] `docker compose up -d` → `docker compose ps` : 3 services *healthy / running*.
 - [ ] Restaurer la base si une répétition l’a modifiée (`mysql … < sauvegarde_demo.sql`).
-- [ ] `demarrer-tout.bat` : lignes « MySQL OK (3307) », « Redis OK », « IA http://localhost:8090 », « Backend OK ».
+- [ ] Docker Desktop ouvert, puis `demarrer-tout.bat` : lignes « MySQL OK (3307) », « Redis OK », « IA http://localhost:8090 »,
+  « Base : prête pour la démo » sans avertissement `[!]`, « Backend OK ».
 - [ ] `GET /api/admin/infra` → tout vert.
 - [ ] Une commande test de bout en bout (§4, étapes 1 à 12), **puis restaurer la base**.
 - [ ] Téléphones connectés aux trois apps, écrans de départ ouverts.

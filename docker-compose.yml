@@ -20,10 +20,13 @@ services:
     volumes:
       - mysql-donnees:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-fleetpulse}"]
+      # 127.0.0.1 (TCP) et non localhost (socket) : sur un volume neuf, le serveur temporaire d'initialisation
+      # repond deja par le socket alors que MySQL n'accepte pas encore de connexion
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD:-fleetpulse}"]
       interval: 10s
       timeout: 5s
       retries: 12
+    restart: unless-stopped      # revient avec Docker Desktop, comme l'IA
 
   redis:
     image: redis:7.4-alpine
@@ -38,6 +41,7 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
 
   ia:
     build:

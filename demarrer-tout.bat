@@ -8,14 +8,17 @@ REM
 REM  Usage :  demarrer-tout.bat          arrete puis relance tout
 REM           demarrer-tout.bat stop     arrete tout
 REM
+REM  Docker (docs/DOCKER.md) : le script lance MySQL 3307, Redis 6379 et l'IA 8090 et attend
+REM  que MySQL soit pret. Docker arrete = arret avec un message, jamais une autre base.
+REM  Base de demo (outils\docker\etat-demo.sql) : vide, elle est remplie avec l'historique
+REM  SIMULE de 120 jours ; deja remplie, elle n'est jamais effacee.
+REM
 REM  Variables surchargeables avant l'appel (set NOM=valeur) :
-REM    DB_URL, DB_USER, DB_PASSWORD, JAVA25_HOME, BACKEND_XMX, APP_JWT_SECRET,
-REM    SPRINT2_DONNEES_DEMO (false par defaut avec MySQL Docker 3307 = base simulee,
-REM    outils/donnees ; true par defaut sinon)
+REM    DB_URL, DB_USER, DB_PASSWORD (autre MySQL, sans Docker ni controle de la base),
+REM    JAVA25_HOME, BACKEND_XMX, APP_JWT_SECRET,
+REM    SPRINT2_DONNEES_DEMO (false par defaut avec MySQL Docker, true sinon)
 REM  Node.js 22.13+ requis (Expo SDK 58) : si celui du PATH est plus ancien, le script
 REM  utilise celui de Program Files ou une version installee par nvm-windows.
-REM  Docker (docs/DOCKER.md) : si "docker compose up -d" tourne, MySQL 3307, Redis 6379
-REM  et l'IA 8090 sont detectes et utilises automatiquement.
 REM  Secret JWT : genere une seule fois dans .secrets\jwt.txt (ignore par git).
 REM ============================================================================
 
@@ -27,49 +30,33 @@ if /i "%~1"==":backend"  goto :run_backend
 if /i "%~1"==":web"      goto :run_web
 if /i "%~1"==":mobile"   goto :run_mobile
 
-REM --- Configuration ----------------------------------------------------------
-set "DB_PORT=3306"
-if not defined DB_URL (
-    call :port_listening 3307
-    if not errorlevel 1 (
-        set "DB_PORT=3307"
-        set "DB_URL=jdbc:mysql://localhost:3307/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
-        if not defined DB_PASSWORD set "DB_PASSWORD=fleetpulse"
-    )
-)
-if not defined DB_URL      set "DB_URL=jdbc:mysql://localhost:3306/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
-if not defined DB_USER     set "DB_USER=root"
-if not defined DB_PASSWORD set "DB_PASSWORD="
-if not defined BACKEND_XMX set "BACKEND_XMX=512m"
-REM Base simulee (Docker, port 3307) : pas de donnees de demo Sprint 2 en plus (doublon de "Chez Amira")
-if "%DB_PORT%"=="3307" if not defined SPRINT2_DONNEES_DEMO set "SPRINT2_DONNEES_DEMO=false"
-
-echo.
-echo === FleetPulse : arret des instances precedentes ===
+if /i not "%~1"=="stop" goto :verifications
 call :stop_all
-if /i "%~1"=="stop" (
-    echo Tout est arrete.
-    exit /b 0
-)
+echo Tout est arrete. ^(Docker : "docker compose stop" pour MySQL, Redis et l'IA^)
+exit /b 0
 
+REM --- Verifications (avant d'arreter quoi que ce soit) -------------------------
+:verifications
+cd /d "%ROOT%"
+set "BASE_DOCKER="
+set "ETAT="
+set "NOUVELLE_BASE="
+if not defined BACKEND_XMX set "BACKEND_XMX=512m"
 echo.
 echo === Verifications ===
 call :find_java || exit /b 1
-echo Java 25 : %JAVA25_HOME%
+echo Java 25   : %JAVA25_HOME%
+call :find_node || exit /b 1
+for /f "delims=" %%V in ('node -v') do echo Node.js   : %%V
 
-if "%DB_PORT%"=="3307" goto :mysql_ok
-call :port_listening 3306
-if errorlevel 1 (
-    echo [!] MySQL n'ecoute pas sur 3306. Demarrage du service WAMP wampmysqld64...
-    net start wampmysqld64 >nul 2>&1
-    call :port_listening 3306
-    if errorlevel 1 (
-        echo [X] MySQL toujours indisponible. Lancez WampServer ^(ou le service wampmysqld64 en admin^) puis relancez ce script.
-        exit /b 1
-    )
-)
-:mysql_ok
-echo MySQL     : OK ^(port %DB_PORT%^)
+if not defined DB_URL goto :base_docker
+echo MySQL     : base choisie par DB_URL ^(Docker et donnees de demo non verifies^)
+goto :base_choisie
+:base_docker
+call :services_docker || exit /b 1
+:base_choisie
+if not defined DB_USER set "DB_USER=root"
+
 call :port_listening 6379
 if not errorlevel 1 (
     if not defined APP_REDIS_ACTIF set "APP_REDIS_ACTIF=true"
@@ -81,8 +68,21 @@ if not errorlevel 1 (
 )
 if defined APP_IA_URL (echo IA        : %APP_IA_URL%) else (echo IA        : absente - regles Java)
 
-call :find_node || exit /b 1
-for /f "delims=" %%V in ('node -v') do echo Node.js   : %%V
+echo.
+echo === Arret des instances precedentes ===
+call :stop_all
+call :port_listening 8083
+if not errorlevel 1 (
+    echo [X] Le port 8083 est encore pris par un autre programme.
+    echo     Si l'application tourne dans Docker : lancer-docker.bat stop, puis relancez ce script.
+    exit /b 1
+)
+
+if not defined BASE_DOCKER goto :base_verifiee
+echo.
+echo === Base de demonstration ===
+call :preparer_base || exit /b 1
+:base_verifiee
 
 if not exist "%ROOT%\web-responsable\node_modules" (
     echo Installation des dependances web-responsable...
@@ -108,13 +108,30 @@ call :port_listening 8083
 if not errorlevel 1 goto :backend_up
 set /a ESSAIS+=1
 if %ESSAIS% geq 90 (
-    echo [!] Le backend ne repond pas encore : voir la fenetre "FleetPulse - Backend".
-    goto :summary
+    echo [X] Le backend ne repond pas : l'erreur est dans la fenetre "FleetPulse - Backend".
+    exit /b 1
 )
 timeout /t 2 /nobreak >nul
 goto :wait_backend
 :backend_up
 echo Backend   : OK
+if not "%ETAT%"=="PRETE" goto :summary
+if not "%ADRESSES%"=="0" goto :sauvegarde
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\outils\docker\adresse-demo.ps1"
+if errorlevel 1 echo [!] Adresse Tunis Centre de client0001 non creee : l'ajouter dans l'app client.
+:sauvegarde
+if not defined NOUVELLE_BASE goto :summary
+if exist "sauvegarde_demo.sql" (
+    echo Sauvegarde existante conservee : sauvegarde_demo.sql ^(ancienne base^)
+    goto :summary
+)
+%DC% exec -T -e MYSQL_PWD=%DB_PASSWORD% mysql mysqldump -uroot --single-transaction livraison > "sauvegarde_demo.sql"
+if errorlevel 1 (
+    del "sauvegarde_demo.sql" >nul 2>&1
+    echo [!] Sauvegarde de la base impossible.
+) else (
+    echo Sauvegarde de la base : sauvegarde_demo.sql
+)
 
 :summary
 echo.
@@ -169,6 +186,151 @@ call npm run %~2
 echo.
 echo [Mobile %~2 arrete - code %errorlevel%]
 exit /b
+
+REM ============================================================================
+REM  Docker pret, puis MySQL (obligatoire), Redis et IA (facultatifs : l'application a un repli)
+:services_docker
+set "DC=docker compose"
+if not defined MYSQL_ROOT_PASSWORD set "MYSQL_ROOT_PASSWORD=fleetpulse"
+REM Version des modeles ia\modeles\*.joblib, si l'image de l'IA doit etre construite
+if not defined SKLEARN_VERSION set "SKLEARN_VERSION=1.9.1"
+docker info >nul 2>&1
+if not errorlevel 1 goto :docker_pret
+tasklist /fi "imagename eq Docker Desktop.exe" 2>nul | findstr /i /c:"Docker Desktop.exe" >nul
+if errorlevel 1 (
+    echo [X] Docker Desktop n'est pas lance. Ouvrez-le puis relancez ce script.
+    exit /b 1
+)
+echo Docker    : en cours de demarrage, attente ^(max 3 min^)...
+set /a ESSAIS=0
+:attente_docker
+timeout /t 3 /nobreak >nul
+docker info >nul 2>&1
+if not errorlevel 1 goto :docker_pret
+set /a ESSAIS+=1
+if %ESSAIS% lss 60 goto :attente_docker
+echo [X] Docker ne repond pas. Attendez "Engine running" dans Docker Desktop puis relancez ce script.
+exit /b 1
+
+:docker_pret
+echo Docker    : OK
+%DC% up -d --wait mysql
+if errorlevel 1 (
+    echo [X] MySQL ne demarre pas dans Docker ^(port 3307 pris ?^) : docker compose logs mysql
+    exit /b 1
+)
+%DC% up -d --wait redis
+if errorlevel 1 echo [!] Redis ne demarre pas : l'application continue sans lui.
+%DC% up -d ia
+if errorlevel 1 echo [!] Le service d'IA ne demarre pas : regles Java.
+set "BASE_DOCKER=1"
+set "DB_URL=jdbc:mysql://localhost:3307/livraison?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+set "DB_USER=root"
+set "DB_PASSWORD=%MYSQL_ROOT_PASSWORD%"
+set "SQL=%DC% exec -T -e MYSQL_PWD=%MYSQL_ROOT_PASSWORD% mysql mysql -h127.0.0.1 -uroot"
+REM Base simulee : pas de donnees de demo Sprint 2 en plus (doublon de "Chez Amira")
+if not defined SPRINT2_DONNEES_DEMO set "SPRINT2_DONNEES_DEMO=false"
+echo MySQL     : OK ^(Docker, port 3307^)
+exit /b 0
+
+REM ============================================================================
+REM  Base prete pour la demo ? Vide : tables, historique simule, controle. Remplie : jamais effacee.
+:preparer_base
+set "TABLES="
+call :compter "select count(*) from information_schema.tables where table_schema='livraison' and table_name in ('utilisateur','livraison','zone','produit','adresse_livraison','ecriture_ledger','closing','prospect')" TABLES
+if not defined TABLES (
+    echo [X] MySQL ne repond pas aux requetes : docker compose logs mysql
+    exit /b 1
+)
+if not "%TABLES%"=="8" goto :base_neuve
+call :lire_etat || exit /b 1
+if not "%ETAT%"=="VIDE" goto :base_remplie
+
+:base_neuve
+echo Base vide : elle va etre remplie avec l'historique SIMULE de 120 jours ^(3 a 5 min^).
+echo [1/4] Creation des tables et du compte admin par un premier demarrage du backend...
+call :premier_demarrage || exit /b 1
+call :lire_etat || exit /b 1
+if not "%ETAT%"=="VIDE" goto :base_remplie
+echo [2/4] Generation de l'historique simule ^(il finit hier^)...
+docker compose -f docker-compose.yml -f docker-compose.complet.yml run --rm -T generateur >nul
+if errorlevel 1 (
+    echo [X] Generation impossible ^(voir ci-dessus^). Rien n'a ete charge : relancez ce script.
+    exit /b 1
+)
+echo [3/4] Chargement dans MySQL ^(environ 1 min^)...
+%SQL% livraison < "outils\donnees\sortie\seed_fleetpulse.sql"
+if errorlevel 1 (
+    echo [X] Chargement refuse ^(voir ci-dessus^). Il est annule en entier : la base reste vide.
+    exit /b 1
+)
+echo [4/4] Controle : chaque ligne doit afficher trouve = attendu.
+%SQL% -t livraison < "outils\donnees\sortie\verifier_seed.sql"
+set "NOUVELLE_BASE=1"
+call :lire_etat || exit /b 1
+
+:base_remplie
+if "%ETAT%"=="PRETE" goto :base_prete
+echo [!] Base remplie mais INCOMPLETE pour la demo. Il manque : %MANQUE%.
+echo     Elle n'est pas modifiee. Pour repartir d'une base de demo neuve ^(EFFACE tout^) :
+echo       docker compose down -v
+echo       demarrer-tout.bat
+exit /b 0
+:base_prete
+echo Base      : prete pour la demo, %COMMANDES% commandes simulees jusqu'au %DERNIER%
+if %AGE% lss 3 exit /b 0
+echo [!] L'historique simule s'arrete il y a %AGE% jours : les derniers jours seront vides a l'ecran.
+echo     Pour le regenerer jusqu'a hier ^(EFFACE la base actuelle, prospects trouves compris^) :
+echo       docker compose down -v
+echo       demarrer-tout.bat
+exit /b 0
+
+REM  Demarre le backend seul (Hibernate cree les tables), attend le compte admin, puis l'arrete
+:premier_demarrage
+set "SPRINT2_DONNEES_DEMO=false"
+set "SPRINT6_DONNEES_DEMO=false"
+set "SPRINT9_DONNEES_DEMO=false"
+start "FleetPulse - Backend" /min cmd /k call "%~f0" :backend
+set /a ESSAIS=0
+:attente_admin
+timeout /t 3 /nobreak >nul
+set "ADMIN="
+call :compter "select count(*) from livraison.utilisateur where email='admin@fleetpulse.tn'" ADMIN
+if "%ADMIN%"=="1" goto :admin_cree
+set /a ESSAIS+=1
+if %ESSAIS% lss 80 goto :attente_admin
+echo [X] Le backend n'a pas cree les tables : l'erreur est dans la fenetre "FleetPulse - Backend" ^(reduite^).
+exit /b 1
+:admin_cree
+timeout /t 3 /nobreak >nul
+call :stop_all
+exit /b 0
+
+REM  ETAT, COMMANDES, DERNIER, AGE, ADRESSES, MANQUE (outils\docker\etat-demo.sql)
+:lire_etat
+set "ETAT="
+%SQL% -N -B livraison < "outils\docker\etat-demo.sql" > "%TEMP%\fleetpulse_etat.txt"
+for /f "usebackq tokens=1-6 delims=;" %%A in ("%TEMP%\fleetpulse_etat.txt") do (
+    set "ETAT=%%A"
+    set "COMMANDES=%%B"
+    set "DERNIER=%%C"
+    set "AGE=%%D"
+    set "ADRESSES=%%E"
+    set "MANQUE=%%F"
+)
+del "%TEMP%\fleetpulse_etat.txt" >nul 2>&1
+if defined ETAT exit /b 0
+echo [X] Etat de la base illisible ^(outils\docker\etat-demo.sql^).
+exit /b 1
+
+REM  Valeur d'une requete SQL dans une variable : call :compter "requete" NOM
+:compter
+REM (fichier temporaire : dans "for /f", cmd remplacerait le "=" de MYSQL_PWD=... par une espace)
+set "%~2="
+%SQL% -N -B -e "%~1" > "%TEMP%\fleetpulse_compte.txt" 2>nul
+set /p "%~2=" < "%TEMP%\fleetpulse_compte.txt"
+del "%TEMP%\fleetpulse_compte.txt" >nul 2>&1
+exit /b 0
 
 REM ============================================================================
 :find_java

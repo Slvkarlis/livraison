@@ -44,6 +44,8 @@ Chaque notebook télécharge son `modele_*.joblib` : les copier dans `ia/modeles
 
 Le seed ne fonctionne que sur une **base neuve** : il refuse de s'exécuter s'il trouve déjà des zones ou des commandes.
 
+**Automatique** : sur une base Docker vide, `demarrer-tout.bat` fait toutes les étapes ci-dessous (docs/DOCKER.md). À la main :
+
 1. **Créer une base neuve** avec Docker (MySQL sur le port 3307, voir `docs/DOCKER.md`) :
    ```bash
    docker compose down -v          # efface l'ancienne base Docker
@@ -54,7 +56,8 @@ Le seed ne fonctionne que sur une **base neuve** : il refuse de s'exécuter s'il
    compte `admin@fleetpulse.tn`. Attendre « Started », puis **arrêter** le backend.
    ```powershell
    $env:SPRINT2_DONNEES_DEMO="false"; $env:SPRINT6_DONNEES_DEMO="false"; $env:SPRINT9_DONNEES_DEMO="false"
-   .\demarrer-tout.bat              # détecte MySQL Docker sur 3307
+   # puis les variables de connexion de docs/DOCKER.md (« Brancher le backend ») et, dans backend/ :
+   mvn -DskipTests spring-boot:run
    ```
 3. **Charger le seed** (≈ 20 Mo, une à deux minutes), depuis la racine du dépôt :
    ```bash
