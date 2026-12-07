@@ -770,11 +770,12 @@ def ecrire_sql(m, chemin, schema):
         inserer(out, "utilisateur", ["id", "nom", "prenom", "email", "telephone", "telephone_verifie", "mot_de_passe_hash", "role",
                                      "statut", "date_creation"], u, attendues)
         inserer(out, "client", ["id", "recevoir_invitations_quartier"], [(c["id"], True) for c in m["clients"]], attendues)
+        # Chez Amira, commerce de la demo, ouvre a 8 h (soutenance possible le matin) ; l'historique simule garde 11 h
         inserer(out, "partenaire", ["id", "groupes_quartier_actifs", "nom_commerce", "categorie", "adresse", "latitude", "longitude",
                                     "matricule_fiscal", "zone_id", "ouvert", "heure_ouverture", "heure_fermeture", "jours_ouverts",
                                     "expirations_consecutives"],
                 [(p["id"], False, p["nom"], p["categorie"], p["adresse"], p["pos"][0], p["pos"][1], f"{1400000 + p['id']}/A/M/000",
-                  p["zone"], True, p["horaires"][0], p["horaires"][1], 127, 0) for p in m["partenaires"]], attendues)
+                  p["zone"], True, 8 * 60 if p["nom"] == "Chez Amira" else p["horaires"][0], p["horaires"][1], 127, 0) for p in m["partenaires"]], attendues)
         fin_dt = utc(m["fin"], 22)
         # Coursiers en ligne au debut de la demo : personne a Tunis Centre (Karim se met disponible pendant la demo et
         # recoit donc l'offre) ni a La Marsa (alertes de couverture visibles dans Previsions) ; Ennasr et le Lac sont
